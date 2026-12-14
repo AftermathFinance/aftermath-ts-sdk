@@ -67,6 +67,25 @@ host. When the factory creates its client, it passes `fullnodeUrl` to
 `SuiGrpcClient` as `baseUrl`. `@mysten/sui` 3 rejects a `baseUrl` that is
 neither an absolute http(s) URL nor a path starting with `/`.
 
+`@mysten/sui` 3 also changed the gRPC-web wire format that `SuiGrpcClient` uses
+by default from base64 text (`application/grpc-web-text`) to binary. If a proxy
+in front of your fullnode only supports the text format, build the client
+yourself with `format: "text"` and pass it in through `api`:
+
+```ts
+import { Aftermath, AftermathApi } from "aftermath-ts-sdk";
+import { SuiGrpcClient } from "@mysten/sui/grpc";
+
+const bootstrap = await Aftermath.create({ network: "MAINNET" });
+const client = new SuiGrpcClient({
+	network: "mainnet",
+	baseUrl: "https://fullnode.example.test",
+	format: "text",
+});
+const api = new AftermathApi(client, await bootstrap.getAddresses());
+const sdk = await Aftermath.create({ network: "MAINNET", api });
+```
+
 ```ts
 const sdk = await Aftermath.create({
 	network: "MAINNET",

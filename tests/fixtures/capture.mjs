@@ -14,15 +14,18 @@
  * hand-editing:
  *
  * ```sh
- * node tests/fixtures/capture.mjs            # refresh every manifest entry
- * node tests/fixtures/capture.mjs pool       # refresh one
+ * SUI_JSON_RPC_URL=https://... node tests/fixtures/capture.mjs        # refresh every manifest entry
+ * SUI_JSON_RPC_URL=https://... node tests/fixtures/capture.mjs pool   # refresh one
  * ```
  *
  * ## Which endpoint serves which protocol, and why
  *
- * - **JSON-RPC comes from the Aftermath fullnode.** Sui Foundation has disabled
- *   JSON-RPC on the public fullnodes, so it is the only source left. (That
- *   disablement is the entire reason for the port these fixtures guard.)
+ * - **JSON-RPC comes from `SUI_JSON_RPC_URL`.** Neither the public fullnodes
+ *   nor the Aftermath fullnode serve JSON-RPC any more, and `@mysten/sui` 3
+ *   removed `SuiJsonRpcClient`, so the request is sent with `fetch` to a node
+ *   you name. Without one the `.jsonrpc.json` files are frozen: the script
+ *   exits before writing anything, because refreshing only the `.grpc.json`
+ *   half would pair objects captured at different versions.
  * - **gRPC comes from the public fullnode.** The Aftermath node's gRPC
  *   intermittently answers `BatchGetObjects` with 502 Bad Gateway. The two
  *   nodes' `json` views were verified byte-identical on the pool fixture, so
@@ -33,22 +36,50 @@ import { writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SuiGrpcClient } from "@mysten/sui/grpc";
-import { SuiJsonRpcClient } from "@mysten/sui/jsonRpc";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OBJECTS_DIR = join(HERE, "objects");
 
-const AFTERMATH_FULLNODE = "https://fullnode.sui.mainnet.aftermath.finance:443";
 const PUBLIC_FULLNODE = "https://fullnode.mainnet.sui.io:443";
+const JSON_RPC_URL = process.env.SUI_JSON_RPC_URL;
+
+if (!JSON_RPC_URL) {
+	console.error(
+		"SUI_JSON_RPC_URL is not set. The .jsonrpc.json fixtures are frozen: no " +
+			"public or Aftermath fullnode serves Sui JSON-RPC any more, and " +
+			"@mysten/sui 3 removed SuiJsonRpcClient. Set SUI_JSON_RPC_URL to a " +
+			"mainnet node that still serves JSON-RPC to refresh both halves of " +
+			"each fixture pair."
+	);
+	process.exit(1);
+}
 
 const grpc = new SuiGrpcClient({
 	network: "mainnet",
 	baseUrl: PUBLIC_FULLNODE,
 });
-const jsonRpc = new SuiJsonRpcClient({
-	network: "mainnet",
-	url: AFTERMATH_FULLNODE,
-});
+const jsonRpc = {
+	async getObject({ id, options }) {
+		const response = await fetch(JSON_RPC_URL, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				jsonrpc: "2.0",
+				id: 1,
+				method: "sui_getObject",
+				params: [id, options],
+			}),
+		});
+		if (!response.ok) {
+			throw new Error(`JSON-RPC HTTP ${response.status}`);
+		}
+		const body = await response.json();
+		if (body.error) {
+			throw new Error(`JSON-RPC error ${body.error.code}: ${body.error.message}`);
+		}
+		return body.result;
+	},
+};
 
 /** The Aftermath node's gRPC 502s intermittently; the public one rate-limits. */
 const retry = async (label, fn, attempts = 8) => {

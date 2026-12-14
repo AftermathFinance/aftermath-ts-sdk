@@ -20,5 +20,17 @@
 				"useConsistentMemberAccessibility": "off"
 			}
 		}
-	}
+	},
+	"overrides": [
+		{
+			"includes": ["src/general/types/suiJsonRpcTypes.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"useConsistentTypeDefinitions": "off"
+					}
+				}
+			}
+		}
+	]
 }

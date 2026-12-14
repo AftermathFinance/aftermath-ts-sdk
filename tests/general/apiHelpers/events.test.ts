@@ -3,6 +3,7 @@ import {
 	event,
 	jest,
 	makeApi,
+	makeJsonRpcClient,
 	OWNER,
 	type SuiEvent,
 } from "@test/general/fixtures/services.js";
@@ -13,7 +14,7 @@ describe("EventsApiHelpers", () => {
 			data: [{ type: "raw-event", value: 7 }],
 			nextCursor: undefined,
 		});
-		const api = makeApi({}, {}, { queryEvents });
+		const api = makeApi({}, {}, makeJsonRpcClient({ queryEvents }));
 		const query = { MoveEventType: "0x2::module::Event" } as never;
 		const cursor = { txDigest: "digest-1", eventSeq: "7" } as never;
 
@@ -35,6 +36,7 @@ describe("EventsApiHelpers", () => {
 			query,
 			cursor: { txDigest: "digest-1", eventSeq: "7" },
 			limit: 5,
+			order: "descending",
 		});
 	});
 

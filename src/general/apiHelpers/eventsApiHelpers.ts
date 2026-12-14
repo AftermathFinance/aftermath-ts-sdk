@@ -120,6 +120,7 @@ export class EventsApiHelpers {
 				? { ...cursor, eventSeq: cursor.eventSeq.toString() }
 				: undefined,
 			limit,
+			order: "descending",
 		});
 		const events = (fetchedEvents.data as unknown as EventOnChainType[]).map(
 			eventFromEventOnChain

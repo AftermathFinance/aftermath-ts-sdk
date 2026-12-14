@@ -88,6 +88,7 @@ export class TransactionsApiHelpers {
 				...query,
 				cursor,
 				limit,
+				order: "descending",
 				options: {
 					showEvents: true,
 					showBalanceChanges: true,
@@ -164,7 +165,9 @@ export class TransactionsApiHelpers {
 	 * Serializes a transaction, estimating gas unless it is already sponsored.
 	 *
 	 * A sponsored transaction is serialized locally with `toJSON()` and does not
-	 * call the gRPC client. An unsponsored transaction performs the same gRPC gas
+	 * call the gRPC client. Both paths serialize with the configured client's
+	 * `restrictedMoveCalls`, so `toJSON()` rejects the same Move calls that
+	 * building with that client would. An unsponsored transaction performs the same gRPC gas
 	 * simulation and reference-price lookup as `fetchSetGasBudgetForTx` before
 	 * serialization. The input may be an existing transaction or a promise for
 	 * one.
@@ -182,11 +185,17 @@ export class TransactionsApiHelpers {
 	}): Promise<SerializedTransaction> => {
 		const { tx, isSponsoredTx } = inputs;
 
+		const serializeOptions = {
+			restrictedMoveCalls: this.api.client.core?.restrictedMoveCalls,
+		};
+
 		if (isSponsoredTx) {
-			return (await tx).toJSON();
+			return (await tx).toJSON(serializeOptions);
 		}
 
-		return (await this.fetchSetGasBudgetForTx({ tx: await tx })).toJSON();
+		return (await this.fetchSetGasBudgetForTx({ tx: await tx })).toJSON(
+			serializeOptions
+		);
 	};
 
 	/**

@@ -156,10 +156,30 @@ function kindOf(node) {
 	return undefined;
 }
 
+const vendoredDeclarations = new Map([
+	["src/general/types/suiJsonRpcTypes.ts", new Set(["SuiJsonRpcClientLike"])],
+]);
+
+function isVendoredDeclaration(declaration) {
+	const sourceFile = declaration.getSourceFile();
+	const sdkOwned = vendoredDeclarations.get(relativePath(sourceFile.fileName));
+	if (!sdkOwned) {
+		return false;
+	}
+	let statement = declaration;
+	while (statement.parent && statement.parent !== sourceFile) {
+		statement = statement.parent;
+	}
+	return !sdkOwned.has(statement.name?.getText());
+}
+
 function declarationsOf(symbol) {
 	return (symbol.getDeclarations() ?? []).filter((declaration) => {
 		const fileName = declaration.getSourceFile().fileName;
-		return fileName.startsWith(`${sourceRoot}${path.sep}`);
+		return (
+			fileName.startsWith(`${sourceRoot}${path.sep}`) &&
+			!isVendoredDeclaration(declaration)
+		);
 	});
 }
 

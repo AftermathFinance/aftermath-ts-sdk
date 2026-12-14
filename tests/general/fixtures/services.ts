@@ -139,15 +139,34 @@ function requestBody(calls: FetchCall[]): Record<string, unknown> {
 	return JSON.parse(body) as Record<string, unknown>;
 }
 
+function unstubbedJsonRpcMethod(name: keyof SuiJsonRpcClientLike) {
+	return () =>
+		Promise.reject(new Error(`JSON-RPC fixture method ${name} is not stubbed`));
+}
+
+function makeJsonRpcClient(
+	methods: Partial<SuiJsonRpcClientLike> = {}
+): SuiJsonRpcClientLike {
+	return {
+		queryEvents: methods.queryEvents ?? unstubbedJsonRpcMethod("queryEvents"),
+		queryTransactionBlocks:
+			methods.queryTransactionBlocks ??
+			unstubbedJsonRpcMethod("queryTransactionBlocks"),
+		getLatestSuiSystemState:
+			methods.getLatestSuiSystemState ??
+			unstubbedJsonRpcMethod("getLatestSuiSystemState"),
+	};
+}
+
 function makeApi(
 	client: Record<string, unknown>,
 	addresses: ConfigAddresses = {},
-	jsonRpcClient?: Record<string, unknown>
+	jsonRpcClient?: SuiJsonRpcClientLike
 ): AftermathApiType {
 	return new AftermathApi(
 		client as unknown as SuiGrpcClient,
 		addresses,
-		jsonRpcClient as unknown as SuiJsonRpcClientLike
+		jsonRpcClient
 	);
 }
 
@@ -218,6 +237,7 @@ export {
 	jest,
 	jestApi,
 	makeApi,
+	makeJsonRpcClient,
 	makeObjectView,
 	originalFetch,
 	requestBody,

@@ -1,9 +1,11 @@
 import {
 	jest,
 	makeApi,
+	makeJsonRpcClient,
 	OBJECT_1,
 	OWNER,
 	type Transaction,
+	TransactionClass,
 	TransactionsApiHelpers,
 } from "@test/general/fixtures/services.js";
 
@@ -13,7 +15,7 @@ describe("TransactionsApiHelpers", () => {
 			data: [{ digest: "tx-1", effects: { status: { status: "success" } } }],
 			nextCursor: undefined,
 		});
-		const api = makeApi({}, {}, { queryTransactionBlocks });
+		const api = makeApi({}, {}, makeJsonRpcClient({ queryTransactionBlocks }));
 		const query = { filter: { FromAddress: OWNER } } as never;
 
 		await expect(
@@ -32,6 +34,7 @@ describe("TransactionsApiHelpers", () => {
 			filter: { FromAddress: OWNER },
 			cursor: "tx-cursor",
 			limit: 12,
+			order: "descending",
 			options: {
 				showEvents: true,
 				showBalanceChanges: true,
@@ -97,6 +100,59 @@ describe("TransactionsApiHelpers", () => {
 		).resolves.toBe("adjusted-json");
 		expect(adjust).toHaveBeenCalledWith({ tx: original });
 		expect(original.toJSON).not.toHaveBeenCalled();
+	});
+
+	it("serializes with the configured client's restricted Move calls", async () => {
+		const aliasCallTx = () => {
+			const tx = new TransactionClass();
+			tx.moveCall({
+				target: "0x2::address_alias::enable",
+				arguments: [tx.pure.u64(1)],
+			});
+			return tx;
+		};
+		const customCallTx = () => {
+			const tx = new TransactionClass();
+			tx.moveCall({
+				target: `${OBJECT_1}::vault::drain`,
+				arguments: [tx.pure.u64(1)],
+			});
+			return tx;
+		};
+
+		const defaults = new TransactionsApiHelpers(makeApi({}));
+		await expect(
+			defaults.fetchSetGasBudgetAndSerializeTx({
+				tx: aliasCallTx(),
+				isSponsoredTx: true,
+			})
+		).rejects.toThrow("restricted Move calls");
+
+		const allowAll = new TransactionsApiHelpers(
+			makeApi({ core: { restrictedMoveCalls: [] } })
+		);
+		await expect(
+			allowAll.fetchSetGasBudgetAndSerializeTx({
+				tx: aliasCallTx(),
+				isSponsoredTx: true,
+			})
+		).resolves.toContain("address_alias");
+
+		const custom = new TransactionsApiHelpers(
+			makeApi({ core: { restrictedMoveCalls: [`${OBJECT_1}::vault`] } })
+		);
+		await expect(
+			custom.fetchSetGasBudgetAndSerializeTx({
+				tx: customCallTx(),
+				isSponsoredTx: true,
+			})
+		).rejects.toThrow("restricted Move calls");
+
+		const adjusted = customCallTx();
+		jest.spyOn(custom, "fetchSetGasBudgetForTx").mockResolvedValue(adjusted);
+		await expect(
+			custom.fetchSetGasBudgetAndSerializeTx({ tx: customCallTx() })
+		).rejects.toThrow("restricted Move calls");
 	});
 
 	it("returns an optional base64 transaction kind and asks the transaction for kind-only bytes", async () => {

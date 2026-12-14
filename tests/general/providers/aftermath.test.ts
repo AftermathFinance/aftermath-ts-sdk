@@ -9,6 +9,7 @@ import {
 	installFetchHandler,
 	jest,
 	makeApi,
+	makeJsonRpcClient,
 	NftsApi,
 	ObjectsApiHelpers,
 	OWNER,
@@ -21,7 +22,7 @@ import {
 describe("AftermathApi and Aftermath provider construction", () => {
 	it("constructs general low-level helpers around one client and preserves optional JSON-RPC selection", () => {
 		const client = { clientMarker: true };
-		const jsonRpcClient = { jsonRpcMarker: true };
+		const jsonRpcClient = makeJsonRpcClient();
 		const addresses: ConfigAddresses = {
 			nfts: { packages: { mystenTransferPolicy: PACKAGE_NFT } },
 		};
