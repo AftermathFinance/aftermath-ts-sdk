@@ -89,7 +89,7 @@ serializes a `Transaction` with `Transaction.toJSON()`, using the
 and sends the serialized transaction, `walletAddress`, and `gasCoinType` to
 Aftermath. To change those restrictions, build the client with
 `restrictedMoveCalls`, wrap it in `new AftermathApi(client, addresses)`, and
-pass it as `Aftermath.create({ network, api })`. It returns
+pass it as `Aftermath.create({ network, api })`. `getUseDynamicGasForTx` returns
 `txBytes` and `sponsoredSignature`. It does not return a `Transaction`, sign the
 transaction, or execute it.
 
