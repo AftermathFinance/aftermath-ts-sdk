@@ -159,120 +159,10 @@ function kindOf(node) {
 	return undefined;
 }
 
-const vendoredFile = "src/general/types/suiJsonRpcTypes.ts";
-const vendoredNamespace = "SuiJsonRpcTypes";
-const vendoredJsonRpcTypeNames = new Set([
-	"AccumulatorEvent",
-	"AccumulatorOperation",
-	"AccumulatorValue",
-	"BalanceChange",
-	"CoinMetadata",
-	"CoinStruct",
-	"CommitteeInfo",
-	"ConsensusDeterminedVersionAssignments",
-	"DisplayFieldsResponse",
-	"DynamicFieldInfo",
-	"DynamicFieldName",
-	"DynamicFieldType",
-	"EventId",
-	"ExecutionStatus",
-	"GasCostSummary",
-	"GetLatestSuiSystemStateParams",
-	"MoveCallSuiTransaction",
-	"MoveStruct",
-	"MoveValue",
-	"MoveVariant",
-	"ObjectOwner",
-	"ObjectResponseError",
-	"OwnedObjectRef",
-	"PaginatedEvents",
-	"PaginatedTransactionResponse",
-	"QueryEventsParams",
-	"QueryTransactionBlocksParams",
-	"RawData",
-	"SuiActiveJwk",
-	"SuiArgument",
-	"SuiAuthenticatorStateExpire",
-	"SuiCallArg",
-	"SuiChangeEpoch",
-	"SuiEndOfEpochTransactionKind",
-	"SuiEvent",
-	"SuiEventFilter",
-	"SuiGasData",
-	"SuiJWK",
-	"SuiJwkId",
-	"SuiMoveAbort",
-	"SuiObjectChange",
-	"SuiObjectData",
-	"SuiObjectRef",
-	"SuiObjectResponse",
-	"SuiParsedData",
-	"SuiReservation",
-	"SuiSystemStateSummary",
-	"SuiTransaction",
-	"SuiTransactionBlock",
-	"SuiTransactionBlockKind",
-	"SuiTransactionBlockResponse",
-	"SuiTransactionBlockResponseOptions",
-	"SuiTransactionBlockResponseQuery",
-	"SuiValidatorSummary",
-	"SuiWithdrawFrom",
-	"SuiWithdrawalTypeArg",
-	"TransactionBlockData",
-	"TransactionBlockEffectsModifiedAtVersions",
-	"TransactionEffects",
-	"TransactionFilter",
-	"TypeOrigin",
-	"UpgradeInfo",
-	"ValidatorApy",
-	"ValidatorsApy",
-]);
-
-function isVendoredDeclaration(declaration) {
-	const sourceFile = declaration.getSourceFile();
-	if (relativePath(sourceFile.fileName) !== vendoredFile) {
-		return false;
-	}
-	let statement = declaration;
-	while (statement.parent && !ts.isModuleBlock(statement.parent)) {
-		if (statement.parent === sourceFile) {
-			return false;
-		}
-		statement = statement.parent;
-	}
-	const namespace = statement.parent?.parent;
-	return (
-		(ts.isInterfaceDeclaration(statement) ||
-			ts.isTypeAliasDeclaration(statement)) &&
-		namespace?.name.getText() === vendoredNamespace &&
-		namespace.parent === sourceFile &&
-		vendoredJsonRpcTypeNames.has(statement.name?.getText())
-	);
-}
-
-function namespaceHasDocumentation(declaration) {
-	return (
-		nodeHasDocumentation(declaration) ||
-		(ts.isModuleDeclaration(declaration.parent) &&
-			namespaceHasDocumentation(declaration.parent))
-	);
-}
-
-function enclosingModuleBlock(node) {
-	let current = node.parent;
-	while (current && !ts.isModuleBlock(current)) {
-		current = current.parent;
-	}
-	return current;
-}
-
 function declarationsOf(symbol) {
 	return (symbol.getDeclarations() ?? []).filter((declaration) => {
 		const fileName = declaration.getSourceFile().fileName;
-		return (
-			fileName.startsWith(`${sourceRoot}${path.sep}`) &&
-			!isVendoredDeclaration(declaration)
-		);
+		return fileName.startsWith(`${sourceRoot}${path.sep}`);
 	});
 }
 
@@ -299,22 +189,16 @@ function unwrapTypeNode(typeNode) {
 	return current;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: The compiler API traversal keeps public-surface cases together.
 function collectRequirements(checker, moduleSymbol) {
 	const requirements = new Map();
 
-	function addRequirement({
-		node,
-		kind,
-		name,
-		container,
-		documented,
-		isStatic = false,
-	}) {
+	function addRequirement({ node, kind, name, container, documented }) {
 		if (!name || name.startsWith("__")) {
 			return;
 		}
 
-		const key = `${container ?? "<module>"}|${kind}|${isStatic ? "static" : "instance"}|${name}`;
+		const key = `${container ?? "<module>"}|${kind}|${name}`;
 		const existing = requirements.get(key);
 		if (existing) {
 			existing.documented ||= documented;
@@ -398,7 +282,6 @@ function collectRequirements(checker, moduleSymbol) {
 					name: nameOf(member),
 					container,
 					documented: nodeHasDocumentation(member),
-					isStatic: hasModifier(member, ts.SyntaxKind.StaticKeyword),
 				});
 			}
 		}
@@ -428,15 +311,11 @@ function collectRequirements(checker, moduleSymbol) {
 		}
 	}
 
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: The compiler API traversal keeps public-surface cases together.
-	function addExportedSymbol(exportedSymbol, namePrefix, activePath) {
+	for (const exportedSymbol of checker.getExportsOfModule(moduleSymbol)) {
 		const symbol = resolveSymbol(exportedSymbol, checker);
-		if (activePath.has(symbol)) {
-			return;
-		}
 		const declarations = declarationsOf(symbol);
 		if (declarations.length === 0) {
-			return;
+			continue;
 		}
 
 		const rootDeclaration = declarations.find((declaration) =>
@@ -444,19 +323,17 @@ function collectRequirements(checker, moduleSymbol) {
 		);
 		const rootKind = rootDeclaration && kindOf(rootDeclaration);
 		if (!(rootDeclaration && rootKind)) {
-			return;
+			continue;
 		}
 
-		const exportedName = `${namePrefix}${exportedSymbol.getName()}`;
-		const namespaceDeclarations = declarations.filter(ts.isModuleDeclaration);
+		const exportedName = exportedSymbol.getName();
 		addRequirement({
 			node: rootDeclaration,
 			kind: rootKind,
 			name: exportedName,
 			documented:
-				namespaceDeclarations.every(namespaceHasDocumentation) &&
-				(symbolHasDocumentation(symbol, checker) ||
-					declarations.some(nodeHasDocumentation)),
+				symbolHasDocumentation(symbol, checker) ||
+				declarations.some(nodeHasDocumentation),
 		});
 
 		for (const declaration of declarations) {
@@ -470,34 +347,6 @@ function collectRequirements(checker, moduleSymbol) {
 				addMembersToTypeLiteral(declaration.type, exportedName, new Set());
 			}
 		}
-
-		if (namespaceDeclarations.length === 0) {
-			return;
-		}
-		const namespaceDeclarationSet = new Set(namespaceDeclarations);
-		const namespaceBodies = new Set(
-			namespaceDeclarations.map((declaration) => declaration.body)
-		);
-		const nestedPath = new Set(activePath).add(symbol);
-		const visitedMembers = new Set();
-		for (const memberSymbol of checker.getExportsOfModule(symbol)) {
-			const declaredInNamespace = (memberSymbol.getDeclarations() ?? []).some(
-				(declaration) =>
-					namespaceBodies.has(enclosingModuleBlock(declaration)) ||
-					(ts.isModuleDeclaration(declaration) &&
-						namespaceDeclarationSet.has(declaration.parent))
-			);
-			const resolvedMember = resolveSymbol(memberSymbol, checker);
-			if (!declaredInNamespace || visitedMembers.has(resolvedMember)) {
-				continue;
-			}
-			visitedMembers.add(resolvedMember);
-			addExportedSymbol(memberSymbol, `${exportedName}.`, nestedPath);
-		}
-	}
-
-	for (const exportedSymbol of checker.getExportsOfModule(moduleSymbol)) {
-		addExportedSymbol(exportedSymbol, "", new Set());
 	}
 
 	return [...requirements.values()].sort((left, right) => {

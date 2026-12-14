@@ -31,4 +31,6 @@ export const events = () =>
 	});
 export const legacyClient = () => api.jsonRpcClient;
 export const legacyEventPage = () =>
-	api.requireJsonRpcClient("consumer").queryEvents({ query: { All: [] } });
+	api
+		.requireJsonRpcClient("consumer", "queryEvents")
+		.queryEvents({ query: { All: [] } });

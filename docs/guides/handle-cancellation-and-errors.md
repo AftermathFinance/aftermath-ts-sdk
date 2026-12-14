@@ -102,7 +102,7 @@ transaction execution and are not HTTP transport errors.
 ## Configure the optional JSON-RPC helpers
 
 `AftermathApi` requires a JSON-RPC client that implements
-`SuiJsonRpcClientLike` only for these compatibility methods:
+`SuiJsonRpcClientLike` only for these deprecated compatibility methods:
 
 - `api.Events().fetchCastEventsWithCursor`
 - `api.Transactions().fetchTransactionsWithCursor`
@@ -112,6 +112,8 @@ Low-level wrappers that delegate to those helpers also need JSON-RPC. They
 include `api.Wallet().fetchPastTransactions`, the two faucet event methods, the
 four SuiFrens event methods, and `api.SuiFrens().fetchSuiFrenStats`.
 
-If the third constructor argument is missing, these methods throw a regular
-configuration `Error`. Use the [remaining JSON-RPC call list](../../README.md#understand-the-remaining-json-rpc-calls)
+If the third constructor argument is missing, or does not implement the method a
+helper needs, the helper throws `JsonRpcClientRequiredError`. Its `method`
+field names the missing `SuiJsonRpcClientLike` method and its `caller` field
+names the helper; check for it with `isJsonRpcClientRequiredError(error)`. Use the [remaining JSON-RPC call list](../../README.md#understand-the-remaining-json-rpc-calls)
 to choose the client before calling the helper.

@@ -30,6 +30,10 @@ const { Aftermath } = await import("@sdk/general/providers/aftermath");
 
 const { AftermathApi } = await import("@sdk/general/providers/aftermathApi");
 
+const { JsonRpcClientRequiredError } = await import(
+	"@sdk/general/utils/jsonRpcClientRequiredError"
+);
+
 const { DynamicFieldsApiHelpers } = await import(
 	"@sdk/general/apiHelpers/dynamicFieldsApiHelpers"
 );
@@ -137,25 +141,6 @@ function requestBody(calls: FetchCall[]): Record<string, unknown> {
 		throw new Error("expected a JSON request body");
 	}
 	return JSON.parse(body) as Record<string, unknown>;
-}
-
-function unstubbedJsonRpcMethod(name: keyof SuiJsonRpcClientLike) {
-	return () =>
-		Promise.reject(new Error(`JSON-RPC fixture method ${name} is not stubbed`));
-}
-
-function makeJsonRpcClient(
-	methods: Partial<SuiJsonRpcClientLike> = {}
-): SuiJsonRpcClientLike {
-	return {
-		queryEvents: methods.queryEvents ?? unstubbedJsonRpcMethod("queryEvents"),
-		queryTransactionBlocks:
-			methods.queryTransactionBlocks ??
-			unstubbedJsonRpcMethod("queryTransactionBlocks"),
-		getLatestSuiSystemState:
-			methods.getLatestSuiSystemState ??
-			unstubbedJsonRpcMethod("getLatestSuiSystemState"),
-	};
 }
 
 type SuiEvent = SuiJsonRpcTypes.SuiEvent;
@@ -276,7 +261,7 @@ function makeApi(
 	jsonRpcClient?: SuiJsonRpcClientLike
 ): AftermathApiType {
 	return new AftermathApi(
-		client as unknown as SuiGrpcClient,
+		Object.assign(client, { core: client.core ?? {} }) as unknown as SuiGrpcClient,
 		addresses,
 		jsonRpcClient
 	);
@@ -319,6 +304,7 @@ function event(type: string, timestamp: number | undefined, id: string): Event {
 }
 
 export {
+	JsonRpcClientRequiredError,
 	Aftermath,
 	AftermathApi,
 	DynamicFieldsApiHelpers,
@@ -349,7 +335,6 @@ export {
 	jest,
 	jestApi,
 	makeApi,
-	makeJsonRpcClient,
 	makeSuiEvent,
 	makeSystemStateSummary,
 	makeTransactionResponse,

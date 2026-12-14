@@ -26,6 +26,10 @@ import type {
 } from "../types/moveErrorsInterface";
 import type { SuiJsonRpcClientLike } from "../types/suiJsonRpcTypes";
 import { Helpers } from "../utils";
+import {
+	JsonRpcClientRequiredError,
+	type SuiJsonRpcClientMethod,
+} from "../utils/jsonRpcClientRequiredError";
 import { WalletApi } from "../wallet/walletApi";
 
 /**
@@ -135,8 +139,9 @@ export class AftermathApi {
 	 * @param jsonRpcClient - **Optional.** An object implementing
 	 * `SuiJsonRpcClientLike` for a node that still serves JSON-RPC. Only used by the three legacy helpers listed on
 	 * {@link AftermathApi.jsonRpcClient}; every other call goes over gRPC via
-	 * `client`. Omit it unless you call one of those three — they then throw a
-	 * descriptive error instead of failing against a deprecated protocol. See
+	 * `client`. Omit it unless you call one of those three — they then throw
+	 * `JsonRpcClientRequiredError` instead of failing against a deprecated
+	 * protocol. Each method is optional: implement only the ones you call. See
 	 * {@link AftermathApi.requireJsonRpcClient}.
 	 */
 	public constructor(
@@ -191,37 +196,31 @@ export class AftermathApi {
 	// =========================================================================
 
 	/**
-	 * Returns the optional {@link AftermathApi.jsonRpcClient}, throwing a
-	 * descriptive error when it was not supplied.
+	 * Returns the optional {@link AftermathApi.jsonRpcClient} once it is known
+	 * to implement `method`, throwing `JsonRpcClientRequiredError` otherwise.
 	 *
-	 * Used by the three helpers whose JSON-RPC filters, cursors and result
-	 * shapes the gRPC queries do not match. The
-	 * throw is deliberate: these helpers cannot degrade to an empty result
-	 * without silently lying to their callers, and public Sui fullnodes no
-	 * longer serve JSON-RPC, so a missing client is a configuration error worth
-	 * naming rather than hiding.
+	 * Used by the three legacy JSON-RPC helpers. The throw is deliberate: they
+	 * cannot degrade to an empty result without misleading their callers, and
+	 * public Sui fullnodes no longer serve JSON-RPC, so a missing client or
+	 * method is a configuration error.
 	 *
-	 * @param methodName - The public helper the caller invoked, e.g.
-	 * `"Events().fetchCastEventsWithCursor"`. Named in the error message.
-	 * @returns The configured JSON-RPC client.
-	 * @throws If no `jsonRpcClient` was passed to the constructor.
+	 * @param caller - The public helper the caller invoked, such as
+	 * `"Events().fetchCastEventsWithCursor"`. Named in the error.
+	 * @param method - The `SuiJsonRpcClientLike` method the helper calls.
+	 * @returns The configured client, typed with `method` present.
+	 * @throws `JsonRpcClientRequiredError` if no client was passed to the
+	 * constructor or it does not implement `method`.
 	 */
-	public requireJsonRpcClient = (methodName: string): SuiJsonRpcClientLike => {
-		if (!this.jsonRpcClient) {
-			throw new Error(
-				`${methodName} requires a JSON-RPC client, which was not ` +
-					"provided to `AftermathApi`. Three helpers call it directly: " +
-					"`Events().fetchCastEventsWithCursor`, " +
-					"`Transactions().fetchTransactionsWithCursor` and the deprecated " +
-					"`Sui().fetchSystemState`. Their filters, cursors and result " +
-					"shapes differ from the gRPC `listEvents`, `listTransactions` and " +
-					"system-state queries. `@mysten/sui` 3 removed `SuiJsonRpcClient` and public Sui " +
-					"fullnodes no longer serve JSON-RPC. Either pass an object " +
-					"implementing `SuiJsonRpcClientLike` as `AftermathApi`'s third " +
-					"constructor argument, or use the Aftermath API's own endpoints."
-			);
+	public requireJsonRpcClient = <Method extends SuiJsonRpcClientMethod>(
+		caller: string,
+		method: Method
+	): SuiJsonRpcClientLike & Required<Pick<SuiJsonRpcClientLike, Method>> => {
+		const jsonRpcClient = this.jsonRpcClient;
+		if (typeof jsonRpcClient?.[method] !== "function") {
+			throw new JsonRpcClientRequiredError(caller, method);
 		}
-		return this.jsonRpcClient;
+		return jsonRpcClient as SuiJsonRpcClientLike &
+			Required<Pick<SuiJsonRpcClientLike, Method>>;
 	};
 
 	// =========================================================================

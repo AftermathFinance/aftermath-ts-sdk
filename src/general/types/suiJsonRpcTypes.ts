@@ -1129,21 +1129,32 @@ export declare namespace SuiJsonRpcTypes {
 /**
  * The JSON-RPC methods that `AftermathApi`'s three legacy helpers call.
  *
- * `@mysten/sui` 3 removed `SuiJsonRpcClient`, so supply your own object with
- * these methods, backed by a node that still serves Sui JSON-RPC, as
- * `AftermathApi`'s optional third constructor argument.
+ * `@mysten/sui` 3 removed `SuiJsonRpcClient`, so supply your own object,
+ * backed by a node that still serves Sui JSON-RPC, as `AftermathApi`'s
+ * optional third constructor argument. Every method is optional: implement
+ * only the ones the helpers you call need. A helper whose method is missing
+ * throws `JsonRpcClientRequiredError`.
  */
 export interface SuiJsonRpcClientLike {
-	/** Calls `suix_queryEvents` and returns one page of events. */
-	queryEvents(
+	/**
+	 * Calls `suix_queryEvents` and returns one page of events. Used by
+	 * `Events().fetchCastEventsWithCursor` and its wrappers.
+	 */
+	queryEvents?(
 		params: SuiJsonRpcTypes.QueryEventsParams
 	): Promise<SuiJsonRpcTypes.PaginatedEvents>;
-	/** Calls `suix_queryTransactionBlocks` and returns one page of transactions. */
-	queryTransactionBlocks(
+	/**
+	 * Calls `suix_queryTransactionBlocks` and returns one page of transactions.
+	 * Used by `Transactions().fetchTransactionsWithCursor` and its wrappers.
+	 */
+	queryTransactionBlocks?(
 		params: SuiJsonRpcTypes.QueryTransactionBlocksParams
 	): Promise<SuiJsonRpcTypes.PaginatedTransactionResponse>;
-	/** Calls `suix_getLatestSuiSystemState` and returns the system state summary. */
-	getLatestSuiSystemState(
+	/**
+	 * Calls `suix_getLatestSuiSystemState` and returns the system state summary.
+	 * Used by the deprecated `Sui().fetchSystemState`.
+	 */
+	getLatestSuiSystemState?(
 		params?: SuiJsonRpcTypes.GetLatestSuiSystemStateParams
 	): Promise<SuiJsonRpcTypes.SuiSystemStateSummary>;
 }

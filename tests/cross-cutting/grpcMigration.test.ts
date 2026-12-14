@@ -30,9 +30,10 @@ import {
 	type AftermathApi,
 	AftermathApi as Api,
 	GrpcCasting,
+	JsonRpcClientRequiredError,
 	type SuiJsonRpcClientLike,
 } from "@sdk";
-import { makeJsonRpcClient } from "@test/general/fixtures/services.js";
+import { makeApi } from "@test/general/fixtures/services.js";
 
 const {
 	dynamicFields: DynamicFieldsApiHelpers,
@@ -51,30 +52,10 @@ const {
 
 type AnyFn = (...args: never[]) => unknown;
 
-/**
- * Builds a fake `AftermathApi` carrying only the two clients.
- *
- * `jsonRpcClient` is **optional** on the real class, so `requireJsonRpcClient`
- * is mirrored here rather than left off — a helper that reaches for JSON-RPC
- * must fail the same way it would in production.
- */
 const mockApi = (inputs: {
 	client?: Record<string, AnyFn>;
 	jsonRpcClient?: SuiJsonRpcClientLike;
-}): AftermathApi => {
-	const { jsonRpcClient } = inputs;
-	return {
-		client: inputs.client ?? {},
-		jsonRpcClient,
-		addresses: {},
-		requireJsonRpcClient: (methodName: string) => {
-			if (!jsonRpcClient) {
-				throw new Error(`${methodName} requires a JSON-RPC client`);
-			}
-			return jsonRpcClient;
-		},
-	} as unknown as AftermathApi;
-};
+}): AftermathApi => makeApi(inputs.client ?? {}, {}, inputs.jsonRpcClient);
 
 const owner = {
 	$kind: "AddressOwner",
@@ -851,7 +832,7 @@ describe("client routing", () => {
 					return { object: { objectId: "0x5", json: {} } };
 				},
 			},
-			jsonRpcClient: makeJsonRpcClient(),
+			jsonRpcClient: {},
 		});
 		await new ObjectsApiHelpers(api).fetchObjectGeneral({ objectId: "0x5" });
 		expect(hit).toBe(true);
@@ -873,7 +854,7 @@ describe("client routing", () => {
 					};
 				},
 			},
-			jsonRpcClient: makeJsonRpcClient(),
+			jsonRpcClient: {},
 		});
 		const objects = await new ObjectsApiHelpers(api).fetchObjectBatch({
 			objectIds: ["0x5", "0x6"],
@@ -898,7 +879,7 @@ describe("client routing", () => {
 					return pages[call++];
 				},
 			},
-			jsonRpcClient: makeJsonRpcClient(),
+			jsonRpcClient: {},
 		});
 		const objects = await new ObjectsApiHelpers(api).fetchOwnedObjects({
 			walletAddress: "0x5",
@@ -941,7 +922,7 @@ describe("client routing", () => {
 				// with no `json` view and no `objectId`, so it cannot feed a caster.
 				getDynamicField: throwing("getDynamicField"),
 			},
-			jsonRpcClient: makeJsonRpcClient(),
+			jsonRpcClient: {},
 		});
 		// `getDynamicObjectField` lives on `client.core`, not the client root.
 		(api.client as unknown as { core: Record<string, unknown> }).core = {
@@ -960,12 +941,12 @@ describe("client routing", () => {
 	it("fetchTransactionsWithCursor goes through jsonRpcClient", async () => {
 		let hit = false;
 		const api = mockApi({
-			jsonRpcClient: makeJsonRpcClient({
+			jsonRpcClient: {
 				queryTransactionBlocks: async () => {
 					hit = true;
 					return { data: [], hasNextPage: false, nextCursor: null };
 				},
-			}),
+			},
 		});
 		await new TransactionsApiHelpers(api).fetchTransactionsWithCursor({
 			query: {},
@@ -998,24 +979,42 @@ describe("optional jsonRpcClient", () => {
 		expect(api.DynamicFields()).toBeDefined();
 	});
 
-	it("returns the client when one was provided", () => {
+	it("returns the client when it implements the requested method", () => {
 		const jsonRpcClient: SuiJsonRpcClientLike = {
 			queryEvents: async () => ({ data: [], hasNextPage: false }),
-			queryTransactionBlocks: async () => ({ data: [], hasNextPage: false }),
-			getLatestSuiSystemState: () =>
-				Promise.reject(new Error("getLatestSuiSystemState is not stubbed")),
 		};
 		const api = new Api(grpcClient, addresses, jsonRpcClient);
-		expect(api.requireJsonRpcClient("Events().fetchCastEventsWithCursor")).toBe(
-			jsonRpcClient
+		expect(
+			api.requireJsonRpcClient(
+				"Events().fetchCastEventsWithCursor",
+				"queryEvents"
+			)
+		).toBe(jsonRpcClient);
+	});
+
+	it("throws JsonRpcClientRequiredError naming the caller and method when absent", () => {
+		const api = new Api(grpcClient, addresses);
+		expect(() =>
+			api.requireJsonRpcClient("Sui().fetchSystemState", "getLatestSuiSystemState")
+		).toThrow(
+			expect.objectContaining({
+				name: "JsonRpcClientRequiredError",
+				caller: "Sui().fetchSystemState",
+				method: "getLatestSuiSystemState",
+			})
 		);
 	});
 
-	it("throws naming the calling method when absent", () => {
-		const api = new Api(grpcClient, addresses);
-		expect(() => api.requireJsonRpcClient("Sui().fetchSystemState")).toThrow(
-			"Sui().fetchSystemState requires a JSON-RPC client"
-		);
+	it("throws JsonRpcClientRequiredError when the client lacks the method", () => {
+		const api = new Api(grpcClient, addresses, {
+			queryEvents: async () => ({ data: [], hasNextPage: false }),
+		});
+		expect(() =>
+			api.requireJsonRpcClient(
+				"Transactions().fetchTransactionsWithCursor",
+				"queryTransactionBlocks"
+			)
+		).toThrow(JsonRpcClientRequiredError);
 	});
 
 	/**
@@ -1047,8 +1046,9 @@ describe("optional jsonRpcClient", () => {
 				new SuiApiHelpers(new Api(grpcClient, addresses)).fetchSystemState(),
 		],
 	])("%s throws when no jsonRpcClient was provided", async (name, call) => {
-		// @dev: asserting on the method name proves the error identifies the
-		// *caller*, which is the whole point of threading it through.
-		await expect(call()).rejects.toThrow(`${name} requires`);
+		await expect(call()).rejects.toMatchObject({
+			name: "JsonRpcClientRequiredError",
+			caller: name,
+		});
 	});
 });

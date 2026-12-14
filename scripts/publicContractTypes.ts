@@ -4,6 +4,7 @@ import type {
 	AftermathOptions,
 	CoinMetadaWithInfo,
 	DynamicFieldsWithCursor,
+	JsonRpcClientRequiredError,
 	EventsWithCursor,
 	PerpetualsWsCandleResponseMessage,
 	SerializedTransaction,
@@ -47,9 +48,13 @@ export interface PublishedContract {
 type IsAny<T> = 0 extends 1 & T ? true : false;
 type NotAny<T extends false> = T;
 
-type LegacyQueryEvents = SuiJsonRpcClientLike["queryEvents"];
-type LegacyQueryTransactions = SuiJsonRpcClientLike["queryTransactionBlocks"];
-type LegacySystemState = SuiJsonRpcClientLike["getLatestSuiSystemState"];
+type LegacyQueryEvents = NonNullable<SuiJsonRpcClientLike["queryEvents"]>;
+type LegacyQueryTransactions = NonNullable<
+	SuiJsonRpcClientLike["queryTransactionBlocks"]
+>;
+type LegacySystemState = NonNullable<
+	SuiJsonRpcClientLike["getLatestSuiSystemState"]
+>;
 type EventQuery = Parameters<LegacyQueryEvents>[0];
 type EventPage = Awaited<ReturnType<LegacyQueryEvents>>;
 type TransactionQuery = Parameters<LegacyQueryTransactions>[0];
@@ -82,6 +87,11 @@ type DynamicFieldsPage = Resolved<
 type TransactionsPage = Resolved<
 	ReturnType<AftermathApi["Transactions"]>["fetchTransactionsWithCursor"]
 >;
+
+export type JsonRpcClientRequiredErrorIsTyped = [
+	NotAny<IsAny<JsonRpcClientRequiredError["method"]>>,
+	NotAny<IsAny<JsonRpcClientRequiredError["caller"]>>,
+];
 
 export type NamespacedJsonRpcTypesAreTyped = [
 	NotAny<IsAny<SuiJsonRpcTypes.SuiEvent>>,

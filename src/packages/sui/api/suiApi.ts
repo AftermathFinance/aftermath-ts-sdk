@@ -51,8 +51,8 @@ export class SuiApi {
 	 * Note `Sui().getSystemState()` — the public method — does not touch the
 	 * fullnode; it reads the Aftermath API. Only this deprecated helper does.
 	 *
-	 * @throws If no `jsonRpcClient` was passed to {@link AftermathApi}, since it
-	 * is optional there.
+	 * @throws `JsonRpcClientRequiredError` if the `AftermathApi` has no
+	 * `jsonRpcClient` or it does not implement `getLatestSuiSystemState`.
 	 *
 	 * @example
 	 * ```typescript
@@ -66,7 +66,8 @@ export class SuiApi {
 	public fetchSystemState =
 		async (): Promise<SuiJsonRpcTypes.SuiSystemStateSummary> => {
 			const jsonRpcClient = this.api.requireJsonRpcClient(
-				"Sui().fetchSystemState"
+				"Sui().fetchSystemState",
+				"getLatestSuiSystemState"
 			);
 
 			const systemState = await jsonRpcClient.getLatestSuiSystemState();

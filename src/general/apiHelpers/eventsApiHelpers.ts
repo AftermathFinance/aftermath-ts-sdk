@@ -89,15 +89,17 @@ export class EventsApiHelpers {
 	 * caller-supplied `SuiJsonRpcClientLike` for a node that still
 	 * serves it.
 	 *
-	 * @throws If no `jsonRpcClient` was passed to {@link AftermathApi}, since it
-	 * is optional there.
+	 * @throws `JsonRpcClientRequiredError` if the `AftermathApi` has no
+	 * `jsonRpcClient` or it does not implement `queryEvents`.
 	 * @param inputs - A JSON-RPC event filter, an optional `EventId` cursor and
 	 * page limit, and a caster for the raw event shape. The cursor's `eventSeq`
 	 * value is sent as a string, as required by JSON-RPC.
 	 * @returns The cast events from this page and `nextCursor`. The cursor is
 	 * `null` when JSON-RPC reports no later page.
-	 * @throws If the optional JSON-RPC client is absent, the request fails, or
-	 * the caster throws.
+	 * @throws If the request fails or the caster throws.
+	 * @deprecated Use `client.core.listEvents` on the `SuiGrpcClient` instead;
+	 * it has a narrower filter, opaque string cursors and returns `EventEntry`
+	 * values without `parsedJson` or `timestampMs`.
 	 */
 	public fetchCastEventsWithCursor = async <EventOnChainType, EventType>(
 		inputs: {
@@ -108,7 +110,8 @@ export class EventsApiHelpers {
 		const { query, eventFromEventOnChain, cursor, limit } = inputs;
 
 		const jsonRpcClient = this.api.requireJsonRpcClient(
-			"Events().fetchCastEventsWithCursor"
+			"Events().fetchCastEventsWithCursor",
+			"queryEvents"
 		);
 
 		const fetchedEvents = await jsonRpcClient.queryEvents({

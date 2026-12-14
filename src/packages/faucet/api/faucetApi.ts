@@ -100,6 +100,10 @@ export class FaucetApi {
 	 * `0x` prefix.
 	 *
 	 * @returns The registered faucet coin types.
+	 * @deprecated It reads add-coin events through the legacy JSON-RPC
+	 * `Events().fetchCastEventsWithCursor`; use `client.core.listEvents` on the
+	 * `SuiGrpcClient` instead; it has a narrower filter, opaque string cursors
+	 * and returns `EventEntry` values without `parsedJson` or `timestampMs`.
 	 */
 	public fetchSupportedCoins = async (): Promise<CoinType[]> => {
 		const addCoinEvents = await this.fetchAddCoinEvents({});
@@ -233,6 +237,9 @@ export class FaucetApi {
 	 *
 	 * @param inputs - Optional event cursor and page limit.
 	 * @returns The cast mint events and the next pagination cursor.
+	 * @deprecated Use `client.core.listEvents` on the `SuiGrpcClient` instead;
+	 * it has a narrower filter, opaque string cursors and returns `EventEntry`
+	 * values without `parsedJson` or `timestampMs`.
 	 */
 	public fetchMintCoinEvents = async (inputs: EventsInputs) =>
 		await this.api
@@ -253,6 +260,9 @@ export class FaucetApi {
 	 *
 	 * @param inputs - Optional event cursor and page limit.
 	 * @returns The cast registration events and the next pagination cursor.
+	 * @deprecated Use `client.core.listEvents` on the `SuiGrpcClient` instead;
+	 * it has a narrower filter, opaque string cursors and returns `EventEntry`
+	 * values without `parsedJson` or `timestampMs`.
 	 */
 	public fetchAddCoinEvents = async (inputs: EventsInputs) =>
 		await this.api

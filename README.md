@@ -208,7 +208,7 @@ surface as the high-level HTTP accessors on `Aftermath`.
 ## Understand the remaining JSON-RPC calls
 
 Most `AftermathApi` fullnode operations use `SuiGrpcClient`. These direct
-helpers require the optional JSON-RPC client in the current source:
+helpers are deprecated and require the optional JSON-RPC client:
 
 | Helper | Reason |
 | --- | --- |
@@ -218,9 +218,11 @@ helpers require the optional JSON-RPC client in the current source:
 
 `@mysten/sui` 3 removed `SuiJsonRpcClient`, and public Sui fullnodes no longer
 serve JSON-RPC. To use one of those helpers, or a low-level wrapper that
-delegates to one, pass an object that implements `SuiJsonRpcClientLike`
-(`queryEvents`, `queryTransactionBlocks`, and `getLatestSuiSystemState`) for a
-node that still serves JSON-RPC. The JSON-RPC request and response types are
+delegates to one, pass an object that implements `SuiJsonRpcClientLike` for a
+node that still serves JSON-RPC. Its `queryEvents`, `queryTransactionBlocks`,
+and `getLatestSuiSystemState` methods are each optional, so implement only the
+ones you need; the [query guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/guides/query-sui-data.md#write-a-json-rpc-adapter)
+has a `fetch`-based adapter. The JSON-RPC request and response types are
 exported under the `SuiJsonRpcTypes` namespace, for example
 `import type { SuiJsonRpcTypes } from "aftermath-ts-sdk"` and then
 `SuiJsonRpcTypes.SuiEvent` or `SuiJsonRpcTypes.SuiTransactionBlockResponse`. The following wrappers also need the optional
@@ -235,8 +237,9 @@ client:
   `api.SuiFrens().fetchUnstakeSuiFrenEvents`, and
   `api.SuiFrens().fetchSuiFrenStats`
 
-Without that third constructor argument, these methods throw a configuration
-`Error`. When the factory performs its own bootstrap, it creates only the
+Without that third constructor argument, or when it lacks the method a helper
+needs, these methods throw `JsonRpcClientRequiredError`, whose `method` and
+`caller` fields name the missing method and the helper. When the factory performs its own bootstrap, it creates only the
 `SuiGrpcClient`, so these methods throw. If you pass a pre-built `api`, the
 factory uses the clients already present in that instance.
 

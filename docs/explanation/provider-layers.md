@@ -58,8 +58,8 @@ and `api.SuiFrens().fetchSuiFrenStats`. These methods also need the optional
 JSON-RPC client. The high-level `sdk.Wallet().getPastTransactions` and
 `sdk.Sui().getSystemState` are different HTTP methods.
 
-If a JSON-RPC-dependent method is called without the optional client, the SDK
-throws a configuration `Error`. The gRPC and JSON-RPC client errors are not
+If a JSON-RPC-dependent method is called without the optional client, or the
+client lacks the method it needs, the SDK throws `JsonRpcClientRequiredError`. The gRPC and JSON-RPC client errors are not
 converted to `AftermathTransportError` by this low-level layer.
 
 See [Configure and bootstrap the SDK](../guides/configure-and-bootstrap.md) for

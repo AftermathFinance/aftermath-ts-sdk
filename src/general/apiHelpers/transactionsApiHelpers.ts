@@ -67,14 +67,17 @@ export class TransactionsApiHelpers {
 	 * with a caller-supplied `SuiJsonRpcClientLike` for a node that still
 	 * serves it. Prefer the Aftermath API's transaction-history endpoints.
 	 *
-	 * @throws If no `jsonRpcClient` was passed to {@link AftermathApi}, since it
-	 * is optional there.
+	 * @throws `JsonRpcClientRequiredError` if the `AftermathApi` has no
+	 * `jsonRpcClient` or it does not implement `queryTransactionBlocks`.
 	 * @param inputs - The JSON-RPC transaction query, optional transaction digest
 	 * cursor, and page limit. The cursor is the last digest from the previous
 	 * page.
 	 * @returns The transaction responses and `nextCursor`. `nextCursor` is
 	 * `null` when no later page is available.
-	 * @throws If the JSON-RPC client is missing or the request fails.
+	 * @throws If the request fails.
+	 * @deprecated Use `client.core.listTransactions` on the `SuiGrpcClient`
+	 * instead; it has different filter predicates, opaque string cursors and
+	 * returns `TransactionResult` values.
 	 */
 	public fetchTransactionsWithCursor = async (inputs: {
 		query: SuiJsonRpcTypes.SuiTransactionBlockResponseQuery;
@@ -84,7 +87,8 @@ export class TransactionsApiHelpers {
 		const { query, cursor, limit } = inputs;
 
 		const jsonRpcClient = this.api.requireJsonRpcClient(
-			"Transactions().fetchTransactionsWithCursor"
+			"Transactions().fetchTransactionsWithCursor",
+			"queryTransactionBlocks"
 		);
 
 		const transactionsWithCursor =
@@ -190,7 +194,7 @@ export class TransactionsApiHelpers {
 		const { tx, isSponsoredTx } = inputs;
 
 		const serializeOptions = {
-			restrictedMoveCalls: this.api.client.core?.restrictedMoveCalls,
+			restrictedMoveCalls: this.api.client.core.restrictedMoveCalls,
 		};
 
 		if (isSponsoredTx) {

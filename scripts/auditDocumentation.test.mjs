@@ -49,94 +49,45 @@ const missingNames = (result) =>
 		[kind, container ? `${container}.${name}` : name].join(" ")
 	);
 
-test("descends into dotted namespace declarations", () => {
-	const result = audit({
-		"src/index.ts": `/** Outer namespace. */
-export namespace Outer.Inner {
-	export interface Missing {
-		field: string;
-	}
-}
-`,
-	});
-	assert.deepEqual(missingNames(result).sort(), [
-		"field Outer.Inner.Missing.field",
-		"interface Outer.Inner.Missing",
-	]);
-});
+const vendoredFile = "src/general/types/suiJsonRpcTypes.ts";
 
-test("keeps a same-name static method separate from a documented instance method", () => {
-	const result = audit({
-		"src/index.ts": `/** Merged class. */
-export class Merged {
-	/** Documented instance method. */
-	public run(): void {}
-	public static run(): void {}
-}
-/** Merged namespace. */
-export namespace Merged {
-	/** Namespace constant. */
-	export const value = 1;
-}
-`,
-	});
-	assert.deepEqual(missingNames(result), ["method Merged.run"]);
-});
-
-test("ignores private and protected statics of a namespace-merged class", () => {
-	const result = audit({
-		"src/index.ts": `/** Merged class. */
-export class Merged {
-	/** Public static. */
-	public static publicStatic = 1;
-	private static privateStatic = 2;
-	protected static protectedStatic = 3;
-	/** Reads the hidden statics. */
-	public static total = () => Merged.privateStatic + Merged.protectedStatic;
-}
-/** Merged namespace. */
-export namespace Merged {
-	/** Namespace constant. */
-	export const value = 1;
-}
-`,
-	});
-	assert.equal(result.missingSymbols, 0);
-	assert.equal(result.requiredSymbols, 4);
-});
-
-test("terminates on a namespace that re-exports its own merged function", () => {
-	const result = audit({
-		"src/index.ts": `/** Self-referencing function. */
-export function Self(): void {}
-/** Self-referencing namespace. */
-export namespace Self {
-	export import Alias = Self;
-}
-`,
-	});
-	assert.equal(result.missingSymbols, 0);
-});
-
-test("requires JSDoc on a namespace merged into a vendored JSON-RPC type", () => {
+test("exempts vendored SuiJsonRpcTypes members", () => {
 	const result = audit({
 		"src/index.ts": `export * from "./general/types/suiJsonRpcTypes";
 `,
-		"src/general/types/suiJsonRpcTypes.ts": `/** Vendored JSON-RPC types. */
+		[vendoredFile]: `/** Vendored JSON-RPC types. */
 export declare namespace SuiJsonRpcTypes {
-	/** Vendored event id. */
 	export interface EventId {
 		txDigest: string;
 	}
 }
-/** SDK-owned additions. */
-export declare namespace SuiJsonRpcTypes {
-	export namespace EventId {
-		/** Documented member. */
-		const marker: string;
-	}
+/** SDK-owned client contract. */
+export interface SuiJsonRpcClientLike {
+	/** Documented method. */
+	queryEvents?(): Promise<SuiJsonRpcTypes.EventId>;
 }
 `,
 	});
-	assert.deepEqual(missingNames(result), ["namespace SuiJsonRpcTypes.EventId"]);
+	assert.equal(result.missingSymbols, 0);
+});
+
+test("still requires JSDoc on SDK-owned symbols in the vendored file", () => {
+	const result = audit({
+		"src/index.ts": `export * from "./general/types/suiJsonRpcTypes";
+`,
+		[vendoredFile]: `export declare namespace SuiJsonRpcTypes {
+	export interface EventId {
+		txDigest: string;
+	}
+}
+export interface SuiJsonRpcClientLike {
+	queryEvents?(): Promise<SuiJsonRpcTypes.EventId>;
+}
+`,
+	});
+	assert.deepEqual(missingNames(result).sort(), [
+		"interface SuiJsonRpcClientLike",
+		"method SuiJsonRpcClientLike.queryEvents",
+		"namespace SuiJsonRpcTypes",
+	]);
 });

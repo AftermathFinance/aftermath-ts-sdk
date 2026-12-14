@@ -339,7 +339,10 @@ export class SuiFrensApi {
 	 *
 	 * @param inputs - Optional event cursor and page limit.
 	 * @returns Cast events and a nullable next cursor.
-	 * @throws `Error` when the provider has no JSON-RPC client, or errors from event querying/casting.
+	 * @throws `JsonRpcClientRequiredError` when the provider has no JSON-RPC client with `queryEvents`, or errors from event querying/casting.
+	 * @deprecated Use `client.core.listEvents` on the `SuiGrpcClient` instead;
+	 * it has a narrower filter, opaque string cursors and returns `EventEntry`
+	 * values without `parsedJson` or `timestampMs`.
 	 */
 	public fetchHarvestSuiFrenFeesEvents = (inputs: EventsInputs) =>
 		this.api.Events().fetchCastEventsWithCursor<
@@ -359,7 +362,10 @@ export class SuiFrensApi {
 	 *
 	 * @param inputs - Optional event cursor and page limit.
 	 * @returns Cast mix events and a nullable next cursor.
-	 * @throws `Error` when the provider has no JSON-RPC client, or errors from event querying/casting.
+	 * @throws `JsonRpcClientRequiredError` when the provider has no JSON-RPC client with `queryEvents`, or errors from event querying/casting.
+	 * @deprecated Use `client.core.listEvents` on the `SuiGrpcClient` instead;
+	 * it has a narrower filter, opaque string cursors and returns `EventEntry`
+	 * values without `parsedJson` or `timestampMs`.
 	 */
 	public fetchMixSuiFrensEvents = (inputs: EventsInputs) =>
 		this.api.Events().fetchCastEventsWithCursor<
@@ -378,7 +384,10 @@ export class SuiFrensApi {
 	 *
 	 * @param inputs - Optional event cursor and page limit.
 	 * @returns Cast stake events and a nullable next cursor.
-	 * @throws `Error` when the provider has no JSON-RPC client, or errors from event querying/casting.
+	 * @throws `JsonRpcClientRequiredError` when the provider has no JSON-RPC client with `queryEvents`, or errors from event querying/casting.
+	 * @deprecated Use `client.core.listEvents` on the `SuiGrpcClient` instead;
+	 * it has a narrower filter, opaque string cursors and returns `EventEntry`
+	 * values without `parsedJson` or `timestampMs`.
 	 */
 	public fetchStakeSuiFrenEvents = (inputs: EventsInputs) =>
 		this.api.Events().fetchCastEventsWithCursor<
@@ -397,7 +406,10 @@ export class SuiFrensApi {
 	 *
 	 * @param inputs - Optional event cursor and page limit.
 	 * @returns Cast unstake events and a nullable next cursor.
-	 * @throws `Error` when the provider has no JSON-RPC client, or errors from event querying/casting.
+	 * @throws `JsonRpcClientRequiredError` when the provider has no JSON-RPC client with `queryEvents`, or errors from event querying/casting.
+	 * @deprecated Use `client.core.listEvents` on the `SuiGrpcClient` instead;
+	 * it has a narrower filter, opaque string cursors and returns `EventEntry`
+	 * values without `parsedJson` or `timestampMs`.
 	 */
 	public fetchUnstakeSuiFrenEvents = (inputs: EventsInputs) =>
 		this.api.Events().fetchCastEventsWithCursor<
@@ -1518,6 +1530,9 @@ export class SuiFrensApi {
 	*
 	 * @returns Vault totals, 24-hour fee sum, and 24-hour mix count.
 	 * @throws Errors from object reads, event queries, or event casting.
+	 * @deprecated Its mix count reads events through the legacy JSON-RPC
+	 * `Events().fetchCastEventsWithCursor`. Use `client.core.listEvents` on the
+	 * `SuiGrpcClient` for event data instead.
 	 */
 	public fetchSuiFrenStats = async (): Promise<SuiFrenStats> => {
 		const [suiFrenVault, mixSuiFrenEventsWithinTime] = await Promise.all([

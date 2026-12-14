@@ -54,6 +54,10 @@ export class DynamicGas extends Caller {
 	 * @param inputs - The transaction to serialize, the Sui wallet address, and a
 	 * fully qualified coin type such as `0x2::sui::SUI`.
 	 * @returns The service's serialized transaction bytes and sponsor signature.
+	 * @throws If `tx` calls a restricted Move function. `Transaction.toJSON()`
+	 * rejects it locally, before any HTTP request is sent. The restrictions are
+	 * the `api` client's `restrictedMoveCalls`, or the `@mysten/sui` default
+	 * list (which includes `0x2::address_alias`) when no `api` was given.
 	 * @throws `AftermathTransportError` for HTTP, network, abort, timeout, or
 	 * response-decode failures. A missing API base URL also rejects the request.
 	 *
@@ -82,7 +86,7 @@ export class DynamicGas extends Caller {
 		const { tx, walletAddress, gasCoinType } = inputs;
 		return this.fetchApi<ApiDynamicGasResponse, ApiDynamicGasBody>("", {
 			serializedTx: await tx.toJSON({
-				restrictedMoveCalls: this.api?.client.core?.restrictedMoveCalls,
+				restrictedMoveCalls: this.api?.client.core.restrictedMoveCalls,
 			}),
 			walletAddress,
 			gasCoinType,

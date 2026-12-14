@@ -1,6 +1,6 @@
 import {
+	JsonRpcClientRequiredError,
 	jestApi,
-	makeJsonRpcClient,
 	makeSystemStateSummary,
 	makeValidatorSummary,
 	type SuiJsonRpcClientLike,
@@ -40,7 +40,7 @@ describe("Sui HTTP and JSON-RPC seams", () => {
 
 	it("routes the deprecated fullnode helper through an injected JSON-RPC client", async () => {
 		const getLatestSuiSystemState = jestApi
-			.fn<SuiJsonRpcClientLike["getLatestSuiSystemState"]>()
+			.fn<NonNullable<SuiJsonRpcClientLike["getLatestSuiSystemState"]>>()
 			.mockResolvedValue(
 				makeSystemStateSummary({
 					epoch: "8",
@@ -52,7 +52,7 @@ describe("Sui HTTP and JSON-RPC seams", () => {
 		const provider = new AftermathApi(
 			{} as never,
 			{},
-			makeJsonRpcClient({ getLatestSuiSystemState })
+			({ getLatestSuiSystemState })
 		);
 
 		const state = await provider.Sui().fetchSystemState();
@@ -65,7 +65,7 @@ describe("Sui HTTP and JSON-RPC seams", () => {
 	it("fails descriptively when the optional JSON-RPC client is absent", async () => {
 		const provider = new AftermathApi({} as never, {} as never);
 		await expect(provider.Sui().fetchSystemState()).rejects.toThrow(
-			"Sui().fetchSystemState requires a JSON-RPC client"
+			JsonRpcClientRequiredError
 		);
 	});
 });

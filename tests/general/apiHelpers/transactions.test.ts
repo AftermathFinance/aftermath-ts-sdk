@@ -2,7 +2,6 @@ import {
 	jest,
 	jestApi,
 	makeApi,
-	makeJsonRpcClient,
 	makeTransactionResponse,
 	OBJECT_1,
 	OWNER,
@@ -16,13 +15,13 @@ describe("TransactionsApiHelpers", () => {
 	it("queries transaction history through the optional JSON-RPC client with all required options", async () => {
 		const response = makeTransactionResponse({ digest: "tx-1" });
 		const queryTransactionBlocks = jestApi
-			.fn<SuiJsonRpcClientLike["queryTransactionBlocks"]>()
+			.fn<NonNullable<SuiJsonRpcClientLike["queryTransactionBlocks"]>>()
 			.mockResolvedValue({
 				data: [response],
 				hasNextPage: false,
 				nextCursor: undefined,
 			});
-		const api = makeApi({}, {}, makeJsonRpcClient({ queryTransactionBlocks }));
+		const api = makeApi({}, {}, ({ queryTransactionBlocks }));
 		const query = { filter: { FromAddress: OWNER } };
 
 		await expect(

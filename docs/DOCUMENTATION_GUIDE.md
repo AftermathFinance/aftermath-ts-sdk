@@ -57,15 +57,14 @@ type, interface, enum, enum member, constant, and interface field. Use the real
 symbol name and the units from the implementation. Do not guess backend behavior
 from a method name.
 
-One exception: the Sui JSON-RPC response types in
-`src/general/types/suiJsonRpcTypes.ts` are copied from `@mysten/sui` 2.16.0,
-which no longer ships them, and keep only the upstream JSDoc. They live in the
-`SuiJsonRpcTypes` namespace. The documentation audit descends into exported
-namespaces and skips exactly the `SuiJsonRpcTypes` members listed in
-`vendoredJsonRpcTypeNames` in `scripts/auditDocumentation.mjs`. Do not add
-SDK-owned types to that list: the namespace itself, any new member, and any
-other declaration in that file, such as `SuiJsonRpcClientLike`, must be
-documented in full.
+One exception: the Sui JSON-RPC request and response types in
+`src/general/types/suiJsonRpcTypes.ts`. `@mysten/sui` 2.x supplied these
+concrete types; 3.x removed them (its `@mysten/sui/jsonRpc` types are now
+`any`), so the SDK copies them from 2.16.0 and keeps only the upstream JSDoc.
+They live in the `SuiJsonRpcTypes` namespace, and the documentation audit does
+not descend into namespace members. The namespace itself must be documented,
+and SDK-owned declarations such as `SuiJsonRpcClientLike` belong outside the
+namespace, where the audit requires full documentation.
 
 ## Examples
 

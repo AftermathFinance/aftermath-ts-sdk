@@ -161,8 +161,12 @@ export class WalletApi {
 	 * @remarks This method uses the remaining Sui JSON-RPC transaction-query
 	 * surface. Prefer `Wallet.getPastTransactions` for the Aftermath API
 	 * transaction-history endpoint.
-	 * @throws `Error` if the `AftermathApi` has no JSON-RPC client.
+	 * @throws `JsonRpcClientRequiredError` if the `AftermathApi` has no
+	 * JSON-RPC client with `queryTransactionBlocks`.
 	 * @throws Errors from the configured JSON-RPC client when the query fails.
+	 * @deprecated Use `client.core.listTransactions` on the `SuiGrpcClient`
+	 * instead; it has different filter predicates, opaque string cursors and
+	 * returns `TransactionResult` values.
 	 */
 	public fetchPastTransactions = async (inputs: {
 		walletAddress: SuiAddress;

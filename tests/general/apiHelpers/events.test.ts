@@ -1,10 +1,10 @@
 import {
+	JsonRpcClientRequiredError,
 	EventsApiHelpers,
 	event,
 	jest,
 	jestApi,
 	makeApi,
-	makeJsonRpcClient,
 	makeSuiEvent,
 	OWNER,
 	type SuiEvent,
@@ -14,13 +14,13 @@ import {
 describe("EventsApiHelpers", () => {
 	it("queries JSON-RPC events with a stringified event sequence and casts the page", async () => {
 		const queryEvents = jestApi
-			.fn<SuiJsonRpcClientLike["queryEvents"]>()
+			.fn<NonNullable<SuiJsonRpcClientLike["queryEvents"]>>()
 			.mockResolvedValue({
 				data: [makeSuiEvent({ type: "raw-event", parsedJson: { value: 7 } })],
 				hasNextPage: false,
 				nextCursor: undefined,
 			});
-		const api = makeApi({}, {}, makeJsonRpcClient({ queryEvents }));
+		const api = makeApi({}, {}, ({ queryEvents }));
 		const query = { MoveEventType: "0x2::module::Event" };
 		const cursor = { txDigest: "digest-1", eventSeq: "7" };
 
@@ -55,7 +55,7 @@ describe("EventsApiHelpers", () => {
 				eventFromEventOnChain: (value: unknown) => value,
 			})
 		).rejects.toThrow(
-			"Events().fetchCastEventsWithCursor requires a JSON-RPC client"
+			JsonRpcClientRequiredError
 		);
 	});
 

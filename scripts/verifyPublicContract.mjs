@@ -8,7 +8,10 @@ import {
 	Aftermath,
 	AftermathApi,
 	isAftermathTransportError,
+	isJsonRpcClientRequiredError,
+	JsonRpcClientRequiredError,
 } from "aftermath-ts-sdk";
+import ts from "typescript";
 
 test("built SDK contract works through package imports", async () => {
 	const packageJson = JSON.parse(
@@ -120,8 +123,17 @@ test("built SDK contract works through package imports", async () => {
 		assert.equal(api.client, client);
 		assert.equal(typeof api.Objects().fetchObject, "function");
 		assert.throws(
-			() => api.requireJsonRpcClient("Events().fetchCastEventsWithCursor"),
-			(error) => error.message.includes("requires a JSON-RPC client")
+			() =>
+				api.requireJsonRpcClient(
+					"Events().fetchCastEventsWithCursor",
+					"queryEvents"
+				),
+			(error) =>
+				error instanceof JsonRpcClientRequiredError &&
+				isJsonRpcClientRequiredError(error) &&
+				error.name === "JsonRpcClientRequiredError" &&
+				error.method === "queryEvents" &&
+				error.caller === "Events().fetchCastEventsWithCursor"
 		);
 
 		console.log(
@@ -136,44 +148,40 @@ test("built SDK contract works through package imports", async () => {
 	}
 });
 
-const typeKeywordPattern = /^type\s+/;
-const exportAliasPattern = /\s+as\s+/;
+test("JSON-RPC types are exported only under the SuiJsonRpcTypes namespace", () => {
+	const declarationFile = new URL("../dist/index.d.ts", import.meta.url)
+		.pathname;
+	const program = ts.createProgram([declarationFile], {
+		noEmit: true,
+		skipLibCheck: true,
+	});
+	const checker = program.getTypeChecker();
+	const sourceFile = program.getSourceFile(declarationFile);
+	assert.ok(sourceFile, "dist/index.d.ts must load");
+	const moduleSymbol = checker.getSymbolAtLocation(sourceFile);
+	assert.ok(moduleSymbol, "dist/index.d.ts must be a module");
 
-test("JSON-RPC types are exported only under the SuiJsonRpcTypes namespace", async () => {
-	const declarations = await readFile(
-		new URL("../dist/index.d.ts", import.meta.url),
-		"utf8"
+	const rootExports = checker.getExportsOfModule(moduleSymbol);
+	const rootNames = new Set(rootExports.map((symbol) => symbol.getName()));
+	const namespaceSymbol = rootExports.find(
+		(symbol) => symbol.getName() === "SuiJsonRpcTypes"
 	);
-	const rootExportList = declarations.slice(
-		declarations.lastIndexOf("export {")
+	assert.ok(namespaceSymbol, "SuiJsonRpcTypes must be a root export");
+	assert.ok(rootNames.has("SuiJsonRpcClientLike"));
+
+	const resolvedNamespace =
+		// biome-ignore lint/suspicious/noBitwiseOperators: TypeScript symbol flags are bitmasks.
+		namespaceSymbol.flags & ts.SymbolFlags.Alias
+			? checker.getAliasedSymbol(namespaceSymbol)
+			: namespaceSymbol;
+	const memberNames = checker
+		.getExportsOfModule(resolvedNamespace)
+		.map((symbol) => symbol.getName());
+	assert.ok(memberNames.length > 0, "SuiJsonRpcTypes must have members");
+	const leaked = memberNames.filter((name) => rootNames.has(name));
+	assert.deepEqual(
+		leaked,
+		[],
+		"SuiJsonRpcTypes members must not be root exports"
 	);
-	const rootExports = new Set(
-		rootExportList
-			.slice("export {".length, rootExportList.indexOf("}"))
-			.split(",")
-			.map((specifier) =>
-				specifier
-					.trim()
-					.replace(typeKeywordPattern, "")
-					.split(exportAliasPattern)
-					.at(-1)
-			)
-	);
-	assert.ok(rootExports.has("SuiJsonRpcTypes"));
-	assert.ok(rootExports.has("SuiJsonRpcClientLike"));
-	for (const vendoredName of [
-		"BalanceChange",
-		"ExecutionStatus",
-		"GasCostSummary",
-		"ObjectOwner",
-		"SuiEvent",
-		"SuiTransactionBlockResponse",
-		"TransactionEffects",
-		"TransactionFilter",
-	]) {
-		assert.ok(
-			!rootExports.has(vendoredName),
-			`${vendoredName} must stay under SuiJsonRpcTypes`
-		);
-	}
 });

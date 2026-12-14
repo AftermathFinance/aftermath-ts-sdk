@@ -1,4 +1,5 @@
 import {
+	JsonRpcClientRequiredError,
 	Aftermath,
 	type ConfigAddresses,
 	DynamicFieldsApiHelpers,
@@ -9,7 +10,6 @@ import {
 	installFetchHandler,
 	jest,
 	makeApi,
-	makeJsonRpcClient,
 	NftsApi,
 	ObjectsApiHelpers,
 	OWNER,
@@ -22,7 +22,9 @@ import {
 describe("AftermathApi and Aftermath provider construction", () => {
 	it("constructs general low-level helpers around one client and preserves optional JSON-RPC selection", () => {
 		const client = { clientMarker: true };
-		const jsonRpcClient = makeJsonRpcClient();
+		const jsonRpcClient = {
+			queryEvents: async () => ({ data: [], hasNextPage: false }),
+		};
 		const addresses: ConfigAddresses = {
 			nfts: { packages: { mystenTransferPolicy: PACKAGE_NFT } },
 		};
@@ -30,7 +32,9 @@ describe("AftermathApi and Aftermath provider construction", () => {
 
 		expect(api.client).toBe(client);
 		expect(api.addresses).toBe(addresses);
-		expect(api.requireJsonRpcClient("test seam")).toBe(jsonRpcClient);
+		expect(api.requireJsonRpcClient("test seam", "queryEvents")).toBe(
+			jsonRpcClient
+		);
 		expect(api.DynamicFields()).toBeInstanceOf(DynamicFieldsApiHelpers);
 		expect(api.Events()).toBeInstanceOf(EventsApiHelpers);
 		expect(api.Inspections()).toBeInstanceOf(InspectionsApiHelpers);
@@ -43,8 +47,11 @@ describe("AftermathApi and Aftermath provider construction", () => {
 	it("describes the missing JSON-RPC dependency at the public boundary", () => {
 		const api = makeApi({});
 		expect(() =>
-			api.requireJsonRpcClient("Events().fetchCastEventsWithCursor")
-		).toThrow("Events().fetchCastEventsWithCursor requires a JSON-RPC client");
+			api.requireJsonRpcClient(
+				"Events().fetchCastEventsWithCursor",
+				"queryEvents"
+			)
+		).toThrow(JsonRpcClientRequiredError);
 	});
 
 	it("uses a prebuilt API without address discovery or Sui network calls", async () => {
@@ -149,7 +156,7 @@ describe("AftermathApi and Aftermath provider construction", () => {
 		expect(api.client).toBeDefined();
 		expect(api.jsonRpcClient).toBeUndefined();
 		await expect(api.Sui().fetchSystemState()).rejects.toThrow(
-			"Sui().fetchSystemState requires a JSON-RPC client"
+			JsonRpcClientRequiredError
 		);
 	});
 });

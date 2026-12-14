@@ -14,7 +14,9 @@ transaction-history examples need it. Omit `jsonRpcClient` and the third
 `AftermathApi` argument when you only use gRPC helpers. `@mysten/sui` 3 removed
 `SuiJsonRpcClient` and public Sui fullnodes no longer serve JSON-RPC, so
 `jsonRpcClient` is your own object that implements `SuiJsonRpcClientLike` for a
-node that still serves it.
+node that still serves it. Every method of `SuiJsonRpcClientLike` is optional:
+implement only the ones the helpers you call need. See
+[Write a JSON-RPC adapter](#write-a-json-rpc-adapter).
 
 ```ts
 import {
@@ -40,6 +42,50 @@ const api = new AftermathApi(grpcClient, addresses, jsonRpcClient);
 
 `AftermathApi` construction performs no network I/O. The helper methods do.
 The address configuration and both clients must target the same network.
+
+## Write a JSON-RPC adapter
+
+`SuiJsonRpcClientLike` has three optional methods: `queryEvents` for
+`Events().fetchCastEventsWithCursor`, `queryTransactionBlocks` for
+`Transactions().fetchTransactionsWithCursor`, and `getLatestSuiSystemState` for
+the deprecated `Sui().fetchSystemState`. This `fetch`-based adapter implements
+only `queryEvents`:
+
+```ts
+import type { SuiJsonRpcClientLike, SuiJsonRpcTypes } from "aftermath-ts-sdk";
+
+const jsonRpcUrl = "https://json-rpc.example.com";
+
+const jsonRpcClient: SuiJsonRpcClientLike = {
+	async queryEvents({ query, cursor, limit, order, signal }) {
+		const response = await fetch(jsonRpcUrl, {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({
+				jsonrpc: "2.0",
+				id: 1,
+				method: "suix_queryEvents",
+				params: [query, cursor ?? null, limit ?? null, order !== "ascending"],
+			}),
+			signal,
+		});
+		const body = (await response.json()) as {
+			result?: SuiJsonRpcTypes.PaginatedEvents;
+			error?: { message: string };
+		};
+		if (!response.ok || body.result === undefined) {
+			throw new Error(
+				body.error?.message ?? `JSON-RPC request failed: ${response.status}`
+			);
+		}
+		return body.result;
+	},
+};
+```
+
+Replace `jsonRpcUrl` with a node that still serves Sui JSON-RPC. A helper whose
+method the adapter does not implement throws `JsonRpcClientRequiredError`
+before sending any request.
 
 ## Read an object through gRPC
 
@@ -205,9 +251,9 @@ API instead.
 ## Keep the transport boundary in mind
 
 Object and dynamic-field helpers in this guide use `SuiGrpcClient`. The two
-history helpers use the optional JSON-RPC client. If the optional client is
-missing, the history helpers throw a configuration `Error` before making a
-request. Low-level faucet and SuiFrens event wrappers use the same optional
+history helpers use the optional JSON-RPC client and are deprecated. If the
+optional client, or the method a helper needs, is missing, the history helpers
+throw `JsonRpcClientRequiredError` before making a request. Low-level faucet and SuiFrens event wrappers use the same optional
 client. These low-level helpers do not normalize failures to
 `AftermathTransportError` and do not accept an `AbortSignal`.
 
