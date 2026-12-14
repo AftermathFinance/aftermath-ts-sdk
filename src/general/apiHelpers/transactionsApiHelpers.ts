@@ -91,20 +91,19 @@ export class TransactionsApiHelpers {
 			"queryTransactionBlocks"
 		);
 
-		const transactionsWithCursor =
-			await jsonRpcClient.queryTransactionBlocks({
-				...query,
-				cursor,
-				limit,
-				order: "descending",
-				options: {
-					showEvents: true,
-					showBalanceChanges: true,
-					showEffects: true,
-					showObjectChanges: true,
-					showInput: true,
-				},
-			});
+		const transactionsWithCursor = await jsonRpcClient.queryTransactionBlocks({
+			...query,
+			cursor,
+			limit,
+			order: "descending",
+			options: {
+				showEvents: true,
+				showBalanceChanges: true,
+				showEffects: true,
+				showObjectChanges: true,
+				showInput: true,
+			},
+		});
 
 		return {
 			transactions: transactionsWithCursor.data,

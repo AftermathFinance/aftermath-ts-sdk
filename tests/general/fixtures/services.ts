@@ -261,7 +261,9 @@ function makeApi(
 	jsonRpcClient?: SuiJsonRpcClientLike
 ): AftermathApiType {
 	return new AftermathApi(
-		Object.assign(client, { core: client.core ?? {} }) as unknown as SuiGrpcClient,
+		Object.assign(client, {
+			core: client.core ?? {},
+		}) as unknown as SuiGrpcClient,
 		addresses,
 		jsonRpcClient
 	);

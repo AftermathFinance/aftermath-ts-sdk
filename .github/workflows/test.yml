@@ -53,3 +53,36 @@ jobs:
 
             - name: Check agent readiness
               run: bun run agent:doctor
+
+    peer-minimum:
+        name: Test SDK against @mysten/sui 3.0.0
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: 1.3.8
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+
+            - name: Install
+              run: bun install --frozen-lockfile
+
+            - name: Pin the lowest supported @mysten/sui
+              run: bun add --dev @mysten/sui@3.0.0
+
+            - name: Typecheck tests
+              run: bun run typecheck:tests
+
+            - name: Test
+              run: bun run test:ci
+
+            - name: Build SDK
+              run: bun run build
+
+            - name: Verify published SDK contract
+              run: bun run verify:public

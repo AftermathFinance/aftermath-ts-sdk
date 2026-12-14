@@ -1,7 +1,7 @@
 import {
-	JsonRpcClientRequiredError,
 	EventsApiHelpers,
 	event,
+	JsonRpcClientRequiredError,
 	jest,
 	jestApi,
 	makeApi,
@@ -20,7 +20,7 @@ describe("EventsApiHelpers", () => {
 				hasNextPage: false,
 				nextCursor: undefined,
 			});
-		const api = makeApi({}, {}, ({ queryEvents }));
+		const api = makeApi({}, {}, { queryEvents });
 		const query = { MoveEventType: "0x2::module::Event" };
 		const cursor = { txDigest: "digest-1", eventSeq: "7" };
 
@@ -54,9 +54,7 @@ describe("EventsApiHelpers", () => {
 				query: { All: true } as never,
 				eventFromEventOnChain: (value: unknown) => value,
 			})
-		).rejects.toThrow(
-			JsonRpcClientRequiredError
-		);
+		).rejects.toThrow(JsonRpcClientRequiredError);
 	});
 
 	it("fetches events within a time window and stops at the first stale event", async () => {

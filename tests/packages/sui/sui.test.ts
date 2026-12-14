@@ -52,7 +52,7 @@ describe("Sui HTTP and JSON-RPC seams", () => {
 		const provider = new AftermathApi(
 			{} as never,
 			{},
-			({ getLatestSuiSystemState })
+			{ getLatestSuiSystemState }
 		);
 
 		const state = await provider.Sui().fetchSystemState();

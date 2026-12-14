@@ -757,7 +757,9 @@ export class Helpers {
 	 * @throws `Error` when `data.display` is `undefined`, which indicates that
 	 * display data was not requested or was not returned.
 	 */
-	static getObjectDisplay(data: SuiObjectView): SuiJsonRpcTypes.DisplayFieldsResponse {
+	static getObjectDisplay(
+		data: SuiObjectView
+	): SuiJsonRpcTypes.DisplayFieldsResponse {
 		const display = data?.display;
 		if (display === undefined) {
 			throw new Error(`no object display found on ${data?.objectId}`);

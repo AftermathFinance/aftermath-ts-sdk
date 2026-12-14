@@ -1,5 +1,4 @@
 import {
-	JsonRpcClientRequiredError,
 	Aftermath,
 	type ConfigAddresses,
 	DynamicFieldsApiHelpers,
@@ -8,6 +7,7 @@ import {
 	InspectionsApiHelpers,
 	installFetch,
 	installFetchHandler,
+	JsonRpcClientRequiredError,
 	jest,
 	makeApi,
 	NftsApi,

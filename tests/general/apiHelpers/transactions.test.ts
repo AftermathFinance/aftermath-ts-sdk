@@ -21,7 +21,7 @@ describe("TransactionsApiHelpers", () => {
 				hasNextPage: false,
 				nextCursor: undefined,
 			});
-		const api = makeApi({}, {}, ({ queryTransactionBlocks }));
+		const api = makeApi({}, {}, { queryTransactionBlocks });
 		const query = { filter: { FromAddress: OWNER } };
 
 		await expect(

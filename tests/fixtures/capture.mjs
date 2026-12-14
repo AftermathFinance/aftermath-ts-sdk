@@ -75,7 +75,9 @@ const jsonRpc = {
 		}
 		const body = await response.json();
 		if (body.error) {
-			throw new Error(`JSON-RPC error ${body.error.code}: ${body.error.message}`);
+			throw new Error(
+				`JSON-RPC error ${body.error.code}: ${body.error.message}`
+			);
 		}
 		return body.result;
 	},

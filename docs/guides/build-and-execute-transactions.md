@@ -89,7 +89,9 @@ serializes a `Transaction` with `Transaction.toJSON()`, using the
 and sends the serialized transaction, `walletAddress`, and `gasCoinType` to
 Aftermath. To change those restrictions, build the client with
 `restrictedMoveCalls`, wrap it in `new AftermathApi(client, addresses)`, and
-pass it as `Aftermath.create({ network, api })`. `getUseDynamicGasForTx` returns
+pass it as `Aftermath.create({ network, api })`. A transaction that calls a restricted
+function, such as `0x2::address_alias` under the `@mysten/sui` defaults, is
+rejected locally before any request is sent. `getUseDynamicGasForTx` returns
 `txBytes` and `sponsoredSignature`. It does not return a `Transaction`, sign the
 transaction, or execute it.
 
