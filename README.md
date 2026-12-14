@@ -212,8 +212,8 @@ helpers require the optional JSON-RPC client in the current source:
 
 | Helper | Reason |
 | --- | --- |
-| `api.Events().fetchCastEventsWithCursor` | `suix_queryEvents` has no equivalent on `SuiGrpcClient`. |
-| `api.Transactions().fetchTransactionsWithCursor` | `suix_queryTransactionBlocks` has no equivalent on `SuiGrpcClient`. |
+| `api.Events().fetchCastEventsWithCursor` | gRPC `client.core.listEvents` exists but has a narrower filter, opaque string cursors instead of `EventId`, and events without `parsedJson` or `timestampMs`. |
+| `api.Transactions().fetchTransactionsWithCursor` | gRPC `client.core.listTransactions` exists but has different filter predicates, opaque string cursors instead of digests, and returns `TransactionResult`s instead of `SuiTransactionBlockResponse`s. |
 | `api.Sui().fetchSystemState` | The gRPC API does not return `SuiSystemStateSummary`. This compatibility method is deprecated. |
 
 `@mysten/sui` 3 removed `SuiJsonRpcClient`, and public Sui fullnodes no longer

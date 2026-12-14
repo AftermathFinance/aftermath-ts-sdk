@@ -84,8 +84,12 @@ Follow the package method's input type and keep the wallet address, transaction
 representation, and sponsor data in one signing flow.
 
 `sdk.DynamicGas().getUseDynamicGasForTx` is a separate HTTP service. It
-serializes a `Transaction` with `Transaction.toJSON()` and sends the serialized
-transaction, `walletAddress`, and `gasCoinType` to Aftermath. It returns
+serializes a `Transaction` with `Transaction.toJSON()`, using the
+`restrictedMoveCalls` of the `SuiGrpcClient` that `sdk` was bootstrapped with,
+and sends the serialized transaction, `walletAddress`, and `gasCoinType` to
+Aftermath. To change those restrictions, build the client with
+`restrictedMoveCalls`, wrap it in `new AftermathApi(client, addresses)`, and
+pass it as `Aftermath.create({ network, api })`. It returns
 `txBytes` and `sponsoredSignature`. It does not return a `Transaction`, sign the
 transaction, or execute it.
 

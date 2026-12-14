@@ -194,7 +194,8 @@ export class AftermathApi {
 	 * Returns the optional {@link AftermathApi.jsonRpcClient}, throwing a
 	 * descriptive error when it was not supplied.
 	 *
-	 * Used by the three helpers that have no `SuiGrpcClient` equivalent. The
+	 * Used by the three helpers whose JSON-RPC filters, cursors and result
+	 * shapes the gRPC queries do not match. The
 	 * throw is deliberate: these helpers cannot degrade to an empty result
 	 * without silently lying to their callers, and public Sui fullnodes no
 	 * longer serve JSON-RPC, so a missing client is a configuration error worth
@@ -209,10 +210,12 @@ export class AftermathApi {
 		if (!this.jsonRpcClient) {
 			throw new Error(
 				`${methodName} requires a JSON-RPC client, which was not ` +
-					"provided to `AftermathApi`. It is one of three helpers with no " +
-					"`SuiGrpcClient` equivalent (alongside " +
+					"provided to `AftermathApi`. Only three helpers use JSON-RPC: " +
+					"`Events().fetchCastEventsWithCursor`, " +
 					"`Transactions().fetchTransactionsWithCursor` and the deprecated " +
-					"`Sui().fetchSystemState`); every other call in this SDK goes over " +
+					"`Sui().fetchSystemState`. Their filters, cursors and result " +
+					"shapes differ from the gRPC `listEvents`, `listTransactions` and " +
+					"system-state queries; every other call in this SDK goes over " +
 					"gRPC. `@mysten/sui` 3 removed `SuiJsonRpcClient` and public Sui " +
 					"fullnodes no longer serve JSON-RPC. Either pass an object " +
 					"implementing `SuiJsonRpcClientLike` as `AftermathApi`'s third " +

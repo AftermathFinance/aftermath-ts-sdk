@@ -147,8 +147,11 @@ use gRPC and can throw errors from the configured `SuiGrpcClient`.
 
 ## Read events with a JSON-RPC compatibility helper
 
-`fetchCastEventsWithCursor` uses the optional JSON-RPC client because gRPC
-does not provide an equivalent to `suix_queryEvents`:
+`fetchCastEventsWithCursor` uses the optional JSON-RPC client. The gRPC
+`client.core.listEvents` query exists, but it filters only by sender plus
+emitting module or event type, pages with opaque string cursors instead of
+`EventId`, and returns events without `parsedJson` or `timestampMs`, which this
+helper's types and casters depend on:
 
 ```ts
 const eventPage = await api.Events().fetchCastEventsWithCursor<

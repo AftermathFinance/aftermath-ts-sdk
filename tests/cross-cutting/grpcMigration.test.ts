@@ -32,6 +32,7 @@ import {
 	GrpcCasting,
 	type SuiJsonRpcClientLike,
 } from "@sdk";
+import { makeJsonRpcClient } from "@test/general/fixtures/services.js";
 
 const {
 	dynamicFields: DynamicFieldsApiHelpers,
@@ -59,9 +60,9 @@ type AnyFn = (...args: never[]) => unknown;
  */
 const mockApi = (inputs: {
 	client?: Record<string, AnyFn>;
-	jsonRpcClient?: Record<string, AnyFn>;
+	jsonRpcClient?: SuiJsonRpcClientLike;
 }): AftermathApi => {
-	const jsonRpcClient = inputs.jsonRpcClient ?? {};
+	const { jsonRpcClient } = inputs;
 	return {
 		client: inputs.client ?? {},
 		jsonRpcClient,
@@ -841,14 +842,6 @@ describe("client routing", () => {
 		throw new Error(`unexpected call to client.${name}`);
 	};
 
-	// @dev: these four were the tripwires plan 247 left behind for exactly this
-	// port ("if one of them is later ported, this test fails"). Plan 251 ported
-	// them, so they are inverted: `jsonRpcClient` now throws, which is the
-	// stronger direction — it fails if a helper is ever routed *back* onto
-	// JSON-RPC as well as if it never left.
-	const throwingJsonRpc = (names: string[]) =>
-		Object.fromEntries(names.map((n) => [n, throwing(`jsonRpcClient.${n}`)]));
-
 	it("fetchObjectGeneral goes through the gRPC client", async () => {
 		let hit = false;
 		const api = mockApi({
@@ -858,7 +851,7 @@ describe("client routing", () => {
 					return { object: { objectId: "0x5", json: {} } };
 				},
 			},
-			jsonRpcClient: throwingJsonRpc(["getObject"]),
+			jsonRpcClient: makeJsonRpcClient(),
 		});
 		await new ObjectsApiHelpers(api).fetchObjectGeneral({ objectId: "0x5" });
 		expect(hit).toBe(true);
@@ -880,7 +873,7 @@ describe("client routing", () => {
 					};
 				},
 			},
-			jsonRpcClient: throwingJsonRpc(["multiGetObjects"]),
+			jsonRpcClient: makeJsonRpcClient(),
 		});
 		const objects = await new ObjectsApiHelpers(api).fetchObjectBatch({
 			objectIds: ["0x5", "0x6"],
@@ -905,7 +898,7 @@ describe("client routing", () => {
 					return pages[call++];
 				},
 			},
-			jsonRpcClient: throwingJsonRpc(["getOwnedObjects"]),
+			jsonRpcClient: makeJsonRpcClient(),
 		});
 		const objects = await new ObjectsApiHelpers(api).fetchOwnedObjects({
 			walletAddress: "0x5",
@@ -948,7 +941,7 @@ describe("client routing", () => {
 				// with no `json` view and no `objectId`, so it cannot feed a caster.
 				getDynamicField: throwing("getDynamicField"),
 			},
-			jsonRpcClient: throwingJsonRpc(["getDynamicFieldObject"]),
+			jsonRpcClient: makeJsonRpcClient(),
 		});
 		// `getDynamicObjectField` lives on `client.core`, not the client root.
 		(api.client as unknown as { core: Record<string, unknown> }).core = {
@@ -967,12 +960,12 @@ describe("client routing", () => {
 	it("fetchTransactionsWithCursor goes through jsonRpcClient", async () => {
 		let hit = false;
 		const api = mockApi({
-			jsonRpcClient: {
+			jsonRpcClient: makeJsonRpcClient({
 				queryTransactionBlocks: async () => {
 					hit = true;
 					return { data: [], hasNextPage: false, nextCursor: null };
 				},
-			},
+			}),
 		});
 		await new TransactionsApiHelpers(api).fetchTransactionsWithCursor({
 			query: {},
