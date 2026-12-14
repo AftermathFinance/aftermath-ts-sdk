@@ -19,7 +19,7 @@
     "prepack": "bun run build",
     "prepare": "bun run build",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
-    "test:release": "node scripts/release.test.mjs",
+    "test:release": "node --test scripts/release.test.mjs scripts/auditDocumentation.test.mjs",
     "test:coverage": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage --runInBand",
     "test:focused": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand",
     "test:ci": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --ci --coverage --runInBand",

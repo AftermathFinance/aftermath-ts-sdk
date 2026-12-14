@@ -250,6 +250,14 @@ function isVendoredDeclaration(declaration) {
 	);
 }
 
+function namespaceHasDocumentation(declaration) {
+	return (
+		nodeHasDocumentation(declaration) ||
+		(ts.isModuleDeclaration(declaration.parent) &&
+			namespaceHasDocumentation(declaration.parent))
+	);
+}
+
 function enclosingModuleBlock(node) {
 	let current = node.parent;
 	while (current && !ts.isModuleBlock(current)) {
@@ -294,12 +302,19 @@ function unwrapTypeNode(typeNode) {
 function collectRequirements(checker, moduleSymbol) {
 	const requirements = new Map();
 
-	function addRequirement({ node, kind, name, container, documented }) {
+	function addRequirement({
+		node,
+		kind,
+		name,
+		container,
+		documented,
+		isStatic = false,
+	}) {
 		if (!name || name.startsWith("__")) {
 			return;
 		}
 
-		const key = `${container ?? "<module>"}|${kind}|${name}`;
+		const key = `${container ?? "<module>"}|${kind}|${isStatic ? "static" : "instance"}|${name}`;
 		const existing = requirements.get(key);
 		if (existing) {
 			existing.documented ||= documented;
@@ -383,6 +398,7 @@ function collectRequirements(checker, moduleSymbol) {
 					name: nameOf(member),
 					container,
 					documented: nodeHasDocumentation(member),
+					isStatic: hasModifier(member, ts.SyntaxKind.StaticKeyword),
 				});
 			}
 		}
@@ -438,7 +454,7 @@ function collectRequirements(checker, moduleSymbol) {
 			kind: rootKind,
 			name: exportedName,
 			documented:
-				namespaceDeclarations.every(nodeHasDocumentation) &&
+				namespaceDeclarations.every(namespaceHasDocumentation) &&
 				(symbolHasDocumentation(symbol, checker) ||
 					declarations.some(nodeHasDocumentation)),
 		});
@@ -458,6 +474,7 @@ function collectRequirements(checker, moduleSymbol) {
 		if (namespaceDeclarations.length === 0) {
 			return;
 		}
+		const namespaceDeclarationSet = new Set(namespaceDeclarations);
 		const namespaceBodies = new Set(
 			namespaceDeclarations.map((declaration) => declaration.body)
 		);
@@ -465,7 +482,10 @@ function collectRequirements(checker, moduleSymbol) {
 		const visitedMembers = new Set();
 		for (const memberSymbol of checker.getExportsOfModule(symbol)) {
 			const declaredInNamespace = (memberSymbol.getDeclarations() ?? []).some(
-				(declaration) => namespaceBodies.has(enclosingModuleBlock(declaration))
+				(declaration) =>
+					namespaceBodies.has(enclosingModuleBlock(declaration)) ||
+					(ts.isModuleDeclaration(declaration) &&
+						namespaceDeclarationSet.has(declaration.parent))
 			);
 			const resolvedMember = resolveSymbol(memberSymbol, checker);
 			if (!declaredInNamespace || visitedMembers.has(resolvedMember)) {
