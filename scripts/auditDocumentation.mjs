@@ -250,6 +250,14 @@ function isVendoredDeclaration(declaration) {
 	);
 }
 
+function enclosingModuleBlock(node) {
+	let current = node.parent;
+	while (current && !ts.isModuleBlock(current)) {
+		current = current.parent;
+	}
+	return current;
+}
+
 function declarationsOf(symbol) {
 	return (symbol.getDeclarations() ?? []).filter((declaration) => {
 		const fileName = declaration.getSourceFile().fileName;
@@ -405,8 +413,11 @@ function collectRequirements(checker, moduleSymbol) {
 	}
 
 	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: The compiler API traversal keeps public-surface cases together.
-	function addExportedSymbol(exportedSymbol, namePrefix) {
+	function addExportedSymbol(exportedSymbol, namePrefix, activePath) {
 		const symbol = resolveSymbol(exportedSymbol, checker);
+		if (activePath.has(symbol)) {
+			return;
+		}
 		const declarations = declarationsOf(symbol);
 		if (declarations.length === 0) {
 			return;
@@ -421,13 +432,15 @@ function collectRequirements(checker, moduleSymbol) {
 		}
 
 		const exportedName = `${namePrefix}${exportedSymbol.getName()}`;
+		const namespaceDeclarations = declarations.filter(ts.isModuleDeclaration);
 		addRequirement({
 			node: rootDeclaration,
 			kind: rootKind,
 			name: exportedName,
 			documented:
-				symbolHasDocumentation(symbol, checker) ||
-				declarations.some(nodeHasDocumentation),
+				namespaceDeclarations.every(nodeHasDocumentation) &&
+				(symbolHasDocumentation(symbol, checker) ||
+					declarations.some(nodeHasDocumentation)),
 		});
 
 		for (const declaration of declarations) {
@@ -442,15 +455,29 @@ function collectRequirements(checker, moduleSymbol) {
 			}
 		}
 
-		if (declarations.some(ts.isModuleDeclaration)) {
-			for (const memberSymbol of checker.getExportsOfModule(symbol)) {
-				addExportedSymbol(memberSymbol, `${exportedName}.`);
+		if (namespaceDeclarations.length === 0) {
+			return;
+		}
+		const namespaceBodies = new Set(
+			namespaceDeclarations.map((declaration) => declaration.body)
+		);
+		const nestedPath = new Set(activePath).add(symbol);
+		const visitedMembers = new Set();
+		for (const memberSymbol of checker.getExportsOfModule(symbol)) {
+			const declaredInNamespace = (memberSymbol.getDeclarations() ?? []).some(
+				(declaration) => namespaceBodies.has(enclosingModuleBlock(declaration))
+			);
+			const resolvedMember = resolveSymbol(memberSymbol, checker);
+			if (!declaredInNamespace || visitedMembers.has(resolvedMember)) {
+				continue;
 			}
+			visitedMembers.add(resolvedMember);
+			addExportedSymbol(memberSymbol, `${exportedName}.`, nestedPath);
 		}
 	}
 
 	for (const exportedSymbol of checker.getExportsOfModule(moduleSymbol)) {
-		addExportedSymbol(exportedSymbol, "");
+		addExportedSymbol(exportedSymbol, "", new Set());
 	}
 
 	return [...requirements.values()].sort((left, right) => {
