@@ -1,6 +1,5 @@
 import type { BcsType } from "@mysten/sui/bcs";
 import type { SuiClientTypes } from "@mysten/sui/client";
-import type { SuiObjectResponse } from "@mysten/sui/jsonRpc";
 import type {
 	Transaction,
 	TransactionObjectArgument,
@@ -12,6 +11,7 @@ import type {
 	SuiAddress,
 } from "../../types";
 import type { AftermathApi } from "../providers/aftermathApi";
+import type { SuiObjectResponse } from "../types/suiJsonRpcTypes";
 import { GrpcCasting, type SuiObjectView } from "../utils/grpcCasting";
 import { Helpers } from "../utils/helpers";
 

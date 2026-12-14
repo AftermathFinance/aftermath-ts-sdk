@@ -1,5 +1,4 @@
 import type { SuiGrpcClient } from "@mysten/sui/grpc";
-import type { SuiJsonRpcClient } from "@mysten/sui/jsonRpc";
 import { CoinApi } from "../../packages/coin/api/coinApi";
 import { DcaApi } from "../../packages/dca/api/dcaApi";
 import { FarmsApi } from "../../packages/farms/api/farmsApi";
@@ -25,6 +24,7 @@ import type {
 	MoveErrorsInterface,
 	TranslatedMoveError,
 } from "../types/moveErrorsInterface";
+import type { SuiJsonRpcClientLike } from "../types/suiJsonRpcTypes";
 import { Helpers } from "../utils";
 import { WalletApi } from "../wallet/walletApi";
 
@@ -56,26 +56,23 @@ import { WalletApi } from "../wallet/walletApi";
  * ```
  *
  * Only if you call one of the three legacy helpers listed on
- * {@link AftermathApi.jsonRpcClient} do you need to opt into JSON-RPC:
+ * {@link AftermathApi.jsonRpcClient} do you need to supply a JSON-RPC client.
+ * `@mysten/sui` 3 removed `SuiJsonRpcClient` and public fullnodes no longer
+ * serve JSON-RPC, so pass your own object implementing
+ * `SuiJsonRpcClientLike` against a node that still serves it:
  *
  * @example
  * ```typescript
  * import { AftermathApi, type ConfigAddresses } from "aftermath-ts-sdk";
  * import { SuiGrpcClient } from "@mysten/sui/grpc";
- * import { SuiJsonRpcClient } from "@mysten/sui/jsonRpc";
  *
  * const addresses: ConfigAddresses = {};
- * const fullnodeUrl = "https://fullnode.mainnet.sui.io";
  * const client = new SuiGrpcClient({
  *   network: "mainnet",
- *   baseUrl: fullnodeUrl,
- * });
- * const jsonRpcClient = new SuiJsonRpcClient({
- *   url: fullnodeUrl,
- *   network: "mainnet",
+ *   baseUrl: "https://fullnode.mainnet.sui.io",
  * });
  *
- * const afApi = new AftermathApi(client, addresses, jsonRpcClient);
+ * const afApi = new AftermathApi(client, addresses, myJsonRpcClient);
  * ```
  */
 export class AftermathApi {
@@ -129,8 +126,8 @@ export class AftermathApi {
 	 *
 	 * @param client - A `SuiGrpcClient` for on-chain queries and transactions.
 	 * @param addresses - The config addresses (object IDs, package IDs, etc.) for the Aftermath protocol.
-	 * @param jsonRpcClient - **Optional.** A `SuiJsonRpcClient` pointed at the same
-	 * fullnode. Only used by the three legacy helpers listed on
+	 * @param jsonRpcClient - **Optional.** An object implementing
+	 * `SuiJsonRpcClientLike` for a node that still serves JSON-RPC. Only used by the three legacy helpers listed on
 	 * {@link AftermathApi.jsonRpcClient}; every other call goes over gRPC via
 	 * `client`. Omit it unless you call one of those three — they then throw a
 	 * descriptive error instead of failing against a deprecated protocol. See
@@ -148,15 +145,17 @@ export class AftermathApi {
 		 * {@link AftermathApi.requireJsonRpcClient}); nothing else in the SDK
 		 * reads it.
 		 *
-		 * Sui JSON-RPC is deprecated and scheduled for removal from fullnodes in
-		 * mid-October 2026, but these helpers cannot be expressed with
-		 * `SuiGrpcClient` without changing what they return to their callers:
+		 * `@mysten/sui` 3 removed `SuiJsonRpcClient`, and public Sui fullnodes
+		 * no longer serve JSON-RPC, so `Aftermath.create()` does not supply this
+		 * client. These helpers cannot be expressed with `SuiGrpcClient` without
+		 * changing what they return to their callers:
 		 *
-		 * - `Events().fetchCastEventsWithCursor` — `suix_queryEvents` has no
-		 *   `SuiGrpcClient` equivalent (only the raw `ledgerService`, with a
-		 *   different filter model).
-		 * - `Transactions().fetchTransactionsWithCursor` — `suix_queryTransactionBlocks`
-		 *   has no gRPC equivalent at all (GraphQL or an indexer is required).
+		 * - `Events().fetchCastEventsWithCursor` — `suix_queryEvents` returns
+		 *   `parsedJson` and `timestampMs`, which `client.core.listEvents` does
+		 *   not (it returns BCS and a differently shaped `json`).
+		 * - `Transactions().fetchTransactionsWithCursor` — returns
+		 *   `SuiTransactionBlockResponse`s, which `client.core.listTransactions`
+		 *   does not produce.
 		 * - `Sui().fetchSystemState` — gRPC has no `SuiSystemStateSummary`
 		 *   equivalent (`core.getCurrentSystemState()` carries no validators, and
 		 *   `ledgerService.getEpoch`'s validator shape omits several summary
@@ -175,7 +174,7 @@ export class AftermathApi {
 		 * the `*FieldsOnChain` interface already declared there, so no Move type
 		 * layouts are needed — see `GrpcCasting`'s field-shape primitives.
 		 */
-		public readonly jsonRpcClient?: SuiJsonRpcClient
+		public readonly jsonRpcClient?: SuiJsonRpcClientLike
 	) {}
 
 	// =========================================================================
@@ -188,27 +187,27 @@ export class AftermathApi {
 	 *
 	 * Used by the three helpers that have no `SuiGrpcClient` equivalent. The
 	 * throw is deliberate: these helpers cannot degrade to an empty result
-	 * without silently lying to their callers, and JSON-RPC is scheduled for
-	 * removal from Sui fullnodes in mid-October 2026, so a missing client is a
-	 * configuration error worth naming rather than hiding.
+	 * without silently lying to their callers, and public Sui fullnodes no
+	 * longer serve JSON-RPC, so a missing client is a configuration error worth
+	 * naming rather than hiding.
 	 *
 	 * @param methodName - The public helper the caller invoked, e.g.
 	 * `"Events().fetchCastEventsWithCursor"`. Named in the error message.
 	 * @returns The configured JSON-RPC client.
 	 * @throws If no `jsonRpcClient` was passed to the constructor.
 	 */
-	public requireJsonRpcClient = (methodName: string): SuiJsonRpcClient => {
+	public requireJsonRpcClient = (methodName: string): SuiJsonRpcClientLike => {
 		if (!this.jsonRpcClient) {
 			throw new Error(
-				`${methodName} requires a \`SuiJsonRpcClient\`, which was not ` +
+				`${methodName} requires a JSON-RPC client, which was not ` +
 					"provided to `AftermathApi`. It is one of three helpers with no " +
 					"`SuiGrpcClient` equivalent (alongside " +
 					"`Transactions().fetchTransactionsWithCursor` and the deprecated " +
 					"`Sui().fetchSystemState`); every other call in this SDK goes over " +
-					"gRPC. Either pass a `SuiJsonRpcClient` as `AftermathApi`'s third " +
-					"constructor argument, or use the Aftermath API's own endpoints — " +
-					"note that Sui JSON-RPC is deprecated and scheduled for removal " +
-					"from fullnodes in mid-October 2026."
+					"gRPC. `@mysten/sui` 3 removed `SuiJsonRpcClient` and public Sui " +
+					"fullnodes no longer serve JSON-RPC. Either pass an object " +
+					"implementing `SuiJsonRpcClientLike` as `AftermathApi`'s third " +
+					"constructor argument, or use the Aftermath API's own endpoints."
 			);
 		}
 		return this.jsonRpcClient;

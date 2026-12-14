@@ -121,7 +121,7 @@ test("built SDK contract works through package imports", async () => {
 		assert.equal(typeof api.Objects().fetchObject, "function");
 		assert.throws(
 			() => api.requireJsonRpcClient("Events().fetchCastEventsWithCursor"),
-			(error) => error.message.includes("requires a `SuiJsonRpcClient`")
+			(error) => error.message.includes("requires a JSON-RPC client")
 		);
 
 		console.log(

@@ -58,7 +58,7 @@ describe("Sui HTTP and JSON-RPC seams", () => {
 	it("fails descriptively when the optional JSON-RPC client is absent", async () => {
 		const provider = new AftermathApi({} as never, {} as never);
 		await expect(provider.Sui().fetchSystemState()).rejects.toThrow(
-			"Sui().fetchSystemState requires a `SuiJsonRpcClient`"
+			"Sui().fetchSystemState requires a JSON-RPC client"
 		);
 	});
 });

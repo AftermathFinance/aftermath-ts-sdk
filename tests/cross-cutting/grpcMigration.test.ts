@@ -63,7 +63,7 @@ const mockApi = (inputs: {
 		addresses: {},
 		requireJsonRpcClient: (methodName: string) => {
 			if (!jsonRpcClient) {
-				throw new Error(`${methodName} requires a \`SuiJsonRpcClient\``);
+				throw new Error(`${methodName} requires a JSON-RPC client`);
 			}
 			return jsonRpcClient;
 		},
@@ -1011,7 +1011,7 @@ describe("optional jsonRpcClient", () => {
 	it("throws naming the calling method when absent", () => {
 		const api = new Api(grpcClient, addresses);
 		expect(() => api.requireJsonRpcClient("Sui().fetchSystemState")).toThrow(
-			"Sui().fetchSystemState requires a `SuiJsonRpcClient`"
+			"Sui().fetchSystemState requires a JSON-RPC client"
 		);
 	});
 

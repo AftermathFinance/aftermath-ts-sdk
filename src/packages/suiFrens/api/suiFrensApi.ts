@@ -335,7 +335,7 @@ export class SuiFrensApi {
 	 * Fetches and casts paginated SuiFren fee-harvest events.
 	 *
 	 * This method uses the event helper's JSON-RPC path. The provider must include
-	 * a `SuiJsonRpcClient`; the gRPC-only provider cannot satisfy this query.
+	 * a `SuiJsonRpcClientLike`; the gRPC-only provider cannot satisfy this query.
 	 *
 	 * @param inputs - Optional event cursor and page limit.
 	 * @returns Cast events and a nullable next cursor.

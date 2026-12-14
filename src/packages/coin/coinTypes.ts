@@ -1,9 +1,9 @@
-import type { CoinMetadata } from "@mysten/sui/jsonRpc";
 import type {
 	Balance,
 	ObjectId,
 	Percentage,
 } from "../../general/types/generalTypes";
+import type { CoinMetadata } from "../../general/types/suiJsonRpcTypes";
 import type { CoinGeckoCoinApiId } from "../../types";
 
 /**

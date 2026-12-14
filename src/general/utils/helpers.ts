@@ -1,5 +1,4 @@
 import { decodeSuiPrivateKey, type Keypair } from "@mysten/sui/cryptography";
-import type { DisplayFieldsResponse } from "@mysten/sui/jsonRpc";
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
 import { Secp256k1Keypair } from "@mysten/sui/keypairs/secp256k1";
 import { Secp256r1Keypair } from "@mysten/sui/keypairs/secp256r1";
@@ -21,7 +20,6 @@ import type {
 	SuiAddress,
 } from "../../types";
 import { DynamicFieldsApiHelpers } from "../apiHelpers/dynamicFieldsApiHelpers";
-import { GrpcCasting, type SuiObjectView } from "./grpcCasting";
 import { EventsApiHelpers } from "../apiHelpers/eventsApiHelpers";
 import { InspectionsApiHelpers } from "../apiHelpers/inspectionsApiHelpers";
 import { ObjectsApiHelpers } from "../apiHelpers/objectsApiHelpers";
@@ -31,6 +29,8 @@ import type {
 	ParsedMoveError,
 	TranslatedMoveError,
 } from "../types/moveErrorsInterface";
+import type { DisplayFieldsResponse } from "../types/suiJsonRpcTypes";
+import { GrpcCasting, type SuiObjectView } from "./grpcCasting";
 
 const NUMERIC_STRING_REGEX = /^\d*\.?\d*$/;
 const BIGINT_STRING_REGEX = /^-?\d+n$/;

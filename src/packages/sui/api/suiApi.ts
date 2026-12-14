@@ -1,5 +1,8 @@
-import type { CommitteeInfo, SuiSystemStateSummary } from "@mysten/sui/jsonRpc";
 import { AftermathApi } from "../../../general/providers/aftermathApi";
+import type {
+	CommitteeInfo,
+	SuiSystemStateSummary,
+} from "../../../general/types/suiJsonRpcTypes";
 import { Helpers } from "../../../general/utils";
 
 /**

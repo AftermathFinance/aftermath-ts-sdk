@@ -1,7 +1,7 @@
-import type { SuiSystemStateSummary } from "@mysten/sui/jsonRpc";
+import { AftermathApi } from "../../general/providers";
+import type { SuiSystemStateSummary } from "../../general/types/suiJsonRpcTypes";
 import { Caller } from "../../general/utils/caller";
 import { CallerConfig, CoinType, SuiNetwork, Url } from "../../types";
-import { AftermathApi } from "../../general/providers";
 
 /**
  * The `Sui` class provides utilities to fetch core Sui chain information,

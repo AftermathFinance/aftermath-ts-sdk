@@ -43,9 +43,7 @@ describe("AftermathApi and Aftermath provider construction", () => {
 		const api = makeApi({});
 		expect(() =>
 			api.requireJsonRpcClient("Events().fetchCastEventsWithCursor")
-		).toThrow(
-			"Events().fetchCastEventsWithCursor requires a `SuiJsonRpcClient`"
-		);
+		).toThrow("Events().fetchCastEventsWithCursor requires a JSON-RPC client");
 	});
 
 	it("uses a prebuilt API without address discovery or Sui network calls", async () => {
@@ -133,5 +131,23 @@ describe("AftermathApi and Aftermath provider construction", () => {
 		const addressCalls = installFetch({});
 		await expect(aftermath.getAddresses()).resolves.toEqual({});
 		expect(addressCalls[0]?.input).toBe("https://sdk.test/gateway/addresses");
+	});
+
+	it("bootstraps a gRPC-only API without a JSON-RPC client", async () => {
+		const aftermath = await Aftermath.create({
+			baseUrl: "https://sdk.test/",
+			network: "MAINNET",
+			addresses: {},
+		});
+		const api = aftermath.Sui().api;
+		if (!api) {
+			throw new Error("Aftermath.create did not bootstrap an API");
+		}
+
+		expect(api.client).toBeDefined();
+		expect(api.jsonRpcClient).toBeUndefined();
+		await expect(api.Sui().fetchSystemState()).rejects.toThrow(
+			"Sui().fetchSystemState requires a JSON-RPC client"
+		);
 	});
 });

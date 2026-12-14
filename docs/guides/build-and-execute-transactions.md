@@ -5,7 +5,7 @@ SDK does not sign or execute that transaction. Your wallet or signer must
 authorize and submit it.
 
 This guide assumes that you installed `aftermath-ts-sdk` and its
-`@mysten/sui` 2.x peer dependency. It also assumes that you have a wallet
+`@mysten/sui` 3.x peer dependency. It also assumes that you have a wallet
 address, a signer for that address, and any package-specific on-chain objects
 that the builder requires.
 

@@ -1,5 +1,4 @@
 import { type BcsType, bcs } from "@mysten/sui/bcs";
-import type { SuiObjectResponse } from "@mysten/sui/jsonRpc";
 import { Helpers } from "../..";
 import { FarmsApiCasting } from "../../packages/farms/api/farmsApiCasting";
 import { FaucetApiCasting } from "../../packages/faucet/api/faucetApiCasting";
@@ -11,6 +10,7 @@ import { StakingApiCasting } from "../../packages/staking/api/stakingApiCasting"
 import { SuiFrensApiCasting } from "../../packages/suiFrens/api/suiFrensApiCasting";
 import { NftsApiCasting } from "../nfts/nftsApiCasting";
 import type { Byte, Percentage, SuiAddress } from "../types";
+import type { SuiObjectResponse } from "../types/suiJsonRpcTypes";
 import { FixedUtils } from "./fixedUtils";
 import { IFixedUtils } from "./iFixedUtils";
 

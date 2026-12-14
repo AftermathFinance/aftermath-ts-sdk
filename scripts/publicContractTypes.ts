@@ -1,8 +1,13 @@
 import type {
 	Aftermath,
 	AftermathOptions,
+	CoinMetadaWithInfo,
+	DynamicFieldsWithCursor,
+	EventsWithCursor,
 	PerpetualsWsCandleResponseMessage,
 	SerializedTransaction,
+	SuiJsonRpcClientLike,
+	TransactionsWithCursor,
 } from "aftermath-ts-sdk";
 
 // Compile against the built package declaration, without executing a consumer.
@@ -36,3 +41,17 @@ export interface PublishedContract {
 		| "Wallet"
 	>;
 }
+
+type IsAny<T> = 0 extends 1 & T ? true : false;
+type NotAny<T extends false> = T;
+
+export type JsonRpcShapesAreTyped = [
+	NotAny<IsAny<CoinMetadaWithInfo["decimals"]>>,
+	NotAny<IsAny<EventsWithCursor<unknown>["nextCursor"]>>,
+	NotAny<IsAny<DynamicFieldsWithCursor["dynamicFields"][number]>>,
+	NotAny<IsAny<TransactionsWithCursor["transactions"][number]>>,
+	NotAny<IsAny<Parameters<SuiJsonRpcClientLike["queryEvents"]>[0]>>,
+	NotAny<
+		IsAny<Awaited<ReturnType<SuiJsonRpcClientLike["getLatestSuiSystemState"]>>>
+	>,
+];

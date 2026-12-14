@@ -4,19 +4,27 @@ Use high-level package facades for Aftermath data. Use `AftermathApi` helpers
 for general Sui objects, dynamic fields, events, and transaction history.
 
 This guide assumes that you installed `aftermath-ts-sdk` and its
-`@mysten/sui` 2.x peer dependency. Replace the example object IDs and wallet
+`@mysten/sui` 3.x peer dependency. Replace the example object IDs and wallet
 address with values that exist on the selected network.
 
 ## Create a low-level provider
 
 The setup below includes the optional JSON-RPC client because the event and
 transaction-history examples need it. Omit `jsonRpcClient` and the third
-`AftermathApi` argument when you only use gRPC helpers.
+`AftermathApi` argument when you only use gRPC helpers. `@mysten/sui` 3 removed
+`SuiJsonRpcClient` and public Sui fullnodes no longer serve JSON-RPC, so
+`jsonRpcClient` is your own object that implements `SuiJsonRpcClientLike` for a
+node that still serves it.
 
 ```ts
-import { Aftermath, AftermathApi } from "aftermath-ts-sdk";
+import {
+	Aftermath,
+	AftermathApi,
+	type SuiJsonRpcClientLike,
+} from "aftermath-ts-sdk";
 import { SuiGrpcClient } from "@mysten/sui/grpc";
-import { SuiJsonRpcClient } from "@mysten/sui/jsonRpc";
+
+declare const jsonRpcClient: SuiJsonRpcClientLike;
 
 const bootstrap = await Aftermath.create({ network: "MAINNET" });
 const addresses = await bootstrap.getAddresses();
@@ -26,11 +34,6 @@ const grpcClient = new SuiGrpcClient({
 	network: "mainnet",
 	baseUrl: fullnodeUrl,
 });
-const jsonRpcClient = new SuiJsonRpcClient({
-	network: "mainnet",
-	url: fullnodeUrl,
-});
-
 const api = new AftermathApi(grpcClient, addresses, jsonRpcClient);
 ```
 
@@ -144,7 +147,7 @@ use gRPC and can throw errors from the configured `SuiGrpcClient`.
 
 ## Read events with a JSON-RPC compatibility helper
 
-`fetchCastEventsWithCursor` uses the optional `SuiJsonRpcClient` because gRPC
+`fetchCastEventsWithCursor` uses the optional JSON-RPC client because gRPC
 does not provide an equivalent to `suix_queryEvents`:
 
 ```ts
@@ -193,7 +196,7 @@ API instead.
 ## Keep the transport boundary in mind
 
 Object and dynamic-field helpers in this guide use `SuiGrpcClient`. The two
-history helpers use the optional `SuiJsonRpcClient`. If the optional client is
+history helpers use the optional JSON-RPC client. If the optional client is
 missing, the history helpers throw a configuration `Error` before making a
 request. Low-level faucet and SuiFrens event wrappers use the same optional
 client. These low-level helpers do not normalize failures to

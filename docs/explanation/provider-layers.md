@@ -7,9 +7,10 @@ Move transactions.
 ## Use `Aftermath` for application workflows
 
 `Aftermath.create` returns a ready-to-use high-level provider. The factory
-selects canonical endpoints, resolves `ConfigAddresses`, creates a
-`SuiGrpcClient`, and creates a `SuiJsonRpcClient` for the remaining compatibility
-helpers when it owns the low-level clients.
+selects canonical endpoints, resolves `ConfigAddresses`, and creates a
+`SuiGrpcClient` when it owns the low-level clients. It does not create a JSON-RPC
+client: `@mysten/sui` 3 removed `SuiJsonRpcClient`, so the remaining
+compatibility helpers throw unless a pre-built `api` supplies one.
 
 Pass `addresses` to skip address discovery. Pass `api` when another part of the
 application owns the low-level clients and address configuration. Accessors
@@ -45,9 +46,9 @@ The transport depends on the helper method:
 | --- | --- |
 | `api.Objects()` | Uses `SuiGrpcClient` for object reads and pagination. |
 | `api.DynamicFields()` | Uses `SuiGrpcClient` for dynamic-field listing and object reads. |
-| `api.Events().fetchCastEventsWithCursor` | Uses the optional `SuiJsonRpcClient` for `suix_queryEvents`. |
-| `api.Transactions().fetchTransactionsWithCursor` | Uses the optional `SuiJsonRpcClient` for `suix_queryTransactionBlocks`. |
-| `api.Sui().fetchSystemState` | Uses the optional `SuiJsonRpcClient` and is deprecated. |
+| `api.Events().fetchCastEventsWithCursor` | Uses the optional `SuiJsonRpcClientLike` client for `suix_queryEvents`. |
+| `api.Transactions().fetchTransactionsWithCursor` | Uses the optional `SuiJsonRpcClientLike` client for `suix_queryTransactionBlocks`. |
+| `api.Sui().fetchSystemState` | Uses the optional `SuiJsonRpcClientLike` client and is deprecated. |
 | `api.Wallet().fetchPastTransactions` | Delegates to `api.Transactions().fetchTransactionsWithCursor`, so it also needs JSON-RPC. |
 
 The low-level faucet and SuiFrens event methods delegate to the event helper.

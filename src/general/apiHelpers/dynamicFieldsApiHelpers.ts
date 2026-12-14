@@ -1,5 +1,4 @@
 import type { SuiClientTypes } from "@mysten/sui/client";
-import type { DynamicFieldInfo } from "@mysten/sui/jsonRpc";
 import type {
 	AnyObjectType,
 	DynamicFieldObjectsWithCursor,
@@ -8,6 +7,7 @@ import type {
 	ObjectId,
 } from "../../types";
 import type { AftermathApi } from "../providers/aftermathApi";
+import type { DynamicFieldInfo } from "../types/suiJsonRpcTypes";
 import { GrpcCasting, type SuiObjectView } from "../utils/grpcCasting";
 
 /**

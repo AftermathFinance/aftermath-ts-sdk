@@ -1,10 +1,4 @@
 import type {
-	EventId,
-	SuiEvent,
-	SuiEventFilter,
-	SuiTransactionBlockResponse,
-} from "@mysten/sui/jsonRpc";
-import type {
 	AnyObjectType,
 	Event,
 	EventsInputs,
@@ -12,6 +6,12 @@ import type {
 	SuiAddress,
 } from "../../types";
 import type { AftermathApi } from "../providers/aftermathApi";
+import type {
+	EventId,
+	SuiEvent,
+	SuiEventFilter,
+	SuiTransactionBlockResponse,
+} from "../types/suiJsonRpcTypes";
 
 /**
  * Queries, paginates, and locally casts Sui events.
@@ -87,8 +87,10 @@ export class EventsApiHelpers {
 	 * `SuiEventFilter` / `EventId`, and whose events carry BCS bytes instead of
 	 * the `parsedJson` that every `eventFromEventOnChain` caster reads. Porting
 	 * it would change this helper's semantics, so it still goes through
-	 * JSON-RPC and will stop working when that is removed from fullnodes
-	 * (scheduled for mid-October 2026).
+	 * JSON-RPC. Public Sui fullnodes no longer serve JSON-RPC and
+	 * `@mysten/sui` 3 removed `SuiJsonRpcClient`, so it works only with a
+	 * caller-supplied `SuiJsonRpcClientLike` for a node that still
+	 * serves it.
 	 *
 	 * @throws If no `jsonRpcClient` was passed to {@link AftermathApi}, since it
 	 * is optional there.

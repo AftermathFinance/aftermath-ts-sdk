@@ -3,16 +3,14 @@ import { jest as jestApi } from "@jest/globals";
 import type { BcsType } from "@mysten/sui/bcs";
 
 import type { SuiGrpcClient } from "@mysten/sui/grpc";
-
-import type { SuiEvent, SuiJsonRpcClient } from "@mysten/sui/jsonRpc";
-
 import type { Transaction } from "@mysten/sui/transactions";
-
 import type { AftermathApi as AftermathApiType } from "@sdk/general/providers/aftermathApi";
-
 import type { Event } from "@sdk/general/types";
-
 import type { ConfigAddresses } from "@sdk/general/types/configTypes";
+import type {
+	SuiEvent,
+	SuiJsonRpcClientLike,
+} from "@sdk/general/types/suiJsonRpcTypes";
 
 import type { SuiObjectView } from "@sdk/general/utils/grpcCasting";
 
@@ -149,7 +147,7 @@ function makeApi(
 	return new AftermathApi(
 		client as unknown as SuiGrpcClient,
 		addresses,
-		jsonRpcClient as unknown as SuiJsonRpcClient
+		jsonRpcClient as unknown as SuiJsonRpcClientLike
 	);
 }
 
@@ -233,7 +231,7 @@ export type {
 	FetchHandler,
 	SuiEvent,
 	SuiGrpcClient,
-	SuiJsonRpcClient,
+	SuiJsonRpcClientLike,
 	SuiObjectView,
 	Transaction,
 };

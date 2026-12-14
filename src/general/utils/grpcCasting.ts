@@ -1,11 +1,11 @@
 import type { SuiClientTypes } from "@mysten/sui/client";
+import { fromBase64, toBase64 } from "@mysten/sui/utils";
 import type {
 	CoinStruct,
 	DisplayFieldsResponse,
 	DynamicFieldInfo,
 	SuiObjectResponse,
-} from "@mysten/sui/jsonRpc";
-import { fromBase64, toBase64 } from "@mysten/sui/utils";
+} from "../types/suiJsonRpcTypes";
 
 /**
  * The gRPC object view consumed by the SDK's object casters.

@@ -30,10 +30,10 @@ Install the SDK and its `@mysten/sui` peer dependency in the application that
 imports them:
 
 ```bash
-npm install aftermath-ts-sdk @mysten/sui@^2
+npm install aftermath-ts-sdk @mysten/sui@^3
 ```
 
-The SDK supports `@mysten/sui` versions `>=2.0.0` and `<3.0.0`.
+The SDK supports `@mysten/sui` versions `>=3.0.0` and `<4.0.0`.
 
 ## Create the high-level provider
 
@@ -63,8 +63,9 @@ const sdk = await Aftermath.create({ network: "TESTNET" });
 ```
 
 Use `baseUrl` for the Aftermath API host. Use `fullnodeUrl` for the Sui fullnode
-host. When the factory creates the clients, it passes `fullnodeUrl` to
-`SuiGrpcClient` as `baseUrl` and to `SuiJsonRpcClient` as `url`.
+host. When the factory creates its client, it passes `fullnodeUrl` to
+`SuiGrpcClient` as `baseUrl`. `@mysten/sui` 3 rejects a `baseUrl` that is
+neither an absolute http(s) URL nor a path starting with `/`.
 
 ```ts
 const sdk = await Aftermath.create({
@@ -156,7 +157,7 @@ for sender, exact-amount, and sponsored-transaction guidance.
 ## Use the low-level API provider
 
 `AftermathApi` accepts a `SuiGrpcClient`, the resolved `ConfigAddresses`, and an
-optional `SuiJsonRpcClient`:
+optional JSON-RPC client that implements `SuiJsonRpcClientLike`:
 
 ```ts
 import { Aftermath, AftermathApi } from "aftermath-ts-sdk";
@@ -188,7 +189,7 @@ surface as the high-level HTTP accessors on `Aftermath`.
 ## Understand the remaining JSON-RPC calls
 
 Most `AftermathApi` fullnode operations use `SuiGrpcClient`. These direct
-helpers require the optional `SuiJsonRpcClient` in the current source:
+helpers require the optional JSON-RPC client in the current source:
 
 | Helper | Reason |
 | --- | --- |
@@ -196,9 +197,12 @@ helpers require the optional `SuiJsonRpcClient` in the current source:
 | `api.Transactions().fetchTransactionsWithCursor` | `suix_queryTransactionBlocks` has no equivalent on `SuiGrpcClient`. |
 | `api.Sui().fetchSystemState` | The gRPC API does not return `SuiSystemStateSummary`. This compatibility method is deprecated. |
 
-Construct `AftermathApi` with a `SuiJsonRpcClient` only when your application
-uses one of those helpers or a low-level wrapper that delegates to one. The
-following wrappers also need the optional client:
+`@mysten/sui` 3 removed `SuiJsonRpcClient`, and public Sui fullnodes no longer
+serve JSON-RPC. To use one of those helpers, or a low-level wrapper that
+delegates to one, pass an object that implements `SuiJsonRpcClientLike`
+(`queryEvents`, `queryTransactionBlocks`, and `getLatestSuiSystemState`) for a
+node that still serves JSON-RPC. The following wrappers also need the optional
+client:
 
 - `api.Wallet().fetchPastTransactions`
 - `api.Faucet().fetchMintCoinEvents`, `api.Faucet().fetchAddCoinEvents`, and
@@ -210,9 +214,9 @@ following wrappers also need the optional client:
   `api.SuiFrens().fetchSuiFrenStats`
 
 Without that third constructor argument, these methods throw a configuration
-`Error`. The factory creates both clients when it performs its own bootstrap.
-If you pass a pre-built `api`, the factory uses the clients already present in
-that instance.
+`Error`. When the factory performs its own bootstrap, it creates only the
+`SuiGrpcClient`, so these methods throw. If you pass a pre-built `api`, the
+factory uses the clients already present in that instance.
 
 The high-level `sdk.Sui().getSystemState()` method is a different HTTP API
 call. Do not confuse it with the low-level `api.Sui().fetchSystemState`

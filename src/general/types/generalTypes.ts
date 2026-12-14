@@ -1,9 +1,9 @@
+import type { Transaction } from "@mysten/sui/transactions";
 import type {
 	DynamicFieldInfo,
 	EventId,
 	SuiTransactionBlockResponse,
-} from "@mysten/sui/jsonRpc";
-import type { Transaction } from "@mysten/sui/transactions";
+} from "./suiJsonRpcTypes";
 import type { SuiNetwork } from "./suiTypes";
 
 /**

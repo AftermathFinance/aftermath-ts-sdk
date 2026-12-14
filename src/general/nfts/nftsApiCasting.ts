@@ -1,4 +1,3 @@
-import type { DisplayFieldsResponse } from "@mysten/sui/jsonRpc";
 import type {
 	KioskOwnerCapObject,
 	Nft,
@@ -7,6 +6,7 @@ import type {
 	NftDisplaySuggested,
 	NftInfo,
 } from "../types";
+import type { DisplayFieldsResponse } from "../types/suiJsonRpcTypes";
 import { GrpcCasting, type SuiObjectView } from "../utils/grpcCasting";
 import { Helpers } from "../utils/helpers";
 

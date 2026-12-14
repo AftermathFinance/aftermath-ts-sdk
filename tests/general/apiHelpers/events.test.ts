@@ -47,7 +47,7 @@ describe("EventsApiHelpers", () => {
 				eventFromEventOnChain: (value: unknown) => value,
 			})
 		).rejects.toThrow(
-			"Events().fetchCastEventsWithCursor requires a `SuiJsonRpcClient`"
+			"Events().fetchCastEventsWithCursor requires a JSON-RPC client"
 		);
 	});
 

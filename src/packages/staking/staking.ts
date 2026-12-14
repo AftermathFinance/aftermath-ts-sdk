@@ -1,5 +1,8 @@
-import type { SuiValidatorSummary, ValidatorsApy } from "@mysten/sui/jsonRpc";
 import type { AftermathApi } from "../../general/providers";
+import type {
+	SuiValidatorSummary,
+	ValidatorsApy,
+} from "../../general/types/suiJsonRpcTypes";
 import { Casting } from "../../general/utils";
 import { Caller } from "../../general/utils/caller";
 import type {

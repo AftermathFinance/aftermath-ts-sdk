@@ -1,4 +1,3 @@
-import type { SuiTransactionBlockResponseQuery } from "@mysten/sui/jsonRpc";
 import {
 	type Argument,
 	Transaction,
@@ -17,6 +16,7 @@ import type {
 	TransactionsWithCursor,
 } from "../../types";
 import type { AftermathApi } from "../providers/aftermathApi";
+import type { SuiTransactionBlockResponseQuery } from "../types/suiJsonRpcTypes";
 import { GrpcCasting } from "../utils/grpcCasting";
 import { Helpers } from "../utils/helpers";
 
@@ -58,9 +58,10 @@ export class TransactionsApiHelpers {
 	 * @remarks **Remaining JSON-RPC surface.** `suix_queryTransactionBlocks` has
 	 * no gRPC equivalent — Sui's own migration cookbook directs callers to
 	 * GraphQL or an indexer — so this helper still goes through
-	 * {@link AftermathApi.jsonRpcClient} and will stop working when JSON-RPC is
-	 * removed from fullnodes (scheduled for mid-October 2026). Prefer the
-	 * Aftermath API's transaction-history endpoints.
+	 * {@link AftermathApi.jsonRpcClient}. Public Sui fullnodes no longer serve
+	 * JSON-RPC and `@mysten/sui` 3 removed `SuiJsonRpcClient`, so it works only
+	 * with a caller-supplied `SuiJsonRpcClientLike` for a node that still
+	 * serves it. Prefer the Aftermath API's transaction-history endpoints.
 	 *
 	 * @throws If no `jsonRpcClient` was passed to {@link AftermathApi}, since it
 	 * is optional there.

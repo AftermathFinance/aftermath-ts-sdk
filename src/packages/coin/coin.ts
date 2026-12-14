@@ -1,6 +1,6 @@
-import type { CoinMetadata } from "@mysten/sui/jsonRpc";
 import { Prices } from "../../general/prices/prices";
 import type { AftermathApi } from "../../general/providers";
+import type { CoinMetadata } from "../../general/types/suiJsonRpcTypes";
 import { Caller } from "../../general/utils/caller";
 import { Helpers } from "../../general/utils/helpers";
 import type {

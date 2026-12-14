@@ -1,5 +1,4 @@
 import type { SuiClientTypes } from "@mysten/sui/client";
-import type { CoinStruct } from "@mysten/sui/jsonRpc";
 import {
 	coinWithBalance,
 	type Transaction,
@@ -7,6 +6,7 @@ import {
 } from "@mysten/sui/transactions";
 import { TransactionsApiHelpers } from "../../../general/apiHelpers/transactionsApiHelpers";
 import type { AftermathApi } from "../../../general/providers/aftermathApi";
+import type { CoinStruct } from "../../../general/types/suiJsonRpcTypes";
 import { GrpcCasting } from "../../../general/utils/grpcCasting";
 import { Helpers } from "../../../general/utils/helpers";
 import type { Balance, CoinType, ObjectId, SuiAddress } from "../../../types";
