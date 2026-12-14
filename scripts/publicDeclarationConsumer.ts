@@ -1,4 +1,8 @@
-import type { Aftermath, AftermathApi, SuiEvent } from "aftermath-ts-sdk";
+import type {
+	Aftermath,
+	AftermathApi,
+	SuiJsonRpcTypes,
+} from "aftermath-ts-sdk";
 
 declare const sdk: Aftermath;
 declare const api: AftermathApi;
@@ -23,7 +27,7 @@ export const firstTransactionEffects = async () =>
 export const events = () =>
 	api.Events().fetchCastEventsWithCursor({
 		query: { All: [] },
-		eventFromEventOnChain: (event: SuiEvent) => event,
+		eventFromEventOnChain: (event: SuiJsonRpcTypes.SuiEvent) => event,
 	});
 export const legacyClient = () => api.jsonRpcClient;
 export const legacyEventPage = () =>

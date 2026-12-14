@@ -29,7 +29,7 @@ import type {
 	ParsedMoveError,
 	TranslatedMoveError,
 } from "../types/moveErrorsInterface";
-import type { DisplayFieldsResponse } from "../types/suiJsonRpcTypes";
+import type { SuiJsonRpcTypes } from "../types/suiJsonRpcTypes";
 import { GrpcCasting, type SuiObjectView } from "./grpcCasting";
 
 const NUMERIC_STRING_REGEX = /^\d*\.?\d*$/;
@@ -757,7 +757,7 @@ export class Helpers {
 	 * @throws `Error` when `data.display` is `undefined`, which indicates that
 	 * display data was not requested or was not returned.
 	 */
-	static getObjectDisplay(data: SuiObjectView): DisplayFieldsResponse {
+	static getObjectDisplay(data: SuiObjectView): SuiJsonRpcTypes.DisplayFieldsResponse {
 		const display = data?.display;
 		if (display === undefined) {
 			throw new Error(`no object display found on ${data?.objectId}`);

@@ -135,3 +135,45 @@ test("built SDK contract works through package imports", async () => {
 		globalThis.fetch = originalFetch;
 	}
 });
+
+const typeKeywordPattern = /^type\s+/;
+const exportAliasPattern = /\s+as\s+/;
+
+test("JSON-RPC types are exported only under the SuiJsonRpcTypes namespace", async () => {
+	const declarations = await readFile(
+		new URL("../dist/index.d.ts", import.meta.url),
+		"utf8"
+	);
+	const rootExportList = declarations.slice(
+		declarations.lastIndexOf("export {")
+	);
+	const rootExports = new Set(
+		rootExportList
+			.slice("export {".length, rootExportList.indexOf("}"))
+			.split(",")
+			.map((specifier) =>
+				specifier
+					.trim()
+					.replace(typeKeywordPattern, "")
+					.split(exportAliasPattern)
+					.at(-1)
+			)
+	);
+	assert.ok(rootExports.has("SuiJsonRpcTypes"));
+	assert.ok(rootExports.has("SuiJsonRpcClientLike"));
+	for (const vendoredName of [
+		"BalanceChange",
+		"ExecutionStatus",
+		"GasCostSummary",
+		"ObjectOwner",
+		"SuiEvent",
+		"SuiTransactionBlockResponse",
+		"TransactionEffects",
+		"TransactionFilter",
+	]) {
+		assert.ok(
+			!rootExports.has(vendoredName),
+			`${vendoredName} must stay under SuiJsonRpcTypes`
+		);
+	}
+});

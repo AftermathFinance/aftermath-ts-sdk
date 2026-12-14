@@ -6,7 +6,7 @@ import {
 } from "@mysten/sui/transactions";
 import { TransactionsApiHelpers } from "../../../general/apiHelpers/transactionsApiHelpers";
 import type { AftermathApi } from "../../../general/providers/aftermathApi";
-import type { CoinStruct } from "../../../general/types/suiJsonRpcTypes";
+import type { SuiJsonRpcTypes } from "../../../general/types/suiJsonRpcTypes";
 import { GrpcCasting } from "../../../general/utils/grpcCasting";
 import { Helpers } from "../../../general/utils/helpers";
 import type { Balance, CoinType, ObjectId, SuiAddress } from "../../../types";
@@ -132,8 +132,8 @@ export class CoinApi {
 		walletAddress: SuiAddress;
 		coinType: CoinType;
 		coinAmount: Balance;
-	}): Promise<CoinStruct[]> => {
-		const allCoinData: CoinStruct[] = [];
+	}): Promise<SuiJsonRpcTypes.CoinStruct[]> => {
+		const allCoinData: SuiJsonRpcTypes.CoinStruct[] = [];
 		let cursor: string | null | undefined;
 
 		for (let page = 0; page < MAX_COIN_FETCH_PAGES; page++) {
@@ -156,7 +156,7 @@ export class CoinApi {
 			// to the amount needed, not to the wallet's total coin count.
 			allCoinData.sort((b, a) => Number(BigInt(a.balance) - BigInt(b.balance)));
 
-			const selectedCoins: CoinStruct[] = [];
+			const selectedCoins: SuiJsonRpcTypes.CoinStruct[] = [];
 			let sum = BigInt(0);
 			for (const coinData of allCoinData) {
 				selectedCoins.push(coinData);
@@ -194,8 +194,8 @@ export class CoinApi {
 	public fetchAllCoins = async (inputs: {
 		walletAddress: SuiAddress;
 		coinType: CoinType;
-	}): Promise<CoinStruct[]> => {
-		const allCoinData: CoinStruct[] = [];
+	}): Promise<SuiJsonRpcTypes.CoinStruct[]> => {
+		const allCoinData: SuiJsonRpcTypes.CoinStruct[] = [];
 		let cursor: string | undefined;
 
 		do {
@@ -260,7 +260,7 @@ export class CoinApi {
 	 */
 	private static sponsoredCoinWithAmountTx = (inputs: {
 		tx: Transaction;
-		coinData: CoinStruct[];
+		coinData: SuiJsonRpcTypes.CoinStruct[];
 		coinAmount: Balance;
 		coinType: CoinType;
 	}): TransactionObjectArgument => {

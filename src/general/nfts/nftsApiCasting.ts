@@ -6,7 +6,7 @@ import type {
 	NftDisplaySuggested,
 	NftInfo,
 } from "../types";
-import type { DisplayFieldsResponse } from "../types/suiJsonRpcTypes";
+import type { SuiJsonRpcTypes } from "../types/suiJsonRpcTypes";
 import { GrpcCasting, type SuiObjectView } from "../utils/grpcCasting";
 import { Helpers } from "../utils/helpers";
 
@@ -152,7 +152,7 @@ export class NftsApiCasting {
 	};
 
 	private static nftDisplayFromDisplayFields = (
-		displayFields: DisplayFieldsResponse
+		displayFields: SuiJsonRpcTypes.DisplayFieldsResponse
 	): NftDisplay => {
 		const fields = displayFields.data;
 		if (

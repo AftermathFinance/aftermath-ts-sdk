@@ -16,7 +16,7 @@ import type {
 	TransactionsWithCursor,
 } from "../../types";
 import type { AftermathApi } from "../providers/aftermathApi";
-import type { SuiTransactionBlockResponseQuery } from "../types/suiJsonRpcTypes";
+import type { SuiJsonRpcTypes } from "../types/suiJsonRpcTypes";
 import { GrpcCasting } from "../utils/grpcCasting";
 import { Helpers } from "../utils/helpers";
 
@@ -77,7 +77,7 @@ export class TransactionsApiHelpers {
 	 * @throws If the JSON-RPC client is missing or the request fails.
 	 */
 	public fetchTransactionsWithCursor = async (inputs: {
-		query: SuiTransactionBlockResponseQuery;
+		query: SuiJsonRpcTypes.SuiTransactionBlockResponseQuery;
 		cursor?: TransactionDigest;
 		limit?: number;
 	}): Promise<TransactionsWithCursor> => {

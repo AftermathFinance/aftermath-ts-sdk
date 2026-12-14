@@ -27,7 +27,8 @@
 			"linter": {
 				"rules": {
 					"style": {
-						"useConsistentTypeDefinitions": "off"
+						"useConsistentTypeDefinitions": "off",
+						"noNamespace": "off"
 					}
 				}
 			}

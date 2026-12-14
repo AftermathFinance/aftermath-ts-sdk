@@ -6,12 +6,7 @@ import type {
 	SuiAddress,
 } from "../../types";
 import type { AftermathApi } from "../providers/aftermathApi";
-import type {
-	EventId,
-	SuiEvent,
-	SuiEventFilter,
-	SuiTransactionBlockResponse,
-} from "../types/suiJsonRpcTypes";
+import type { SuiJsonRpcTypes } from "../types/suiJsonRpcTypes";
 
 /**
  * Queries, paginates, and locally casts Sui events.
@@ -67,7 +62,7 @@ export class EventsApiHelpers {
 	 */
 	public fetchSubscribeToUserEvents = async (_inputs: {
 		address: SuiAddress;
-		onEvent: (event: SuiEvent) => void;
+		onEvent: (event: SuiJsonRpcTypes.SuiEvent) => void;
 	}): Promise<never> => {
 		throw new Error(
 			"fetchSubscribeToUserEvents is not implemented. Use gRPC's " +
@@ -106,7 +101,7 @@ export class EventsApiHelpers {
 	 */
 	public fetchCastEventsWithCursor = async <EventOnChainType, EventType>(
 		inputs: {
-			query: SuiEventFilter;
+			query: SuiJsonRpcTypes.SuiEventFilter;
 			eventFromEventOnChain: (eventOnChain: EventOnChainType) => EventType;
 		} & EventsInputs
 	): Promise<EventsWithCursor<EventType>> => {
@@ -159,7 +154,7 @@ export class EventsApiHelpers {
 			limitStepSize ?? EventsApiHelpers.constants.defaultLimitStepSize;
 
 		const eventsWithinTime: T[] = [];
-		let cursor: EventId | undefined;
+		let cursor: SuiJsonRpcTypes.EventId | undefined;
 
 		for (
 			let loopCount = 0;
@@ -212,7 +207,7 @@ export class EventsApiHelpers {
 			limitStepSize ?? EventsApiHelpers.constants.defaultLimitStepSize;
 
 		const allEvents: T[] = [];
-		let cursor: EventId | undefined;
+		let cursor: SuiJsonRpcTypes.EventId | undefined;
 		let done = false;
 
 		while (!done) {
@@ -255,9 +250,9 @@ export class EventsApiHelpers {
 	 * @returns The original event when it matches, otherwise `undefined`.
 	 */
 	public static suiEventOfTypeOrUndefined = (
-		event: SuiEvent,
+		event: SuiJsonRpcTypes.SuiEvent,
 		eventType: AnyObjectType | (() => AnyObjectType)
-	): SuiEvent | undefined =>
+	): SuiJsonRpcTypes.SuiEvent | undefined =>
 		event.type.includes(EventsApiHelpers.resolveEventType(eventType))
 			? event
 			: undefined;
@@ -278,7 +273,7 @@ export class EventsApiHelpers {
 	 * @throws Errors from `castFunction`.
 	 */
 	public static castEventOfTypeOrUndefined = <EventTypeOnChain, EventType>(
-		event: SuiEvent,
+		event: SuiJsonRpcTypes.SuiEvent,
 		eventType: AnyObjectType | (() => AnyObjectType),
 		castFunction: (eventOnChain: EventTypeOnChain) => EventType,
 		exactMatch?: boolean
@@ -308,7 +303,7 @@ export class EventsApiHelpers {
 		EventTypeOnChain,
 		EventType,
 	>(inputs: {
-		events: SuiEvent[];
+		events: SuiJsonRpcTypes.SuiEvent[];
 		eventType: AnyObjectType | (() => AnyObjectType);
 		castFunction: (eventOnChain: EventTypeOnChain) => EventType;
 	}) => {
@@ -334,7 +329,7 @@ export class EventsApiHelpers {
 		EventTypeOnChain,
 		EventType,
 	>(inputs: {
-		events: SuiEvent[];
+		events: SuiJsonRpcTypes.SuiEvent[];
 		eventType: AnyObjectType | (() => AnyObjectType);
 		castFunction: (eventOnChain: EventTypeOnChain) => EventType;
 	}): EventType | undefined => {
@@ -358,7 +353,7 @@ export class EventsApiHelpers {
 		EventTypeOnChain,
 		EventType,
 	>(
-		transaction: SuiTransactionBlockResponse,
+		transaction: SuiJsonRpcTypes.SuiTransactionBlockResponse,
 		eventType: AnyObjectType | (() => AnyObjectType),
 		castFunction: (eventOnChain: EventTypeOnChain) => EventType
 	): EventType | undefined => {
@@ -386,7 +381,7 @@ export class EventsApiHelpers {
 		EventTypeOnChain,
 		EventType,
 	>(
-		transactions: SuiTransactionBlockResponse[],
+		transactions: SuiJsonRpcTypes.SuiTransactionBlockResponse[],
 		eventType: AnyObjectType | (() => AnyObjectType),
 		castFunction: (eventOnChain: EventTypeOnChain) => EventType
 	): EventType | undefined => {

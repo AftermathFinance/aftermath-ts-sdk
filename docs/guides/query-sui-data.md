@@ -21,6 +21,7 @@ import {
 	Aftermath,
 	AftermathApi,
 	type SuiJsonRpcClientLike,
+	type SuiJsonRpcTypes,
 } from "aftermath-ts-sdk";
 import { SuiGrpcClient } from "@mysten/sui/grpc";
 
@@ -159,13 +160,18 @@ const eventPage = await api.Events().fetchCastEventsWithCursor<
 	{ type: string }
 >({
 	query: { MoveEventType: "0x2::module::Event" },
-	eventFromEventOnChain: (event) => ({ type: event.type }),
+	eventFromEventOnChain: (event: SuiJsonRpcTypes.SuiEvent) => ({
+		type: event.type,
+	}),
 	limit: 50,
 });
 
 console.log(eventPage.events, eventPage.nextCursor);
 ```
 
+The JSON-RPC response types, such as `SuiEvent`, `EventId` and
+`SuiTransactionBlockResponse`, are exported under the `SuiJsonRpcTypes`
+namespace, so they do not clash with the `@mysten/sui` 3 types of the same name.
 Replace the example event type with the fully qualified Move event type that
 you want to query. `nextCursor` is an `EventId` or `null`. Pass it to the next
 request until it is `null`. The helper converts the cursor's `eventSeq` to the

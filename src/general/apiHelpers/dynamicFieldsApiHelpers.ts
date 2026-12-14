@@ -7,7 +7,7 @@ import type {
 	ObjectId,
 } from "../../types";
 import type { AftermathApi } from "../providers/aftermathApi";
-import type { DynamicFieldInfo } from "../types/suiJsonRpcTypes";
+import type { SuiJsonRpcTypes } from "../types/suiJsonRpcTypes";
 import { GrpcCasting, type SuiObjectView } from "../utils/grpcCasting";
 
 /**
@@ -103,7 +103,7 @@ export class DynamicFieldsApiHelpers {
 		dynamicFieldType?: AnyObjectType | ((objectType: AnyObjectType) => boolean);
 		limitStepSize?: number;
 	}) => {
-		let allDynamicFields: DynamicFieldInfo[] = [];
+		let allDynamicFields: SuiJsonRpcTypes.DynamicFieldInfo[] = [];
 		let cursor: ObjectId | undefined;
 		do {
 			const dynamicFieldsWithCursor: DynamicFieldsWithCursor =
@@ -261,10 +261,11 @@ export class DynamicFieldsApiHelpers {
 		const dynamicFields =
 			dynamicFieldType === undefined
 				? allDynamicFields
-				: allDynamicFields.filter((dynamicField: DynamicFieldInfo) =>
-						typeof dynamicFieldType === "string"
-							? dynamicField.objectType === dynamicFieldType
-							: dynamicFieldType(dynamicField.objectType)
+				: allDynamicFields.filter(
+						(dynamicField: SuiJsonRpcTypes.DynamicFieldInfo) =>
+							typeof dynamicFieldType === "string"
+								? dynamicField.objectType === dynamicFieldType
+								: dynamicFieldType(dynamicField.objectType)
 					);
 
 		const nextCursor = dynamicFieldsResponse.cursor;

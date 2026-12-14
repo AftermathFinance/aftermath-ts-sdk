@@ -10,7 +10,7 @@ import { StakingApiCasting } from "../../packages/staking/api/stakingApiCasting"
 import { SuiFrensApiCasting } from "../../packages/suiFrens/api/suiFrensApiCasting";
 import { NftsApiCasting } from "../nfts/nftsApiCasting";
 import type { Byte, Percentage, SuiAddress } from "../types";
-import type { SuiObjectResponse } from "../types/suiJsonRpcTypes";
+import type { SuiJsonRpcTypes } from "../types/suiJsonRpcTypes";
 import { FixedUtils } from "./fixedUtils";
 import { IFixedUtils } from "./iFixedUtils";
 
@@ -336,7 +336,7 @@ export class Casting {
 	 */
 	public static castObjectBcs = <T, U>(inputs: {
 		/** The object response containing `data.bcs.bcsBytes`. */
-		suiObjectResponse: SuiObjectResponse;
+		suiObjectResponse: SuiJsonRpcTypes.SuiObjectResponse;
 		/** The BCS schema for the serialized object. */
 		bcsType: BcsType<U>;
 		/** Converts the decoded BCS value to the requested result. */
@@ -359,7 +359,7 @@ export class Casting {
 	 * @throws `Error` when `data.bcs` is absent or does not contain `bcsBytes`.
 	 */
 	public static bcsBytesFromSuiObjectResponse(
-		suiObjectResponse: SuiObjectResponse
+		suiObjectResponse: SuiJsonRpcTypes.SuiObjectResponse
 	): string {
 		const rawData = suiObjectResponse.data?.bcs;
 		if (rawData && "bcsBytes" in rawData) {

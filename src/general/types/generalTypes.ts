@@ -1,9 +1,5 @@
 import type { Transaction } from "@mysten/sui/transactions";
-import type {
-	DynamicFieldInfo,
-	EventId,
-	SuiTransactionBlockResponse,
-} from "./suiJsonRpcTypes";
+import type { SuiJsonRpcTypes } from "./suiJsonRpcTypes";
 import type { SuiNetwork } from "./suiTypes";
 
 /**
@@ -249,7 +245,7 @@ export interface EventsWithCursor<EventType> {
 	/**
 	 * The next cursor position. If null, no more events are available.
 	 */
-	nextCursor: EventId | null;
+	nextCursor: SuiJsonRpcTypes.EventId | null;
 }
 
 /**
@@ -277,7 +273,7 @@ export interface EventsInputs {
 	/**
 	 * Cursor for pagination, often an EventId or numeric index.
 	 */
-	cursor?: EventId;
+	cursor?: SuiJsonRpcTypes.EventId;
 	/**
 	 * Limit for pagination, specifying the maximum number of events.
 	 */
@@ -314,7 +310,7 @@ export interface DynamicFieldsWithCursor {
 	/**
 	 * An array of dynamic field information objects.
 	 */
-	dynamicFields: DynamicFieldInfo[];
+	dynamicFields: SuiJsonRpcTypes.DynamicFieldInfo[];
 	/**
 	 * The next cursor for pagination. If null, no more fields are available.
 	 */
@@ -352,7 +348,7 @@ export interface TransactionsWithCursor {
 	/**
 	 * An array of Sui transactions.
 	 */
-	transactions: SuiTransactionBlockResponse[];
+	transactions: SuiJsonRpcTypes.SuiTransactionBlockResponse[];
 	/**
 	 * The next cursor for pagination. If null, no more transactions are available.
 	 */
@@ -376,7 +372,7 @@ export interface ApiDataWithCursorBody<CursorType> {
 /**
  * Specifies the shape for API calls involving events.
  */
-export type ApiEventsBody = ApiDataWithCursorBody<EventId>;
+export type ApiEventsBody = ApiDataWithCursorBody<SuiJsonRpcTypes.EventId>;
 
 /**
  * Specifies the shape for API calls involving dynamic fields.

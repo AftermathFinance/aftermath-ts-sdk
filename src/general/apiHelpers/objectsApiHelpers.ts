@@ -11,7 +11,7 @@ import type {
 	SuiAddress,
 } from "../../types";
 import type { AftermathApi } from "../providers/aftermathApi";
-import type { SuiObjectResponse } from "../types/suiJsonRpcTypes";
+import type { SuiJsonRpcTypes } from "../types/suiJsonRpcTypes";
 import { GrpcCasting, type SuiObjectView } from "../utils/grpcCasting";
 import { Helpers } from "../utils/helpers";
 
@@ -447,7 +447,7 @@ export class ObjectsApiHelpers {
 	 */
 	public fetchObjectBcs = async (
 		objectId: ObjectId
-	): Promise<SuiObjectResponse> => {
+	): Promise<SuiJsonRpcTypes.SuiObjectResponse> => {
 		// @dev: `options: { showBcs: true }` -> `include: { content: true }`. The
 		// bytes are the BCS of the object's Move struct in both protocols and were
 		// verified byte-identical across a `SuiSystemState`, three Aftermath pools

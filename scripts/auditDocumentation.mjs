@@ -120,6 +120,9 @@ function kindOf(node) {
 	if (ts.isEnumDeclaration(node)) {
 		return "enum";
 	}
+	if (ts.isModuleDeclaration(node)) {
+		return "namespace";
+	}
 	if (ts.isEnumMember(node)) {
 		return "enum member";
 	}
@@ -157,6 +160,7 @@ function kindOf(node) {
 }
 
 const vendoredFile = "src/general/types/suiJsonRpcTypes.ts";
+const vendoredNamespace = "SuiJsonRpcTypes";
 const vendoredJsonRpcTypeNames = new Set([
 	"AccumulatorEvent",
 	"AccumulatorOperation",
@@ -230,10 +234,18 @@ function isVendoredDeclaration(declaration) {
 		return false;
 	}
 	let statement = declaration;
-	while (statement.parent && statement.parent !== sourceFile) {
+	while (statement.parent && !ts.isModuleBlock(statement.parent)) {
+		if (statement.parent === sourceFile) {
+			return false;
+		}
 		statement = statement.parent;
 	}
-	return vendoredJsonRpcTypeNames.has(statement.name?.getText());
+	const namespace = statement.parent?.parent;
+	return (
+		namespace?.name.getText() === vendoredNamespace &&
+		namespace.parent === sourceFile &&
+		vendoredJsonRpcTypeNames.has(statement.name?.getText())
+	);
 }
 
 function declarationsOf(symbol) {
@@ -269,7 +281,6 @@ function unwrapTypeNode(typeNode) {
 	return current;
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: The compiler API traversal keeps public-surface cases together.
 function collectRequirements(checker, moduleSymbol) {
 	const requirements = new Map();
 
@@ -391,11 +402,12 @@ function collectRequirements(checker, moduleSymbol) {
 		}
 	}
 
-	for (const exportedSymbol of checker.getExportsOfModule(moduleSymbol)) {
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: The compiler API traversal keeps public-surface cases together.
+	function addExportedSymbol(exportedSymbol, namePrefix) {
 		const symbol = resolveSymbol(exportedSymbol, checker);
 		const declarations = declarationsOf(symbol);
 		if (declarations.length === 0) {
-			continue;
+			return;
 		}
 
 		const rootDeclaration = declarations.find((declaration) =>
@@ -403,10 +415,10 @@ function collectRequirements(checker, moduleSymbol) {
 		);
 		const rootKind = rootDeclaration && kindOf(rootDeclaration);
 		if (!(rootDeclaration && rootKind)) {
-			continue;
+			return;
 		}
 
-		const exportedName = exportedSymbol.getName();
+		const exportedName = `${namePrefix}${exportedSymbol.getName()}`;
 		addRequirement({
 			node: rootDeclaration,
 			kind: rootKind,
@@ -427,6 +439,16 @@ function collectRequirements(checker, moduleSymbol) {
 				addMembersToTypeLiteral(declaration.type, exportedName, new Set());
 			}
 		}
+
+		if (rootKind === "namespace") {
+			for (const memberSymbol of checker.getExportsOfModule(symbol)) {
+				addExportedSymbol(memberSymbol, `${exportedName}.`);
+			}
+		}
+	}
+
+	for (const exportedSymbol of checker.getExportsOfModule(moduleSymbol)) {
+		addExportedSymbol(exportedSymbol, "");
 	}
 
 	return [...requirements.values()].sort((left, right) => {

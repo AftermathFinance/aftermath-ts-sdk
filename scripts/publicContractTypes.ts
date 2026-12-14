@@ -8,6 +8,7 @@ import type {
 	PerpetualsWsCandleResponseMessage,
 	SerializedTransaction,
 	SuiJsonRpcClientLike,
+	SuiJsonRpcTypes,
 	TransactionsWithCursor,
 } from "aftermath-ts-sdk";
 
@@ -81,6 +82,14 @@ type DynamicFieldsPage = Resolved<
 type TransactionsPage = Resolved<
 	ReturnType<AftermathApi["Transactions"]>["fetchTransactionsWithCursor"]
 >;
+
+export type NamespacedJsonRpcTypesAreTyped = [
+	NotAny<IsAny<SuiJsonRpcTypes.SuiEvent>>,
+	NotAny<IsAny<SuiJsonRpcTypes.SuiTransactionBlockResponse["digest"]>>,
+	NotAny<IsAny<SuiJsonRpcTypes.SuiSystemStateSummary["activeValidators"]>>,
+	NotAny<IsAny<SuiJsonRpcTypes.EventId["eventSeq"]>>,
+	NotAny<IsAny<SuiJsonRpcTypes.SuiWithdrawFrom>>,
+];
 
 export type PublicMethodsAreTyped = [
 	NotAny<IsAny<ValidatorApys>>,

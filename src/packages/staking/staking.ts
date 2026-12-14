@@ -1,8 +1,5 @@
 import type { AftermathApi } from "../../general/providers";
-import type {
-	SuiValidatorSummary,
-	ValidatorsApy,
-} from "../../general/types/suiJsonRpcTypes";
+import type { SuiJsonRpcTypes } from "../../general/types/suiJsonRpcTypes";
 import { Casting } from "../../general/utils";
 import { Caller } from "../../general/utils/caller";
 import type {
@@ -156,7 +153,9 @@ export class Staking extends Caller {
 	 * const validators = await staking.getActiveValidators();
 	 * ```
 	 */
-	public async getActiveValidators(): Promise<SuiValidatorSummary[]> {
+	public async getActiveValidators(): Promise<
+		SuiJsonRpcTypes.SuiValidatorSummary[]
+	> {
 		return this.fetchApi("active-validators");
 	}
 
@@ -181,7 +180,7 @@ export class Staking extends Caller {
 	 * ];
 	 * ```
 	 */
-	public async getValidatorApys(): Promise<ValidatorsApy> {
+	public async getValidatorApys(): Promise<SuiJsonRpcTypes.ValidatorsApy> {
 		return this.fetchApi("validator-apys");
 	}
 

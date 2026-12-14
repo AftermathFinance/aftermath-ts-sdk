@@ -220,7 +220,10 @@ helpers require the optional JSON-RPC client in the current source:
 serve JSON-RPC. To use one of those helpers, or a low-level wrapper that
 delegates to one, pass an object that implements `SuiJsonRpcClientLike`
 (`queryEvents`, `queryTransactionBlocks`, and `getLatestSuiSystemState`) for a
-node that still serves JSON-RPC. The following wrappers also need the optional
+node that still serves JSON-RPC. The JSON-RPC request and response types are
+exported under the `SuiJsonRpcTypes` namespace, for example
+`import type { SuiJsonRpcTypes } from "aftermath-ts-sdk"` and then
+`SuiJsonRpcTypes.SuiEvent` or `SuiJsonRpcTypes.SuiTransactionBlockResponse`. The following wrappers also need the optional
 client:
 
 - `api.Wallet().fetchPastTransactions`

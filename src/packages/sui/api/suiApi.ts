@@ -1,8 +1,5 @@
 import { AftermathApi } from "../../../general/providers/aftermathApi";
-import type {
-	CommitteeInfo,
-	SuiSystemStateSummary,
-} from "../../../general/types/suiJsonRpcTypes";
+import type { SuiJsonRpcTypes } from "../../../general/types/suiJsonRpcTypes";
 import { Helpers } from "../../../general/utils";
 
 /**
@@ -66,21 +63,24 @@ export class SuiApi {
 	 * const systemState = await sui.getSystemState();
 	 * console.log(systemState.epoch, systemState.validators);
 	 */
-	public fetchSystemState = async (): Promise<SuiSystemStateSummary> => {
-		const jsonRpcClient = this.api.requireJsonRpcClient(
-			"Sui().fetchSystemState"
-		);
+	public fetchSystemState =
+		async (): Promise<SuiJsonRpcTypes.SuiSystemStateSummary> => {
+			const jsonRpcClient = this.api.requireJsonRpcClient(
+				"Sui().fetchSystemState"
+			);
 
-		const systemState = await jsonRpcClient.getLatestSuiSystemState();
+			const systemState = await jsonRpcClient.getLatestSuiSystemState();
 
-		const activeValidators = systemState.activeValidators.map((validator) => ({
-			...validator,
-			suiAddress: Helpers.addLeadingZeroesToType(validator.suiAddress),
-		}));
+			const activeValidators = systemState.activeValidators.map(
+				(validator) => ({
+					...validator,
+					suiAddress: Helpers.addLeadingZeroesToType(validator.suiAddress),
+				})
+			);
 
-		return {
-			...systemState,
-			activeValidators,
-		} as SuiSystemStateSummary;
-	};
+			return {
+				...systemState,
+				activeValidators,
+			} as SuiJsonRpcTypes.SuiSystemStateSummary;
+		};
 }

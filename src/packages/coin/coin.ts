@@ -1,6 +1,6 @@
 import { Prices } from "../../general/prices/prices";
 import type { AftermathApi } from "../../general/providers";
-import type { CoinMetadata } from "../../general/types/suiJsonRpcTypes";
+import type { SuiJsonRpcTypes } from "../../general/types/suiJsonRpcTypes";
 import { Caller } from "../../general/utils/caller";
 import { Helpers } from "../../general/utils/helpers";
 import type {
@@ -488,7 +488,7 @@ export class Coin extends Caller {
 	 */
 	public static filterCoinsByMetadata = (inputs: {
 		filter: string;
-		coinMetadatas: Record<CoinType, CoinMetadata>;
+		coinMetadatas: Record<CoinType, SuiJsonRpcTypes.CoinMetadata>;
 	}): CoinType[] => {
 		return Object.entries(inputs.coinMetadatas)
 			?.filter(([coin, metadata]) => {

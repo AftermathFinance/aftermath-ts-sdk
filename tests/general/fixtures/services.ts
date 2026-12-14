@@ -8,11 +8,8 @@ import type { AftermathApi as AftermathApiType } from "@sdk/general/providers/af
 import type { Event } from "@sdk/general/types";
 import type { ConfigAddresses } from "@sdk/general/types/configTypes";
 import type {
-	SuiEvent,
 	SuiJsonRpcClientLike,
-	SuiSystemStateSummary,
-	SuiTransactionBlockResponse,
-	SuiValidatorSummary,
+	SuiJsonRpcTypes,
 } from "@sdk/general/types/suiJsonRpcTypes";
 
 import type { SuiObjectView } from "@sdk/general/utils/grpcCasting";
@@ -161,9 +158,16 @@ function makeJsonRpcClient(
 	};
 }
 
-type Base64SuiEvent = Extract<SuiEvent, { bcsEncoding: "base64" }>;
+type SuiEvent = SuiJsonRpcTypes.SuiEvent;
 
-function makeSuiEvent(overrides: Partial<Base64SuiEvent> = {}): SuiEvent {
+type Base64SuiEvent = Extract<
+	SuiJsonRpcTypes.SuiEvent,
+	{ bcsEncoding: "base64" }
+>;
+
+function makeSuiEvent(
+	overrides: Partial<Base64SuiEvent> = {}
+): SuiJsonRpcTypes.SuiEvent {
 	return {
 		id: { txDigest: "digest-1", eventSeq: "0" },
 		packageId: "0x2",
@@ -179,14 +183,14 @@ function makeSuiEvent(overrides: Partial<Base64SuiEvent> = {}): SuiEvent {
 }
 
 function makeTransactionResponse(
-	overrides: Partial<SuiTransactionBlockResponse> = {}
-): SuiTransactionBlockResponse {
+	overrides: Partial<SuiJsonRpcTypes.SuiTransactionBlockResponse> = {}
+): SuiJsonRpcTypes.SuiTransactionBlockResponse {
 	return { digest: "tx-1", ...overrides };
 }
 
 function makeValidatorSummary(
-	overrides: Partial<SuiValidatorSummary> = {}
-): SuiValidatorSummary {
+	overrides: Partial<SuiJsonRpcTypes.SuiValidatorSummary> = {}
+): SuiJsonRpcTypes.SuiValidatorSummary {
 	return {
 		commissionRate: "0",
 		description: "",
@@ -222,8 +226,8 @@ function makeValidatorSummary(
 }
 
 function makeSystemStateSummary(
-	overrides: Partial<SuiSystemStateSummary> = {}
-): SuiSystemStateSummary {
+	overrides: Partial<SuiJsonRpcTypes.SuiSystemStateSummary> = {}
+): SuiJsonRpcTypes.SuiSystemStateSummary {
 	return {
 		activeValidators: [],
 		atRiskValidators: [],
