@@ -242,6 +242,8 @@ function isVendoredDeclaration(declaration) {
 	}
 	const namespace = statement.parent?.parent;
 	return (
+		(ts.isInterfaceDeclaration(statement) ||
+			ts.isTypeAliasDeclaration(statement)) &&
 		namespace?.name.getText() === vendoredNamespace &&
 		namespace.parent === sourceFile &&
 		vendoredJsonRpcTypeNames.has(statement.name?.getText())
@@ -440,7 +442,7 @@ function collectRequirements(checker, moduleSymbol) {
 			}
 		}
 
-		if (rootKind === "namespace") {
+		if (declarations.some(ts.isModuleDeclaration)) {
 			for (const memberSymbol of checker.getExportsOfModule(symbol)) {
 				addExportedSymbol(memberSymbol, `${exportedName}.`);
 			}

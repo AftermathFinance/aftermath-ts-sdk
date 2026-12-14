@@ -156,7 +156,7 @@ helper's types and casters depend on:
 
 ```ts
 const eventPage = await api.Events().fetchCastEventsWithCursor<
-	{ type: string },
+	SuiJsonRpcTypes.SuiEvent,
 	{ type: string }
 >({
 	query: { MoveEventType: "0x2::module::Event" },
