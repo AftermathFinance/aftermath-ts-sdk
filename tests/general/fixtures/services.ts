@@ -10,6 +10,9 @@ import type { ConfigAddresses } from "@sdk/general/types/configTypes";
 import type {
 	SuiEvent,
 	SuiJsonRpcClientLike,
+	SuiSystemStateSummary,
+	SuiTransactionBlockResponse,
+	SuiValidatorSummary,
 } from "@sdk/general/types/suiJsonRpcTypes";
 
 import type { SuiObjectView } from "@sdk/general/utils/grpcCasting";
@@ -158,6 +161,111 @@ function makeJsonRpcClient(
 	};
 }
 
+type Base64SuiEvent = Extract<SuiEvent, { bcsEncoding: "base64" }>;
+
+function makeSuiEvent(overrides: Partial<Base64SuiEvent> = {}): SuiEvent {
+	return {
+		id: { txDigest: "digest-1", eventSeq: "0" },
+		packageId: "0x2",
+		transactionModule: "module",
+		sender: OWNER,
+		type: "0x2::module::Event",
+		parsedJson: {},
+		bcs: "",
+		bcsEncoding: "base64",
+		timestampMs: null,
+		...overrides,
+	};
+}
+
+function makeTransactionResponse(
+	overrides: Partial<SuiTransactionBlockResponse> = {}
+): SuiTransactionBlockResponse {
+	return { digest: "tx-1", ...overrides };
+}
+
+function makeValidatorSummary(
+	overrides: Partial<SuiValidatorSummary> = {}
+): SuiValidatorSummary {
+	return {
+		commissionRate: "0",
+		description: "",
+		exchangeRatesId: "0x0",
+		exchangeRatesSize: "0",
+		gasPrice: "0",
+		imageUrl: "",
+		name: "validator",
+		netAddress: "",
+		networkPubkeyBytes: "",
+		nextEpochCommissionRate: "0",
+		nextEpochGasPrice: "0",
+		nextEpochStake: "0",
+		operationCapId: "0x0",
+		p2pAddress: "",
+		pendingPoolTokenWithdraw: "0",
+		pendingStake: "0",
+		pendingTotalSuiWithdraw: "0",
+		poolTokenBalance: "0",
+		primaryAddress: "",
+		projectUrl: "",
+		proofOfPossessionBytes: "",
+		protocolPubkeyBytes: "",
+		rewardsPool: "0",
+		stakingPoolId: "0x0",
+		stakingPoolSuiBalance: "0",
+		suiAddress: "0x0",
+		votingPower: "0",
+		workerAddress: "",
+		workerPubkeyBytes: "",
+		...overrides,
+	};
+}
+
+function makeSystemStateSummary(
+	overrides: Partial<SuiSystemStateSummary> = {}
+): SuiSystemStateSummary {
+	return {
+		activeValidators: [],
+		atRiskValidators: [],
+		epoch: "0",
+		epochDurationMs: "0",
+		epochStartTimestampMs: "0",
+		inactivePoolsId: "0x0",
+		inactivePoolsSize: "0",
+		maxValidatorCount: "0",
+		minValidatorJoiningStake: "0",
+		pendingActiveValidatorsId: "0x0",
+		pendingActiveValidatorsSize: "0",
+		pendingRemovals: [],
+		protocolVersion: "0",
+		referenceGasPrice: "0",
+		safeMode: false,
+		safeModeComputationRewards: "0",
+		safeModeNonRefundableStorageFee: "0",
+		safeModeStorageRebates: "0",
+		safeModeStorageRewards: "0",
+		stakeSubsidyBalance: "0",
+		stakeSubsidyCurrentDistributionAmount: "0",
+		stakeSubsidyDecreaseRate: 0,
+		stakeSubsidyDistributionCounter: "0",
+		stakeSubsidyPeriodLength: "0",
+		stakeSubsidyStartEpoch: "0",
+		stakingPoolMappingsId: "0x0",
+		stakingPoolMappingsSize: "0",
+		storageFundNonRefundableBalance: "0",
+		storageFundTotalObjectStorageRebates: "0",
+		systemStateVersion: "0",
+		totalStake: "0",
+		validatorCandidatesId: "0x0",
+		validatorCandidatesSize: "0",
+		validatorLowStakeGracePeriod: "0",
+		validatorLowStakeThreshold: "0",
+		validatorReportRecords: [],
+		validatorVeryLowStakeThreshold: "0",
+		...overrides,
+	};
+}
+
 function makeApi(
 	client: Record<string, unknown>,
 	addresses: ConfigAddresses = {},
@@ -238,6 +346,10 @@ export {
 	jestApi,
 	makeApi,
 	makeJsonRpcClient,
+	makeSuiEvent,
+	makeSystemStateSummary,
+	makeTransactionResponse,
+	makeValidatorSummary,
 	makeObjectView,
 	originalFetch,
 	requestBody,

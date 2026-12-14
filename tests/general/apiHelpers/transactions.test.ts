@@ -1,9 +1,12 @@
 import {
 	jest,
+	jestApi,
 	makeApi,
 	makeJsonRpcClient,
+	makeTransactionResponse,
 	OBJECT_1,
 	OWNER,
+	type SuiJsonRpcClientLike,
 	type Transaction,
 	TransactionClass,
 	TransactionsApiHelpers,
@@ -11,12 +14,16 @@ import {
 
 describe("TransactionsApiHelpers", () => {
 	it("queries transaction history through the optional JSON-RPC client with all required options", async () => {
-		const queryTransactionBlocks = jest.fn().mockResolvedValue({
-			data: [{ digest: "tx-1", effects: { status: { status: "success" } } }],
-			nextCursor: undefined,
-		});
+		const response = makeTransactionResponse({ digest: "tx-1" });
+		const queryTransactionBlocks = jestApi
+			.fn<SuiJsonRpcClientLike["queryTransactionBlocks"]>()
+			.mockResolvedValue({
+				data: [response],
+				hasNextPage: false,
+				nextCursor: undefined,
+			});
 		const api = makeApi({}, {}, makeJsonRpcClient({ queryTransactionBlocks }));
-		const query = { filter: { FromAddress: OWNER } } as never;
+		const query = { filter: { FromAddress: OWNER } };
 
 		await expect(
 			new TransactionsApiHelpers(api).fetchTransactionsWithCursor({
@@ -25,9 +32,7 @@ describe("TransactionsApiHelpers", () => {
 				limit: 12,
 			})
 		).resolves.toEqual({
-			transactions: [
-				{ digest: "tx-1", effects: { status: { status: "success" } } },
-			],
+			transactions: [response],
 			nextCursor: null,
 		});
 		expect(queryTransactionBlocks).toHaveBeenCalledWith({

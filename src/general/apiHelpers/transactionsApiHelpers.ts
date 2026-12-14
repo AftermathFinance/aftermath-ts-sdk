@@ -52,12 +52,16 @@ export class TransactionsApiHelpers {
 	 *
 	 * This method performs network I/O through the optional JSON-RPC client. It
 	 * requests input, effects, events, balance changes, and object changes for
-	 * every returned transaction. The gRPC client has no equivalent for this
-	 * query, so callers must configure `AftermathApi.jsonRpcClient`.
+	 * every returned transaction. Callers must configure
+	 * `AftermathApi.jsonRpcClient`; see the remarks for why gRPC is not used.
 	 *
-	 * @remarks **Remaining JSON-RPC surface.** `suix_queryTransactionBlocks` has
-	 * no gRPC equivalent — Sui's own migration cookbook directs callers to
-	 * GraphQL or an indexer — so this helper still goes through
+	 * @remarks **Remaining JSON-RPC surface.** `@mysten/sui` 3 has a gRPC
+	 * counterpart, `client.core.listTransactions`, but its contract differs from
+	 * `suix_queryTransactionBlocks`: its filter has different predicates from
+	 * `TransactionFilter`, it pages with opaque string cursors instead of
+	 * transaction digests, and it returns `$kind`-tagged `TransactionResult`
+	 * values instead of `SuiTransactionBlockResponse`s. Porting it would change
+	 * this helper's query, cursor and result types, so it still goes through
 	 * {@link AftermathApi.jsonRpcClient}. Public Sui fullnodes no longer serve
 	 * JSON-RPC and `@mysten/sui` 3 removed `SuiJsonRpcClient`, so it works only
 	 * with a caller-supplied `SuiJsonRpcClientLike` for a node that still

@@ -63,6 +63,7 @@ describe("AftermathApi and Aftermath provider construction", () => {
 		expect(aftermath.Wallet(OWNER)).toMatchObject({ address: OWNER, api });
 		expect(aftermath.Prices()).toBeInstanceOf(Prices);
 		expect(aftermath.DynamicGas()).toBeInstanceOf(DynamicGas);
+		expect(aftermath.DynamicGas().api).toBe(api);
 		expect(aftermath.Sui().api).toBe(api);
 		expect(aftermath.Coin().api).toBe(api);
 		expect(aftermath.Router().config).toBe(aftermath.config);

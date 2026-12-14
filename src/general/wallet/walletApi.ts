@@ -9,7 +9,8 @@ import { Helpers } from "../utils/helpers";
  *
  * Balance methods call the configured `SuiGrpcClient` and return on-chain
  * balances as `bigint`s in smallest units. Transaction history uses the
- * optional JSON-RPC client because the Sui gRPC client has no equivalent query.
+ * optional JSON-RPC client because the gRPC `listTransactions` query returns a
+ * different result shape and cursor.
  * None of these methods accepts an `AbortSignal`.
  *
  * Prefer {@link AftermathApi.Wallet} when the caller already has an

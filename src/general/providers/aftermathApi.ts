@@ -63,8 +63,14 @@ import { WalletApi } from "../wallet/walletApi";
  *
  * @example
  * ```typescript
- * import { AftermathApi, type ConfigAddresses } from "aftermath-ts-sdk";
+ * import {
+ *   AftermathApi,
+ *   type ConfigAddresses,
+ *   type SuiJsonRpcClientLike,
+ * } from "aftermath-ts-sdk";
  * import { SuiGrpcClient } from "@mysten/sui/grpc";
+ *
+ * declare const myJsonRpcClient: SuiJsonRpcClientLike;
  *
  * const addresses: ConfigAddresses = {};
  * const client = new SuiGrpcClient({
@@ -151,11 +157,14 @@ export class AftermathApi {
 		 * changing what they return to their callers:
 		 *
 		 * - `Events().fetchCastEventsWithCursor` — `suix_queryEvents` returns
-		 *   `parsedJson` and `timestampMs`, which `client.core.listEvents` does
-		 *   not (it returns BCS and a differently shaped `json`).
+		 *   `parsedJson` and `timestampMs` and pages by `EventId`; the gRPC
+		 *   `client.core.listEvents` returns neither field (it returns BCS and
+		 *   a transport-specific `json`), uses opaque string cursors, and
+		 *   supports a narrower filter.
 		 * - `Transactions().fetchTransactionsWithCursor` — returns
-		 *   `SuiTransactionBlockResponse`s, which `client.core.listTransactions`
-		 *   does not produce.
+		 *   `SuiTransactionBlockResponse`s paged by digest; the gRPC
+		 *   `client.core.listTransactions` returns `TransactionResult`s paged
+		 *   by opaque string cursors.
 		 * - `Sui().fetchSystemState` — gRPC has no `SuiSystemStateSummary`
 		 *   equivalent (`core.getCurrentSystemState()` carries no validators, and
 		 *   `ledgerService.getEpoch`'s validator shape omits several summary

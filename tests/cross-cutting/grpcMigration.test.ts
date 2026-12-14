@@ -26,7 +26,12 @@
 import { Transaction } from "@mysten/sui/transactions";
 // @dev: imported through the package barrel, not by deep path — the helper
 // modules form an import cycle that only resolves in barrel order.
-import { type AftermathApi, AftermathApi as Api, GrpcCasting } from "@sdk";
+import {
+	type AftermathApi,
+	AftermathApi as Api,
+	GrpcCasting,
+	type SuiJsonRpcClientLike,
+} from "@sdk";
 
 const {
 	dynamicFields: DynamicFieldsApiHelpers,
@@ -965,7 +970,7 @@ describe("client routing", () => {
 			jsonRpcClient: {
 				queryTransactionBlocks: async () => {
 					hit = true;
-					return { data: [], nextCursor: null };
+					return { data: [], hasNextPage: false, nextCursor: null };
 				},
 			},
 		});
@@ -1001,7 +1006,12 @@ describe("optional jsonRpcClient", () => {
 	});
 
 	it("returns the client when one was provided", () => {
-		const jsonRpcClient = { queryEvents: async () => ({}) } as never;
+		const jsonRpcClient: SuiJsonRpcClientLike = {
+			queryEvents: async () => ({ data: [], hasNextPage: false }),
+			queryTransactionBlocks: async () => ({ data: [], hasNextPage: false }),
+			getLatestSuiSystemState: () =>
+				Promise.reject(new Error("getLatestSuiSystemState is not stubbed")),
+		};
 		const api = new Api(grpcClient, addresses, jsonRpcClient);
 		expect(api.requireJsonRpcClient("Events().fetchCastEventsWithCursor")).toBe(
 			jsonRpcClient

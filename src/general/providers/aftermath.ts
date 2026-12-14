@@ -361,7 +361,7 @@ export class Aftermath extends Caller {
 	 * Creates the dynamic-gas provider for sponsored transaction preparation.
 	 * @returns A new `DynamicGas` provider configured with this instance's caller settings.
 	 */
-	DynamicGas = () => new DynamicGas(this.config);
+	DynamicGas = () => new DynamicGas(this.config, this.api);
 
 	/**
 	 * Creates the authentication provider for Aftermath API access tokens.

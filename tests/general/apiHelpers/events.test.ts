@@ -2,30 +2,36 @@ import {
 	EventsApiHelpers,
 	event,
 	jest,
+	jestApi,
 	makeApi,
 	makeJsonRpcClient,
+	makeSuiEvent,
 	OWNER,
 	type SuiEvent,
+	type SuiJsonRpcClientLike,
 } from "@test/general/fixtures/services.js";
 
 describe("EventsApiHelpers", () => {
 	it("queries JSON-RPC events with a stringified event sequence and casts the page", async () => {
-		const queryEvents = jest.fn().mockResolvedValue({
-			data: [{ type: "raw-event", value: 7 }],
-			nextCursor: undefined,
-		});
+		const queryEvents = jestApi
+			.fn<SuiJsonRpcClientLike["queryEvents"]>()
+			.mockResolvedValue({
+				data: [makeSuiEvent({ type: "raw-event", parsedJson: { value: 7 } })],
+				hasNextPage: false,
+				nextCursor: undefined,
+			});
 		const api = makeApi({}, {}, makeJsonRpcClient({ queryEvents }));
-		const query = { MoveEventType: "0x2::module::Event" } as never;
-		const cursor = { txDigest: "digest-1", eventSeq: "7" } as never;
+		const query = { MoveEventType: "0x2::module::Event" };
+		const cursor = { txDigest: "digest-1", eventSeq: "7" };
 
 		await expect(
 			new EventsApiHelpers(api).fetchCastEventsWithCursor({
 				query,
 				cursor,
 				limit: 5,
-				eventFromEventOnChain: (raw: { type: string; value: number }) => ({
+				eventFromEventOnChain: (raw: SuiEvent) => ({
 					type: raw.type,
-					value: raw.value + 1,
+					value: (raw.parsedJson as { value: number }).value + 1,
 				}),
 			})
 		).resolves.toEqual({

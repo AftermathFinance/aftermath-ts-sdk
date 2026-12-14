@@ -18,8 +18,8 @@ import type {
  *
  * Most methods coordinate a caller-provided page fetcher and do not choose a
  * transport. `fetchCastEventsWithCursor` is the exception: it performs network
- * I/O through the optional JSON-RPC client because the gRPC client has no
- * equivalent for `suix_queryEvents`.
+ * I/O through the optional JSON-RPC client because its `SuiEventFilter`,
+ * `EventId` cursor and `SuiEvent` result shape have no exact gRPC counterpart.
  */
 export class EventsApiHelpers {
 	// =========================================================================
@@ -81,13 +81,15 @@ export class EventsApiHelpers {
 	 * Fetches and casts one page of events with the legacy JSON-RPC client.
 	 *
 	 * @remarks **Remaining JSON-RPC surface** — see
-	 * {@link AftermathApi.jsonRpcClient}. `suix_queryEvents` has no
-	 * `SuiGrpcClient` equivalent: the only gRPC path is the raw
-	 * `ledgerService.ListEvents`, whose filter model and cursor differ from
-	 * `SuiEventFilter` / `EventId`, and whose events carry BCS bytes instead of
-	 * the `parsedJson` that every `eventFromEventOnChain` caster reads. Porting
-	 * it would change this helper's semantics, so it still goes through
-	 * JSON-RPC. Public Sui fullnodes no longer serve JSON-RPC and
+	 * {@link AftermathApi.jsonRpcClient}. `@mysten/sui` 3 has a gRPC
+	 * counterpart, `client.core.listEvents`, but its contract differs from
+	 * `suix_queryEvents`: it filters only by sender plus emitting module or
+	 * event type (no `All`, `Any`, `Transaction` or `TimeRange` filters), pages
+	 * with opaque string cursors instead of `EventId`, and returns `EventEntry`
+	 * values without `timestampMs` and with a transport-specific `json` in place
+	 * of the `parsedJson` that every `eventFromEventOnChain` caster reads.
+	 * Porting it would change this helper's input, cursor and output types, so
+	 * it still goes through JSON-RPC. Public Sui fullnodes no longer serve JSON-RPC and
 	 * `@mysten/sui` 3 removed `SuiJsonRpcClient`, so it works only with a
 	 * caller-supplied `SuiJsonRpcClientLike` for a node that still
 	 * serves it.

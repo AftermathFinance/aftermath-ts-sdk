@@ -156,21 +156,84 @@ function kindOf(node) {
 	return undefined;
 }
 
-const vendoredDeclarations = new Map([
-	["src/general/types/suiJsonRpcTypes.ts", new Set(["SuiJsonRpcClientLike"])],
+const vendoredFile = "src/general/types/suiJsonRpcTypes.ts";
+const vendoredJsonRpcTypeNames = new Set([
+	"AccumulatorEvent",
+	"AccumulatorOperation",
+	"AccumulatorValue",
+	"BalanceChange",
+	"CoinMetadata",
+	"CoinStruct",
+	"CommitteeInfo",
+	"ConsensusDeterminedVersionAssignments",
+	"DisplayFieldsResponse",
+	"DynamicFieldInfo",
+	"DynamicFieldName",
+	"DynamicFieldType",
+	"EventId",
+	"ExecutionStatus",
+	"GasCostSummary",
+	"GetLatestSuiSystemStateParams",
+	"MoveCallSuiTransaction",
+	"MoveStruct",
+	"MoveValue",
+	"MoveVariant",
+	"ObjectOwner",
+	"ObjectResponseError",
+	"OwnedObjectRef",
+	"PaginatedEvents",
+	"PaginatedTransactionResponse",
+	"QueryEventsParams",
+	"QueryTransactionBlocksParams",
+	"RawData",
+	"SuiActiveJwk",
+	"SuiArgument",
+	"SuiAuthenticatorStateExpire",
+	"SuiCallArg",
+	"SuiChangeEpoch",
+	"SuiEndOfEpochTransactionKind",
+	"SuiEvent",
+	"SuiEventFilter",
+	"SuiGasData",
+	"SuiJWK",
+	"SuiJwkId",
+	"SuiMoveAbort",
+	"SuiObjectChange",
+	"SuiObjectData",
+	"SuiObjectRef",
+	"SuiObjectResponse",
+	"SuiParsedData",
+	"SuiReservation",
+	"SuiSystemStateSummary",
+	"SuiTransaction",
+	"SuiTransactionBlock",
+	"SuiTransactionBlockKind",
+	"SuiTransactionBlockResponse",
+	"SuiTransactionBlockResponseOptions",
+	"SuiTransactionBlockResponseQuery",
+	"SuiValidatorSummary",
+	"SuiWithdrawFrom",
+	"SuiWithdrawalTypeArg",
+	"TransactionBlockData",
+	"TransactionBlockEffectsModifiedAtVersions",
+	"TransactionEffects",
+	"TransactionFilter",
+	"TypeOrigin",
+	"UpgradeInfo",
+	"ValidatorApy",
+	"ValidatorsApy",
 ]);
 
 function isVendoredDeclaration(declaration) {
 	const sourceFile = declaration.getSourceFile();
-	const sdkOwned = vendoredDeclarations.get(relativePath(sourceFile.fileName));
-	if (!sdkOwned) {
+	if (relativePath(sourceFile.fileName) !== vendoredFile) {
 		return false;
 	}
 	let statement = declaration;
 	while (statement.parent && statement.parent !== sourceFile) {
 		statement = statement.parent;
 	}
-	return !sdkOwned.has(statement.name?.getText());
+	return vendoredJsonRpcTypeNames.has(statement.name?.getText());
 }
 
 function declarationsOf(symbol) {

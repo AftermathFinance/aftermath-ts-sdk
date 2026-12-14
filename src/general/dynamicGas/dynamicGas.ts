@@ -1,5 +1,6 @@
 import type { Transaction } from "@mysten/sui/transactions";
 import type { CoinType } from "../../packages/coin/coinTypes";
+import type { AftermathApi } from "../providers/aftermathApi";
 import type { CallerConfig, SuiAddress } from "../types/generalTypes";
 import { Caller } from "../utils/caller";
 import type {
@@ -11,8 +12,9 @@ import type {
  * Prepares a transaction through the Aftermath dynamic-gas HTTP service.
  *
  * The service receives the serialized transaction, wallet address, and
- * preferred coin type at the configured `dynamic-gas` endpoint. This class does
- * not use the Sui gRPC or JSON-RPC clients.
+ * preferred coin type at the configured `dynamic-gas` endpoint. This class makes
+ * no Sui gRPC or JSON-RPC requests; it only reads the optional `api` client's
+ * `restrictedMoveCalls` when serializing.
  */
 export class DynamicGas extends Caller {
 	// =========================================================================
@@ -25,8 +27,14 @@ export class DynamicGas extends Caller {
 	 * @param config - Optional caller configuration. Set `network` to use the
 	 * canonical Aftermath host, or set `baseUrl` for a custom or local service.
 	 * Include `accessToken` when the service requires authentication.
+	 * @param api - Optional low-level API. When present, transactions are
+	 * serialized with its Sui client's `restrictedMoveCalls`; otherwise the
+	 * `@mysten/sui` default list applies.
 	 */
-	constructor(config?: CallerConfig) {
+	constructor(
+		config?: CallerConfig,
+		public readonly api?: AftermathApi
+	) {
 		super(config, "dynamic-gas");
 	}
 
@@ -38,7 +46,8 @@ export class DynamicGas extends Caller {
 	 * Sends a transaction to the dynamic-gas service for gas preparation.
 	 *
 	 * This method performs one HTTP `POST` request to `/api/dynamic-gas` under
-	 * the configured base URL. It serializes `tx` with `Transaction.toJSON()` and
+	 * the configured base URL. It serializes `tx` with `Transaction.toJSON()`,
+	 * using the configured client's `restrictedMoveCalls` when an `api` was given, and
 	 * sends the wallet address and preferred Move coin type in the JSON body. It
 	 * does not sign or execute the transaction locally.
 	 *
@@ -72,7 +81,9 @@ export class DynamicGas extends Caller {
 	}) {
 		const { tx, walletAddress, gasCoinType } = inputs;
 		return this.fetchApi<ApiDynamicGasResponse, ApiDynamicGasBody>("", {
-			serializedTx: await tx.toJSON(),
+			serializedTx: await tx.toJSON({
+				restrictedMoveCalls: this.api?.client.core?.restrictedMoveCalls,
+			}),
 			walletAddress,
 			gasCoinType,
 		});
