@@ -111,11 +111,16 @@ describe("ObjectsApiHelpers", () => {
 	});
 
 	it("stops owned-object pagination when a page repeats the cursor it was given", async () => {
-		const listOwnedObjects = jest.fn().mockResolvedValue({
+		const stuckPage = {
 			objects: [makeObjectView()],
 			cursor: "stuck",
 			hasNextPage: true,
-		});
+		};
+		const listOwnedObjects = jest
+			.fn()
+			.mockResolvedValueOnce(stuckPage)
+			.mockResolvedValueOnce(stuckPage)
+			.mockRejectedValue(new Error("unexpected extra page request"));
 
 		await expect(
 			new ObjectsApiHelpers(makeApi({ listOwnedObjects })).fetchOwnedObjects({

@@ -207,21 +207,25 @@ describe("DynamicFieldsApiHelpers", () => {
 				cursor: OBJECT_2,
 				hasNextPage: true,
 			})
-			.mockResolvedValue({
+			.mockResolvedValueOnce({
 				dynamicFields: [dynamicFieldEntry(OBJECT_2, "0x2::field::Wanted", 2)],
 				cursor: OBJECT_2,
 				hasNextPage: true,
-			});
+			})
+			.mockRejectedValue(new Error("unexpected extra page request"));
 		const helper = new DynamicFieldsApiHelpers(makeApi({ listDynamicFields }));
 		await expect(
 			helper.fetchAllDynamicFieldsOfType({ parentObjectId: OBJECT_3 })
 		).resolves.toHaveLength(2);
 		expect(listDynamicFields).toHaveBeenCalledTimes(2);
 
-		const fetchFunc = jest.fn().mockResolvedValue({
-			dynamicFieldObjects: [{ id: OBJECT_1 }],
-			nextCursor: OBJECT_2,
-		});
+		const fetchFunc = jest
+			.fn()
+			.mockResolvedValueOnce({
+				dynamicFieldObjects: [{ id: OBJECT_1 }],
+				nextCursor: OBJECT_2,
+			})
+			.mockRejectedValue(new Error("unexpected extra page request"));
 		await expect(
 			helper.fetchDynamicFieldsUntil({
 				fetchFunc,

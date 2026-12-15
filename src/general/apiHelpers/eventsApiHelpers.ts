@@ -7,12 +7,16 @@ import type {
 import type { AftermathApi } from "../providers/aftermathApi";
 import type { SuiJsonRpcTypes } from "../types/suiJsonRpcTypes";
 
-const eventIdKey = (
-	eventId: SuiJsonRpcTypes.EventId | undefined
-): string | undefined =>
-	eventId === undefined
-		? undefined
-		: `${String(eventId.txDigest)}:${String(eventId.eventSeq)}`;
+const cursorKey = (cursor: unknown): string | undefined => {
+	if (cursor === undefined || cursor === null) {
+		return undefined;
+	}
+	if (typeof cursor === "object") {
+		const { txDigest, eventSeq } = cursor as Partial<SuiJsonRpcTypes.EventId>;
+		return `event:${String(txDigest)}:${String(eventSeq)}`;
+	}
+	return `${typeof cursor}:${String(cursor)}`;
+};
 
 /**
  * Paginates and locally casts Sui events.
@@ -88,7 +92,7 @@ export class EventsApiHelpers {
 			loopCount < EventsApiHelpers.constants.maxLoops;
 			loopCount++
 		) {
-			const requestedCursorKey = eventIdKey(cursor);
+			const requestedCursorKey = cursorKey(cursor);
 			const { events, nextCursor } = await fetchEventsFunc({
 				cursor,
 				limit,
@@ -107,7 +111,7 @@ export class EventsApiHelpers {
 				events.length === 0 ||
 				nextCursor === null ||
 				nextCursor === undefined ||
-				eventIdKey(nextCursor) === requestedCursorKey ||
+				cursorKey(nextCursor) === requestedCursorKey ||
 				endIndex >= 0
 			) {
 				return eventsWithinTime;
@@ -147,7 +151,7 @@ export class EventsApiHelpers {
 		let done = false;
 
 		while (!done) {
-			const requestedCursorKey = eventIdKey(cursor);
+			const requestedCursorKey = cursorKey(cursor);
 			const { events, nextCursor } = await fetchEventsFunc({
 				cursor,
 				limit,
@@ -158,7 +162,7 @@ export class EventsApiHelpers {
 				events.length === 0 ||
 				nextCursor === null ||
 				nextCursor === undefined ||
-				eventIdKey(nextCursor) === requestedCursorKey
+				cursorKey(nextCursor) === requestedCursorKey
 			) {
 				done = true;
 			} else {

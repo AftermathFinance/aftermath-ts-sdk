@@ -58,11 +58,16 @@ describe("WalletApi", () => {
 	});
 
 	it("stops paging balances when a page repeats the cursor it was given", async () => {
-		const listBalances = jest.fn().mockResolvedValue({
+		const stuckPage = {
 			balances: [{ coinType: "0x2::sui::SUI", balance: "1" }],
 			cursor: "stuck",
 			hasNextPage: true,
-		});
+		};
+		const listBalances = jest
+			.fn()
+			.mockResolvedValueOnce(stuckPage)
+			.mockResolvedValueOnce(stuckPage)
+			.mockRejectedValue(new Error("unexpected extra page request"));
 
 		await new WalletApi(makeApi({ listBalances })).fetchAllCoinBalances({
 			walletAddress: OWNER,

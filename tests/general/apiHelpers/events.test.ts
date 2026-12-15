@@ -107,10 +107,11 @@ describe("EventsApiHelpers", () => {
 					events: [event("first", undefined, "tx-1")],
 					nextCursor: repeated,
 				})
-				.mockResolvedValue({
+				.mockResolvedValueOnce({
 					events: [event("again", undefined, "tx-2")],
 					nextCursor: { ...repeated },
-				});
+				})
+				.mockRejectedValue(new Error("unexpected extra page request"));
 		const helper = new EventsApiHelpers(makeApi({}));
 
 		const allEventsFunc = repeatingPages();
@@ -167,15 +168,39 @@ describe("EventsApiHelpers", () => {
 				events: [event("first", undefined, "tx-1")],
 				nextCursor: { txDigest: "same", eventSeq: "4" },
 			})
-			.mockResolvedValue({
+			.mockResolvedValueOnce({
 				events: [event("again", undefined, "tx-2")],
 				nextCursor: { txDigest: "same", eventSeq: 4 },
-			});
+			})
+			.mockRejectedValue(new Error("unexpected extra page request"));
 
 		await expect(
 			new EventsApiHelpers(makeApi({})).fetchAllEvents({ fetchEventsFunc })
 		).resolves.toHaveLength(2);
 		expect(fetchEventsFunc).toHaveBeenCalledTimes(2);
+	});
+
+	it("pages numeric offset cursors until the fetcher returns null", async () => {
+		const fetchEventsFunc = jest
+			.fn()
+			.mockResolvedValueOnce({
+				events: [event("first", undefined, "tx-1")],
+				nextCursor: 1,
+			})
+			.mockResolvedValueOnce({
+				events: [event("second", undefined, "tx-2")],
+				nextCursor: 2,
+			})
+			.mockResolvedValueOnce({
+				events: [event("third", undefined, "tx-3")],
+				nextCursor: null,
+			})
+			.mockRejectedValue(new Error("unexpected extra page request"));
+
+		await expect(
+			new EventsApiHelpers(makeApi({})).fetchAllEvents({ fetchEventsFunc })
+		).resolves.toHaveLength(3);
+		expect(fetchEventsFunc).toHaveBeenCalledTimes(3);
 	});
 
 	it("stops the time-window pager at an undefined cursor", async () => {

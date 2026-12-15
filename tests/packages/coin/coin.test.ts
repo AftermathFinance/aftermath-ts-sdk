@@ -296,6 +296,9 @@ describe("Coin API client routing and transaction seams", () => {
 		const api = providerWithClient({
 			listCoins: () => {
 				calls += 1;
+				if (calls > 2) {
+					throw new Error("unexpected extra page request");
+				}
 				return {
 					objects: [grpcCoin(`0x${calls}`, "1")],
 					hasNextPage: true,
