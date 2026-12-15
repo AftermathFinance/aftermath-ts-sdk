@@ -184,7 +184,7 @@ export class AftermathApi {
 	public Pools = () => new PoolsApi(this);
 
 	/**
-	 * Creates a new `FaucetApi` instance for dispensing tokens on supported dev/test networks.
+	 * Creates a new `FaucetApi` instance for the Sui testnet faucet. Throws `FaucetNetworkError` unless `client.network` is `testnet`.
 	 * @returns A helper bound to this `AftermathApi` instance.
 	 */
 	public Faucet = () => new FaucetApi(this);

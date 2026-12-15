@@ -7,7 +7,7 @@ on:
     workflow_dispatch:
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.ref }}
+    group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
     cancel-in-progress: false
 
 permissions:
@@ -162,6 +162,7 @@ jobs:
         environment: npm-next
         permissions:
             contents: read
+            pull-requests: read
             id-token: write
         steps:
             # Publish only from a branch of this repository. A dispatch cannot

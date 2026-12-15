@@ -257,8 +257,7 @@ try {
 - `cause` contains the original thrown value, when one exists.
 - `abortSource` distinguishes caller cancellation from timeout cancellation.
 
-The gRPC and optional JSON-RPC clients used by `AftermathApi` do not normalize
-their errors to `AftermathTransportError`. Sui Move execution errors and errors
+The gRPC client used by `AftermathApi` does not normalize its errors to `AftermathTransportError`. Sui Move execution errors and errors
 from a wallet or signer also remain outside this HTTP error boundary.
 
 See [Handle cancellation and transport errors](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/guides/handle-cancellation-and-errors.md)

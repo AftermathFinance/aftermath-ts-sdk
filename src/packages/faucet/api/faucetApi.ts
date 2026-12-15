@@ -22,6 +22,7 @@ export class FaucetApi {
 	private static readonly constants = {
 		moduleNames: {
 			faucet: "faucet",
+			events: "events",
 		},
 		eventNames: {
 			mintCoin: "MintedCoin",
@@ -54,7 +55,8 @@ export class FaucetApi {
 	 * Creates a faucet API helper from an Aftermath provider.
 	 *
 	 * @param api - Provider that supplies the faucet addresses.
-	 * @throws `FaucetNetworkError` when `api.client` is not a testnet client.
+	 * @throws `FaucetNetworkError` when `api.client.network` is not exactly
+	 * `testnet`, including a custom client built with another network label.
 	 * @throws `Error` when the provider does not include the required faucet addresses.
 	 */
 	constructor(private readonly api: AftermathApi) {
@@ -139,7 +141,7 @@ export class FaucetApi {
 	private readonly mintCoinEventType = () => {
 		return EventsApiHelpers.createEventType(
 			this.addresses.packages.faucet,
-			FaucetApi.constants.moduleNames.faucet,
+			FaucetApi.constants.moduleNames.events,
 			FaucetApi.constants.eventNames.mintCoin
 		);
 	};
@@ -147,7 +149,7 @@ export class FaucetApi {
 	private readonly addCoinEventType = () => {
 		return EventsApiHelpers.createEventType(
 			this.addresses.packages.faucet,
-			FaucetApi.constants.moduleNames.faucet,
+			FaucetApi.constants.moduleNames.events,
 			FaucetApi.constants.eventNames.addCoin
 		);
 	};

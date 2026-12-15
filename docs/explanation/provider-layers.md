@@ -8,9 +8,9 @@ Move transactions.
 
 `Aftermath.create` returns a ready-to-use high-level provider. The factory
 selects canonical endpoints, resolves `ConfigAddresses`, and creates a
-`SuiGrpcClient` when it owns the low-level clients. It does not create a JSON-RPC
-client: `@mysten/sui` 3 removed `SuiJsonRpcClient`, so the remaining
-compatibility helpers throw unless a pre-built `api` supplies one.
+`SuiGrpcClient` when it owns the low-level clients. Every fullnode read goes
+through that client; `@mysten/sui` 3 removed `SuiJsonRpcClient`, and the SDK no
+longer has JSON-RPC helpers.
 
 Pass `addresses` to skip address discovery. Pass `api` when another part of the
 application owns the low-level clients and address configuration. Accessors

@@ -19,17 +19,21 @@ export class Faucet extends Caller {
 	/**
 	 * Creates a faucet facade.
 	 *
-	 * @param config - Optional caller configuration, such as the network and access token.
-	 * @param api - Optional provider used to build faucet transactions.
-	 * @throws `FaucetNetworkError` when `config.network` is set to a network
-	 * other than `TESTNET`.
+	 * @param config - Caller configuration. `network` must be `TESTNET`.
+	 * @param api - Optional provider used to build faucet transactions. Its
+	 * client's `network` must be `testnet`.
+	 * @throws `FaucetNetworkError` when `config.network` is omitted or is not
+	 * `TESTNET`, or when `api` uses a client whose `network` is not `testnet`.
 	 */
 	constructor(
 		config?: CallerConfig,
 		public readonly api?: AftermathApi
 	) {
-		if (config?.network !== undefined && config.network !== "TESTNET") {
-			throw new FaucetNetworkError(config.network);
+		if (config?.network !== "TESTNET") {
+			throw new FaucetNetworkError(config?.network);
+		}
+		if (api && api.client.network !== "testnet") {
+			throw new FaucetNetworkError(String(api.client.network));
 		}
 		super(config, "faucet");
 	}

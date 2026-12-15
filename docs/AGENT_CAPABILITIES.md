@@ -1,6 +1,6 @@
 # SDK capability and verification map
 
-`Aftermath.create({ network, baseUrl, fullnodeUrl })` is the high-level entrypoint. It discovers addresses unless `addresses` or a prebuilt `api` is supplied. `AftermathApi` accepts a gRPC client and addresses; its optional JSON-RPC client is required by the remaining legacy event, transaction-cursor, and system-state calls. Read [provider layers](explanation/provider-layers.md) before changing transport ownership.
+`Aftermath.create({ network, baseUrl, fullnodeUrl })` is the high-level entrypoint. It discovers addresses unless `addresses` or a prebuilt `api` is supplied. `AftermathApi` accepts a gRPC client and addresses, and every fullnode read goes through that client. The faucet is testnet-only and throws `FaucetNetworkError` elsewhere. Read [provider layers](explanation/provider-layers.md) before changing transport ownership.
 
 Most capabilities are reached through `Aftermath` accessors. The root `src/packages/index.ts` barrel exposes a smaller set of named classes; verify a named export in `src/index.ts` and the built declaration before documenting a direct import.
 

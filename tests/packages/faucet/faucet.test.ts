@@ -24,8 +24,8 @@ describe("FaucetApi and Faucet", () => {
 	it("constructs event types and casts events", () => {
 		const faucetApi = new FaucetApi(fakeApi());
 		expect(faucetApi.eventTypes).toEqual({
-			mintCoin: "0x31::faucet::MintedCoin",
-			addCoin: "0x31::faucet::AddedCoin",
+			mintCoin: "0x31::events::MintedCoin",
+			addCoin: "0x31::events::AddedCoin",
 		});
 		expect(() => new FaucetApi(fakeApi({ addresses: {} }))).toThrow(
 			"not all required addresses have been set in provider"
@@ -34,7 +34,7 @@ describe("FaucetApi and Faucet", () => {
 		const mint = FaucetApiCasting.faucetMintCoinEventFromOnChain(
 			makeEvent(
 				{ amount: "9007199254740993", user: WALLET },
-				"0x31::faucet::MintedCoin<0x2::sui::SUI>"
+				"0x31::events::MintedCoin<0x2::sui::SUI>"
 			) as never
 		);
 		expect(mint).toEqual({
@@ -43,20 +43,20 @@ describe("FaucetApi and Faucet", () => {
 			amount: 9007199254740993n,
 			timestamp: 1_700_000_000_123,
 			txnDigest: "digest-event",
-			type: "0x31::faucet::MintedCoin<0x2::sui::SUI>",
+			type: "0x31::events::MintedCoin<0x2::sui::SUI>",
 		});
 		expect(
 			FaucetApiCasting.faucetAddCoinEventFromOnChain(
 				makeEvent(
 					{ default_mint_amount: "123" },
-					"0x31::faucet::AddedCoin<0x2::sui::SUI>"
+					"0x31::events::AddedCoin<0x2::sui::SUI>"
 				) as never
 			)
 		).toEqual({
 			coinType: FULL_SUI,
 			timestamp: 1_700_000_000_123,
 			txnDigest: "digest-event",
-			type: "0x31::faucet::AddedCoin<0x2::sui::SUI>",
+			type: "0x31::events::AddedCoin<0x2::sui::SUI>",
 		});
 	});
 
@@ -86,7 +86,10 @@ describe("FaucetApi and Faucet", () => {
 			buildRequestCoinTx: jest.fn().mockReturnValue("request-tx"),
 		};
 		const api = fakeApi({ Faucet: () => faucetApi });
-		const faucet = new Faucet({ baseUrl: API_BASE_URL }, api);
+		const faucet = new Faucet(
+			{ network: "TESTNET", baseUrl: API_BASE_URL },
+			api
+		);
 		const calls = installJsonFetch([SUI_TYPE]);
 		expect(await faucet.getSupportedCoins()).toEqual([SUI_TYPE]);
 		expect(requestUrl(calls[0])).toBe(
@@ -99,7 +102,7 @@ describe("FaucetApi and Faucet", () => {
 			})
 		).toBe("request-tx");
 		expect(() =>
-			new Faucet().getRequestCoinTransaction({
+			new Faucet({ network: "TESTNET" }).getRequestCoinTransaction({
 				coinType: SUI_TYPE,
 				walletAddress: WALLET,
 			})
@@ -114,6 +117,24 @@ describe("FaucetApi and Faucet", () => {
 			"The Aftermath faucet is only available on testnet"
 		);
 		expect(new Faucet({ network: "TESTNET" })).toBeInstanceOf(Faucet);
+		expect(new Faucet({ network: "TESTNET" }, fakeApi())).toBeInstanceOf(
+			Faucet
+		);
+		expect(() => new Faucet()).toThrow(FaucetNetworkError);
+		expect(() => new Faucet({ baseUrl: API_BASE_URL })).toThrow(
+			"configured for no network"
+		);
+		expect(
+			() =>
+				new Faucet({ network: "TESTNET" }, fakeApi({}, undefined, "mainnet"))
+		).toThrow("configured for mainnet");
+		expect(
+			() =>
+				new Faucet({ network: "TESTNET" }, fakeApi({}, undefined, "my-testnet"))
+		).toThrow(FaucetNetworkError);
+		expect(() => new FaucetApi(fakeApi({}, undefined, "localnet"))).toThrow(
+			FaucetNetworkError
+		);
 
 		const error = (() => {
 			try {
