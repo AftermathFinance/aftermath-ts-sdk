@@ -59,14 +59,11 @@ export class EventsApiHelpers {
 	 * @deprecated Not implemented, and removed in 7.0. To follow a wallet's
 	 * events, poll `client.core.listEvents({ filter: { sender: address } })`,
 	 * available in `@mysten/sui` 2.23.1 and later. Fullnodes keep only recent
-	 * history, so results stop at the node's retention window. For a descending
-	 * query, call `client.ledgerService.listEvents` with `startCheckpoint` set
-	 * to `lowestAvailableCheckpoint` from
-	 * `client.ledgerService.getServiceInfo({})` and `options.ordering` set to
-	 * `GrpcTypes.Ordering.DESCENDING` from `@mysten/sui/grpc`;
-	 * `startCheckpoint` alone keeps the default ascending order. With an older
-	 * `@mysten/sui` 2.x there is no replacement on 6.x; it is available after
-	 * upgrading to 7.x / `@mysten/sui` 3. See the
+	 * history. Use the default ascending order and pass each page's `endCursor`
+	 * as `after` while `hasNextPage` is true; the scan starts at the oldest
+	 * retained checkpoint and ends cleanly. With an older `@mysten/sui` 2.x
+	 * there is no replacement on 6.x; it is available after upgrading to 7.x /
+	 * `@mysten/sui` 3. See the
 	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 *
 	 * @param _inputs - The wallet address and event callback that the removed
@@ -109,12 +106,9 @@ export class EventsApiHelpers {
 	 * Sui fullnodes no longer serve. Use `client.core.listEvents` with an
 	 * `eventType`, `emitModule` or `sender` filter; its event and cursor shapes
 	 * differ. It is available in `@mysten/sui` 2.23.1 and later. Fullnodes keep
-	 * only recent history, so results stop at the node's retention window. For
-	 * a descending query, call `client.ledgerService.listEvents` with
-	 * `startCheckpoint` set to `lowestAvailableCheckpoint` from
-	 * `client.ledgerService.getServiceInfo({})` and `options.ordering` set to
-	 * `GrpcTypes.Ordering.DESCENDING` from `@mysten/sui/grpc`;
-	 * `startCheckpoint` alone keeps the default ascending order. With an older
+	 * only recent history. Use the default ascending order and pass each page's
+	 * `endCursor` as `after` while `hasNextPage` is true; the scan starts at
+	 * the oldest retained checkpoint and ends cleanly. With an older
 	 * `@mysten/sui` 2.x there is no replacement on 6.x; it is available after
 	 * upgrading to 7.x / `@mysten/sui` 3. See the
 	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
@@ -165,7 +159,7 @@ export class EventsApiHelpers {
 	public fetchEventsWithinTime = async <T extends Event>(inputs: {
 		fetchEventsFunc: (eventsInputs: EventsInputs) => Promise<{
 			events: T[];
-			nextCursor?: EventId | null;
+			nextCursor?: EventId | null | undefined;
 		}>;
 		timeMs: number;
 		limitStepSize?: number;
@@ -225,7 +219,7 @@ export class EventsApiHelpers {
 	public fetchAllEvents = async <T /* extends Event */>(inputs: {
 		fetchEventsFunc: (eventsInputs: EventsInputs) => Promise<{
 			events: T[];
-			nextCursor?: EventId | null;
+			nextCursor?: EventId | null | undefined;
 		}>;
 		limitStepSize?: number;
 	}) => {

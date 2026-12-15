@@ -100,8 +100,8 @@ export class FaucetApi {
 	/**
 	 * Fetches the coin types registered with the faucet.
 	 *
-	 * The method reads `AddedCoin` events and returns each coin type in full,
-	 * `0x`-prefixed form.
+	 * The method reads every page of `AddedCoin` events and returns each coin
+	 * type in full, `0x`-prefixed form.
 	 *
 	 * @returns The registered faucet coin types.
 	 *
@@ -116,8 +116,10 @@ export class FaucetApi {
 	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public fetchSupportedCoins = async (): Promise<CoinType[]> => {
-		const addCoinEvents = await this.fetchAddCoinEvents({});
-		return addCoinEvents.events.map((event) => event.coinType);
+		const addCoinEvents = await this.api.Events().fetchAllEvents({
+			fetchEventsFunc: this.fetchAddCoinEvents,
+		});
+		return addCoinEvents.map((event) => event.coinType);
 	};
 
 	// =========================================================================
@@ -253,8 +255,9 @@ export class FaucetApi {
 	 * Fetches faucet coin-mint events with cursor pagination.
 	 *
 	 * The query reads every event from the faucet's `events` module and keeps
-	 * the generic `MintedCoin<T>` events, so a page can hold fewer than `limit`
-	 * events.
+	 * the generic `MintedCoin<T>` events. Pages without a match are skipped, so a
+	 * returned page is empty only at the end of the history, and it can hold
+	 * fewer than `limit` events.
 	 *
 	 * @param inputs - Optional event cursor and page limit.
 	 * @returns The cast mint events and the next pagination cursor.
@@ -263,14 +266,11 @@ export class FaucetApi {
 	 * fullnodes no longer serve. Use
 	 * `client.core.listEvents({ filter: { eventType: eventTypes.mintCoin } })`,
 	 * available in `@mysten/sui` 2.23.1 and later. Fullnodes keep only recent
-	 * history, so results stop at the node's retention window. For a descending
-	 * query, call `client.ledgerService.listEvents` with `startCheckpoint` set
-	 * to `lowestAvailableCheckpoint` from
-	 * `client.ledgerService.getServiceInfo({})` and `options.ordering` set to
-	 * `GrpcTypes.Ordering.DESCENDING` from `@mysten/sui/grpc`;
-	 * `startCheckpoint` alone keeps the default ascending order. With an older
-	 * `@mysten/sui` 2.x there is no replacement on 6.x; it is available after
-	 * upgrading to 7.x / `@mysten/sui` 3. See the
+	 * history. Use the default ascending order and pass each page's `endCursor`
+	 * as `after` while `hasNextPage` is true; the scan starts at the oldest
+	 * retained checkpoint and ends cleanly. With an older `@mysten/sui` 2.x
+	 * there is no replacement on 6.x; it is available after upgrading to 7.x /
+	 * `@mysten/sui` 3. See the
 	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public fetchMintCoinEvents = (
@@ -286,8 +286,9 @@ export class FaucetApi {
 	 * Fetches faucet coin-registration events with cursor pagination.
 	 *
 	 * The query reads every event from the faucet's `events` module and keeps
-	 * the generic `AddedCoin<T>` events, so a page can hold fewer than `limit`
-	 * events.
+	 * the generic `AddedCoin<T>` events. Pages without a match are skipped, so a
+	 * returned page is empty only at the end of the history, and it can hold
+	 * fewer than `limit` events.
 	 *
 	 * @param inputs - Optional event cursor and page limit.
 	 * @returns The cast registration events and the next pagination cursor.
@@ -320,27 +321,36 @@ export class FaucetApi {
 		eventType: AnyObjectType,
 		castEvent: (eventOnChain: EventOnChain) => EventType
 	): Promise<EventsWithCursor<EventType>> => {
-		const page = await this.api
-			.Events()
-			.fetchCastEventsWithCursor<SuiEvent, SuiEvent>({
-				...inputs,
-				query: {
-					MoveEventModule: {
-						package: this.addresses.packages.faucet,
-						module: FaucetApi.constants.moduleNames.events,
-					},
-				},
-				eventFromEventOnChain: (event) => event,
-			});
 		const genericPrefix = `${Helpers.addLeadingZeroesToType(eventType)}<`;
-		return {
-			events: page.events.flatMap((event) =>
+		let cursor = inputs.cursor;
+		while (true) {
+			const page = await this.api
+				.Events()
+				.fetchCastEventsWithCursor<SuiEvent, SuiEvent>({
+					...inputs,
+					cursor,
+					query: {
+						MoveEventModule: {
+							package: this.addresses.packages.faucet,
+							module: FaucetApi.constants.moduleNames.events,
+						},
+					},
+					eventFromEventOnChain: (event) => event,
+				});
+			const events = page.events.flatMap((event) =>
 				Helpers.addLeadingZeroesToType(event.type).startsWith(genericPrefix)
 					? [castEvent(event as EventOnChain)]
 					: []
-			),
-			nextCursor: page.nextCursor,
-		};
+			);
+			if (
+				events.length > 0 ||
+				page.events.length === 0 ||
+				page.nextCursor === null
+			) {
+				return { events, nextCursor: page.nextCursor };
+			}
+			cursor = page.nextCursor;
+		}
 	};
 
 	// =========================================================================

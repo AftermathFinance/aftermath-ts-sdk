@@ -49,6 +49,8 @@ named in the deprecation notes need `@mysten/sui` 2.23.1 or later.
 
 aftermath-ts-sdk 7.x requires `@mysten/sui` 3. To upgrade, follow the
 [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+The guide is published with 7.0.0; until then the link returns 404. The same
+link appears in each `@deprecated` note in this release.
 
 The 6.x line gets security and critical fixes only, published under a
 non-`latest` npm tag, for 90 days after 7.0.0 ships. The window is reviewed at

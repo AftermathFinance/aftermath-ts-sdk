@@ -121,6 +121,56 @@ describe("FaucetApi and Faucet", () => {
 		]);
 	});
 
+	it("skips faucet event pages without a match and collects every supported coin", async () => {
+		const cursor = { txDigest: "digest-page-2", eventSeq: "0" };
+		const pages = () => [
+			{ data: [makeEvent({}, "0x31::events::Paused")], nextCursor: cursor },
+			{
+				data: [
+					makeEvent(
+						{ default_mint_amount: "123" },
+						"0x31::events::AddedCoin<0x2::sui::SUI>"
+					),
+				],
+				nextCursor: cursor,
+			},
+			{
+				data: [
+					makeEvent(
+						{ default_mint_amount: "7" },
+						"0x31::events::AddedCoin<0x5::usdc::USDC>"
+					),
+				],
+				nextCursor: null,
+			},
+		];
+		const queryEvents =
+			jest.fn<(inputs: { cursor?: unknown }) => Promise<unknown>>();
+		for (const page of pages()) {
+			queryEvents.mockResolvedValueOnce(page);
+		}
+		const events = new EventsApiHelpers({
+			requireJsonRpcClient: () => ({ queryEvents }),
+		} as never);
+		const faucetApi = new FaucetApi(fakeApi({ Events: () => events }));
+
+		const firstPage = await faucetApi.fetchAddCoinEvents({});
+		expect(firstPage.events.map((event) => event.type)).toEqual([
+			"0x31::events::AddedCoin<0x2::sui::SUI>",
+		]);
+		expect(queryEvents.mock.calls[1]?.[0].cursor).toEqual(cursor);
+
+		queryEvents.mockReset();
+		for (const page of pages()) {
+			queryEvents.mockResolvedValueOnce(page);
+		}
+		expect(await faucetApi.fetchSupportedCoins()).toEqual([
+			FULL_SUI,
+			"0x0000000000000000000000000000000000000000000000000000000000000005::usdc::USDC",
+		]);
+		expect(queryEvents).toHaveBeenCalledTimes(3);
+	});
+
 	it("builds request and SuiFren mint Move transactions with exact addresses", async () => {
 		const coinApi = {
 			fetchCoinWithAmountTx: jest.fn(async ({ tx }: { tx: Transaction }) =>
