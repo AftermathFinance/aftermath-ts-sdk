@@ -74,16 +74,14 @@ network cannot configure package-backed transactions on another network.
 
 ## Supply a pre-built API provider
 
-Pass `api` when your application owns the Sui client lifecycle or needs to
-choose the optional JSON-RPC client itself:
+Pass `api` when your application owns the Sui client lifecycle:
 
 ```ts
 const sdk = await Aftermath.create({ api: existingApi });
 ```
 
-Here, `existingApi` is an `AftermathApi` that already contains the Sui client,
-the matching `ConfigAddresses`, and, when needed, a JSON-RPC client that
-implements `SuiJsonRpcClientLike`. This option skips address discovery and
+Here, `existingApi` is an `AftermathApi` that already contains the Sui client
+and the matching `ConfigAddresses`. This option skips address discovery and
 `SuiGrpcClient` construction.
 
 The factory still creates HTTP-backed accessors from its own options. Set
@@ -112,7 +110,5 @@ const api = new AftermathApi(client, addresses);
 const poolsApi = api.Pools();
 ```
 
-Constructing `AftermathApi` performs no network I/O. Its helper methods do. Most
-fullnode helpers use gRPC. Add a `SuiJsonRpcClientLike` client as the third constructor
-argument only for the direct compatibility methods or wrappers listed in
-[Understand the remaining JSON-RPC calls](../../README.md#understand-the-remaining-json-rpc-calls).
+Constructing `AftermathApi` performs no network I/O. Its helper methods do, and
+every fullnode helper uses gRPC.

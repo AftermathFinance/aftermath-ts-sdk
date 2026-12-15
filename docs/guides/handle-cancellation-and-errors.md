@@ -94,26 +94,7 @@ The type guard identifies only errors normalized by the SDK's HTTP `Caller`.
 Re-throw values that it does not recognize so programming and wallet errors
 remain visible.
 
-The `SuiGrpcClient` and optional JSON-RPC client used by `AftermathApi` do
-not convert their failures to `AftermathTransportError`. Low-level object
-helpers can wrap gRPC failures in a regular `Error`. Move errors occur during
-transaction execution and are not HTTP transport errors.
-
-## Configure the optional JSON-RPC helpers
-
-`AftermathApi` requires a JSON-RPC client that implements
-`SuiJsonRpcClientLike` only for these deprecated compatibility methods:
-
-- `api.Events().fetchCastEventsWithCursor`
-- `api.Transactions().fetchTransactionsWithCursor`
-- `api.Sui().fetchSystemState`
-
-Low-level wrappers that delegate to those helpers also need JSON-RPC. They
-include `api.Wallet().fetchPastTransactions`, the two faucet event methods, the
-four SuiFrens event methods, and `api.SuiFrens().fetchSuiFrenStats`.
-
-If the third constructor argument is missing, or does not implement the method a
-helper needs, the helper throws `JsonRpcClientRequiredError`. Its `method`
-field names the missing `SuiJsonRpcClientLike` method and its `caller` field
-names the helper; check for it with `isJsonRpcClientRequiredError(error)`. Use the [remaining JSON-RPC call list](../../README.md#understand-the-remaining-json-rpc-calls)
-to choose the client before calling the helper.
+The `SuiGrpcClient` used by `AftermathApi` does not convert its failures to
+`AftermathTransportError`. Low-level object helpers can wrap gRPC failures in a
+regular `Error`. Move errors occur during transaction execution and are not
+HTTP transport errors.

@@ -33,7 +33,8 @@ imports them:
 npm install aftermath-ts-sdk @mysten/sui@^3
 ```
 
-The SDK supports `@mysten/sui` versions `>=3.0.0` and `<4.0.0`.
+The SDK supports `@mysten/sui` versions `>=3.0.0` and `<4.0.0`. Upgrading
+from 6.x? Read the [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 
 ## Create the high-level provider
 
@@ -122,8 +123,7 @@ package method.
 | `sdk.LimitOrders()` | Limit-order reads and transaction builders. |
 | `sdk.Perpetuals()` | Perpetual markets, accounts, orders, previews, and vaults. |
 | `sdk.NftAmm()` | NFT AMM markets, NFT reads, and NFT transactions. |
-| `sdk.SuiFrens()` | SuiFren objects, accessories, staking, and related events. |
-| `sdk.Faucet()` | Faucet reads and mint transactions on supported networks. |
+| `sdk.Faucet()` | Testnet faucet reads and mint transactions. Throws `FaucetNetworkError` on other networks. |
 | `sdk.GasPools()` | Shared gas-pool reads and sponsored transactions. |
 | `sdk.Multisig()` | Multisig address data and transaction-related requests. |
 | `sdk.Referrals()` | Referral-program reads and transactions. |
@@ -175,8 +175,7 @@ for sender, exact-amount, and sponsored-transaction guidance.
 
 ## Use the low-level API provider
 
-`AftermathApi` accepts a `SuiGrpcClient`, the resolved `ConfigAddresses`, and an
-optional JSON-RPC client that implements `SuiJsonRpcClientLike`:
+`AftermathApi` accepts a `SuiGrpcClient` and the resolved `ConfigAddresses`:
 
 ```ts
 import { Aftermath, AftermathApi } from "aftermath-ts-sdk";
@@ -196,8 +195,8 @@ const poolsApi = api.Pools();
 ```
 
 The low-level provider exposes `DynamicFields()`, `Events()`, `Inspections()`,
-`Objects()`, `Transactions()`, `Wallet()`, `Nfts()`, `Coin()`, `Sui()`,
-`Pools()`, `Faucet()`, `SuiFrens()`, `Staking()`, `NftAmm()`,
+`Objects()`, `Transactions()`, `Wallet()`, `Nfts()`, `Coin()`,
+`Pools()`, `Faucet()`, `Staking()`, `NftAmm()`,
 `ReferralVault()`, `Perpetuals()`, `Farms()`, `Dca()`, `Multisig()`,
 `LimitOrders()`, and `Router()`.
 
@@ -205,47 +204,17 @@ These accessors are low-level helpers. They use the configured Sui client,
 build Move transactions, or run local conversions. They are not the same
 surface as the high-level HTTP accessors on `Aftermath`.
 
-## Understand the remaining JSON-RPC calls
+## Read JSON-RPC-shaped types
 
-Most `AftermathApi` fullnode operations use `SuiGrpcClient`. These direct
-helpers are deprecated and require the optional JSON-RPC client:
+The SDK talks to Sui fullnodes only over gRPC. Some SDK return types and
+Aftermath API responses still use the Sui JSON-RPC shapes, which `@mysten/sui`
+3 no longer ships. The SDK exports them under the `SuiJsonRpcTypes` namespace:
+`import type { SuiJsonRpcTypes } from "aftermath-ts-sdk"`, then
+`SuiJsonRpcTypes.SuiEvent` or `SuiJsonRpcTypes.SuiTransactionBlockResponse`.
 
-| Helper | Reason |
-| --- | --- |
-| `api.Events().fetchCastEventsWithCursor` | gRPC `client.core.listEvents` exists but has a narrower filter, opaque string cursors instead of `EventId`, and events without `parsedJson` or `timestampMs`. |
-| `api.Transactions().fetchTransactionsWithCursor` | gRPC `client.core.listTransactions` exists but has different filter predicates, opaque string cursors instead of digests, and returns `TransactionResult`s instead of `SuiTransactionBlockResponse`s. |
-| `api.Sui().fetchSystemState` | The gRPC API does not return `SuiSystemStateSummary`. This compatibility method is deprecated. |
-
-`@mysten/sui` 3 removed `SuiJsonRpcClient`, and public Sui fullnodes no longer
-serve JSON-RPC. To use one of those helpers, or a low-level wrapper that
-delegates to one, pass an object that implements `SuiJsonRpcClientLike` for a
-node that still serves JSON-RPC. Its `queryEvents`, `queryTransactionBlocks`,
-and `getLatestSuiSystemState` methods are each optional, so implement only the
-ones you need; the [query guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/guides/query-sui-data.md#write-a-json-rpc-adapter)
-has a `fetch`-based adapter. The JSON-RPC request and response types are
-exported under the `SuiJsonRpcTypes` namespace, for example
-`import type { SuiJsonRpcTypes } from "aftermath-ts-sdk"` and then
-`SuiJsonRpcTypes.SuiEvent` or `SuiJsonRpcTypes.SuiTransactionBlockResponse`. The following wrappers also need the optional
-client:
-
-- `api.Wallet().fetchPastTransactions`
-- `api.Faucet().fetchMintCoinEvents`, `api.Faucet().fetchAddCoinEvents`, and
-  `api.Faucet().fetchSupportedCoins`
-- `api.SuiFrens().fetchHarvestSuiFrenFeesEvents`,
-  `api.SuiFrens().fetchMixSuiFrensEvents`,
-  `api.SuiFrens().fetchStakeSuiFrenEvents`,
-  `api.SuiFrens().fetchUnstakeSuiFrenEvents`, and
-  `api.SuiFrens().fetchSuiFrenStats`
-
-Without that third constructor argument, or when it lacks the method a helper
-needs, these methods throw `JsonRpcClientRequiredError`, whose `method` and
-`caller` fields name the missing method and the helper. When the factory performs its own bootstrap, it creates only the
-`SuiGrpcClient`, so these methods throw. If you pass a pre-built `api`, the
-factory uses the clients already present in that instance.
-
-The high-level `sdk.Sui().getSystemState()` method is a different HTTP API
-call. Do not confuse it with the low-level `api.Sui().fetchSystemState`
-compatibility method.
+For raw event or transaction history from a fullnode, call
+`client.core.listEvents` or `client.core.listTransactions` on your
+`SuiGrpcClient`.
 
 ## Cancel requests and handle transport errors
 

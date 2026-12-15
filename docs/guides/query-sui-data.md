@@ -1,7 +1,8 @@
 # Query Sui data through the SDK
 
 Use high-level package facades for Aftermath data. Use `AftermathApi` helpers
-for general Sui objects, dynamic fields, events, and transaction history.
+for general Sui objects and dynamic fields, and the `SuiGrpcClient` directly
+for events and transaction history.
 
 This guide assumes that you installed `aftermath-ts-sdk` and its
 `@mysten/sui` 3.x peer dependency. Replace the example object IDs and wallet
@@ -9,25 +10,9 @@ address with values that exist on the selected network.
 
 ## Create a low-level provider
 
-The setup below includes the optional JSON-RPC client because the event and
-transaction-history examples need it. Omit `jsonRpcClient` and the third
-`AftermathApi` argument when you only use gRPC helpers. `@mysten/sui` 3 removed
-`SuiJsonRpcClient` and public Sui fullnodes no longer serve JSON-RPC, so
-`jsonRpcClient` is your own object that implements `SuiJsonRpcClientLike` for a
-node that still serves it. Every method of `SuiJsonRpcClientLike` is optional:
-implement only the ones the helpers you call need. See
-[Write a JSON-RPC adapter](#write-a-json-rpc-adapter).
-
 ```ts
-import {
-	Aftermath,
-	AftermathApi,
-	type SuiJsonRpcClientLike,
-	type SuiJsonRpcTypes,
-} from "aftermath-ts-sdk";
+import { Aftermath, AftermathApi } from "aftermath-ts-sdk";
 import { SuiGrpcClient } from "@mysten/sui/grpc";
-
-declare const jsonRpcClient: SuiJsonRpcClientLike;
 
 const bootstrap = await Aftermath.create({ network: "MAINNET" });
 const addresses = await bootstrap.getAddresses();
@@ -37,55 +22,11 @@ const grpcClient = new SuiGrpcClient({
 	network: "mainnet",
 	baseUrl: fullnodeUrl,
 });
-const api = new AftermathApi(grpcClient, addresses, jsonRpcClient);
+const api = new AftermathApi(grpcClient, addresses);
 ```
 
 `AftermathApi` construction performs no network I/O. The helper methods do.
-The address configuration and both clients must target the same network.
-
-## Write a JSON-RPC adapter
-
-`SuiJsonRpcClientLike` has three optional methods: `queryEvents` for
-`Events().fetchCastEventsWithCursor`, `queryTransactionBlocks` for
-`Transactions().fetchTransactionsWithCursor`, and `getLatestSuiSystemState` for
-the deprecated `Sui().fetchSystemState`. This `fetch`-based adapter implements
-only `queryEvents`:
-
-```ts
-import type { SuiJsonRpcClientLike, SuiJsonRpcTypes } from "aftermath-ts-sdk";
-
-const jsonRpcUrl = "https://json-rpc.example.com";
-
-const jsonRpcClient: SuiJsonRpcClientLike = {
-	async queryEvents({ query, cursor, limit, order, signal }) {
-		const response = await fetch(jsonRpcUrl, {
-			method: "POST",
-			headers: { "content-type": "application/json" },
-			body: JSON.stringify({
-				jsonrpc: "2.0",
-				id: 1,
-				method: "suix_queryEvents",
-				params: [query, cursor ?? null, limit ?? null, order !== "ascending"],
-			}),
-			signal,
-		});
-		const body = (await response.json()) as {
-			result?: SuiJsonRpcTypes.PaginatedEvents;
-			error?: { message: string };
-		};
-		if (!response.ok || body.result === undefined) {
-			throw new Error(
-				body.error?.message ?? `JSON-RPC request failed: ${response.status}`
-			);
-		}
-		return body.result;
-	},
-};
-```
-
-Replace `jsonRpcUrl` with a node that still serves Sui JSON-RPC. A helper whose
-method the adapter does not implement throws `JsonRpcClientRequiredError`
-before sending any request.
+The address configuration and the client must target the same network.
 
 ## Read an object through gRPC
 
@@ -192,70 +133,67 @@ if (field) {
 JSON-RPC form `name: { type, value }`. Dynamic-field listing and object loading
 use gRPC and can throw errors from the configured `SuiGrpcClient`.
 
-## Read events with a JSON-RPC compatibility helper
+## Read events
 
-`fetchCastEventsWithCursor` uses the optional JSON-RPC client. The gRPC
-`client.core.listEvents` query exists, but it filters only by sender plus
-emitting module or event type, pages with opaque string cursors instead of
-`EventId`, and returns events without `parsedJson` or `timestampMs`, which this
-helper's types and casters depend on:
+Query events from the fullnode with `client.core.listEvents`. Its filter takes
+an `eventType` (a package, module, or fully qualified Move event type) or an
+`emitModule`, optionally combined with a `sender`:
 
 ```ts
-const eventPage = await api.Events().fetchCastEventsWithCursor<
-	SuiJsonRpcTypes.SuiEvent,
-	{ type: string }
->({
-	query: { MoveEventType: "0x2::module::Event" },
-	eventFromEventOnChain: (event: SuiJsonRpcTypes.SuiEvent) => ({
-		type: event.type,
-	}),
+const eventPage = await grpcClient.core.listEvents({
+	filter: { eventType: "0x2::module::Event" },
+	order: "descending",
 	limit: 50,
 });
 
-console.log(eventPage.events, eventPage.nextCursor);
+console.log(eventPage.events, eventPage.hasNextPage);
+
+if (eventPage.hasNextPage) {
+	const olderEvents = await grpcClient.core.listEvents({
+		filter: { eventType: "0x2::module::Event" },
+		order: "descending",
+		before: eventPage.endCursor,
+		limit: 50,
+	});
+	console.log(olderEvents.events);
+}
 ```
 
-The JSON-RPC response types, such as `SuiEvent`, `EventId` and
+Replace the example event type with the Move event type that you want to
+query. Cursors are opaque strings that are valid only for the query that
+produced them. Each `EventEntry` carries the checkpoint and transaction digest
+but no timestamp, and its `json` field is not the JSON-RPC `parsedJson`, so
+the SDK's event casters do not accept it.
+
+The SDK's JSON-RPC response types, such as `SuiEvent`, `EventId` and
 `SuiTransactionBlockResponse`, are exported under the `SuiJsonRpcTypes`
-namespace, so they do not clash with the `@mysten/sui` 3 types of the same name.
-Replace the example event type with the fully qualified Move event type that
-you want to query. `nextCursor` is an `EventId` or `null`. Pass it to the next
-request until it is `null`. The helper converts the cursor's `eventSeq` to the
-string form required by JSON-RPC.
+namespace, so they do not clash with the `@mysten/sui` 3 types of the same
+name.
 
-## Read transaction history with a JSON-RPC compatibility helper
+## Read transaction history
 
-`fetchTransactionsWithCursor` queries transactions with the Sui JSON-RPC
-filter type:
+Query a wallet's sent transactions with `client.core.listTransactions`:
 
 ```ts
-const transactionPage = await api.Transactions().fetchTransactionsWithCursor({
-	query: {
-		filter: { FromAddress: walletAddress },
-	},
+const transactionPage = await grpcClient.core.listTransactions({
+	filter: { sender: walletAddress },
+	order: "descending",
+	include: { effects: true, events: true, balanceChanges: true },
 	limit: 50,
 });
 
-console.log(transactionPage.transactions, transactionPage.nextCursor);
+console.log(transactionPage.transactions, transactionPage.endCursor);
 ```
 
-The method requests input, effects, events, balance changes, and object changes
-for each returned transaction. Its `nextCursor` is a transaction digest or
-`null`. Pass that digest to the next request while it is not `null`.
-
-The low-level `api.Wallet().fetchPastTransactions` method delegates to this
-transaction helper. It also requires the optional JSON-RPC client. The
-high-level `sdk.Wallet().getPastTransactions` method uses the Aftermath HTTP
-API instead.
+Use `affectedAddress` instead of `sender` to include transactions that changed
+the address's objects or balance. To read the next, older page, pass
+`before: transactionPage.endCursor` with the same filter.
 
 ## Keep the transport boundary in mind
 
-Object and dynamic-field helpers in this guide use `SuiGrpcClient`. The two
-history helpers use the optional JSON-RPC client and are deprecated. If the
-optional client, or the method a helper needs, is missing, the history helpers
-throw `JsonRpcClientRequiredError` before making a request. Low-level faucet and SuiFrens event wrappers use the same optional
-client. These low-level helpers do not normalize failures to
-`AftermathTransportError` and do not accept an `AbortSignal`.
+Every query in this guide uses `SuiGrpcClient`. These low-level helpers do not
+normalize failures to `AftermathTransportError` and do not accept an
+`AbortSignal`.
 
 For Aftermath HTTP endpoints and their normalized transport errors, see
 [Handle cancellation and transport errors](./handle-cancellation-and-errors.md).

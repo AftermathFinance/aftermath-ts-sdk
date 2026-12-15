@@ -2,11 +2,10 @@
 "aftermath-ts-sdk": major
 ---
 
-Migrate to `@mysten/sui` 3.
+Migrate to `@mysten/sui` 3. See the [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 
-- The `@mysten/sui` peer range is now `>=3.0.0 <4.0.0`. Upgrade `@mysten/sui` to `^3` together with this release.
-- `@mysten/sui` 3 removed `SuiJsonRpcClient`, so `Aftermath.create()` no longer builds a JSON-RPC client. The deprecated `Events().fetchCastEventsWithCursor`, `Transactions().fetchTransactionsWithCursor` and `Sui().fetchSystemState`, and the wrappers that call them, now need a `SuiJsonRpcClientLike` (each method optional) passed as `AftermathApi`'s third argument. Without one they throw the new `JsonRpcClientRequiredError`, which has `method` and `caller` fields.
-- `AftermathApi`'s third constructor argument and `jsonRpcClient` property are now typed `SuiJsonRpcClientLike` instead of `SuiJsonRpcClient`. `AftermathApi.requireJsonRpcClient(caller)` is now `requireJsonRpcClient(caller, method)`: it takes the single `SuiJsonRpcClientLike` method you will call, such as `"queryEvents"`, and throws `JsonRpcClientRequiredError` if that method is missing. Replace `api.requireJsonRpcClient("label").queryEvents(params)` with `api.requireJsonRpcClient("label", "queryEvents").queryEvents(params)`.
-- The JSON-RPC types (`SuiEvent`, `SuiTransactionBlockResponse`, `SuiSystemStateSummary`, `CoinStruct`, ...) ship with the SDK under the `SuiJsonRpcTypes` namespace. Replace `import type { SuiEvent } from "@mysten/sui/jsonRpc"` with `import type { SuiJsonRpcTypes } from "aftermath-ts-sdk"` and `SuiJsonRpcTypes.SuiEvent`. SDK signatures that used the `@mysten/sui/jsonRpc` types now use these copies, which have the same shapes as `@mysten/sui` 2.16 except that `SuiWithdrawFrom` adds a `senderAllowance` variant.
-- `Transactions().fetchSetGasBudgetAndSerializeTx` and `DynamicGas().getUseDynamicGasForTx` serialize with the client's `restrictedMoveCalls`. By default this includes `0x2::address_alias`. A restricted call now rejects locally during serialization, so `getUseDynamicGasForTx` throws before sending its dynamic-gas request. As before, `getUseDynamicGasForTx` serializes without a Sui client, so intents that need a client to resolve (such as a non-zero `coinWithBalance`) and MVR named packages must already be resolved, for example by building the transaction against a client first.
-- `SuiGrpcClient` now sends binary gRPC-web by default. For a proxy that only supports `application/grpc-web-text`, build the client with `format: "text"` and pass it via `Aftermath.create({ api: new AftermathApi(client, addresses) })`.
+- The `@mysten/sui` peer range is now `>=3.0.0 <4.0.0`.
+- Removed the JSON-RPC helpers (`Events().fetchCastEventsWithCursor`, `Transactions().fetchTransactionsWithCursor`, `Sui().fetchSystemState`, their wrappers and `fetchSubscribeToUserEvents`) and `AftermathApi`'s third constructor argument; use `client.core.listEvents` and `client.core.listTransactions`.
+- Removed the retired SuiFrens surface. The faucet is now testnet-only and throws `FaucetNetworkError` on other networks.
+- JSON-RPC types that SDK signatures use are exported under the `SuiJsonRpcTypes` namespace; `@mysten/sui/jsonRpc` types are `any` under v3.
+- Serialization honours the client's `restrictedMoveCalls`, and `SuiGrpcClient` now sends binary gRPC-web by default.

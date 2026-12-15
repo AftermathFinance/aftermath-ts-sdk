@@ -7,10 +7,15 @@ const docsRoot = path.join(root, "docs");
 const sourceRoot = path.join(root, "src");
 const outputRoot = path.join(root, ".docs-site");
 const generatedDocumentsRoot = path.join(outputRoot, "documents");
-const expectedProjectDocuments = ["docs/guides/*.md", "docs/explanation/*.md"];
+const expectedProjectDocuments = [
+	"docs/guides/*.md",
+	"docs/explanation/*.md",
+	"docs/migrations/*.md",
+];
 const publicDocumentDirectories = [
 	path.join(docsRoot, "guides"),
 	path.join(docsRoot, "explanation"),
+	path.join(docsRoot, "migrations"),
 ];
 const generatedDocumentationDirectories = new Set([
 	"assets",

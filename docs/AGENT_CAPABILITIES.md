@@ -25,20 +25,19 @@ All default tests are offline. Use `bun run test:focused -- <path>` for a row be
 | Router quotes and trades | `src/packages/router/` | `tests/packages/router/router.test.ts`, `tests/serializedTxFormat.test.ts` |
 | afSUI staking | `src/packages/staking/` | `tests/packages/staking/staking.test.ts` |
 | Sui chain data | `src/packages/sui/` | `tests/packages/sui/sui.test.ts` |
-| SuiFrens | `src/packages/suiFrens/` | `tests/packages/suiFrens/suiFrens.test.ts` |
 | User public-key and message flows | `src/packages/userData/` | `tests/packages/userData/userData.test.ts` |
 
 | Shared/public surface | Owner | Proof and observable result |
 | --- | --- | --- |
 | Provider bootstrap and HTTP transport | `src/general/providers/`, `src/general/utils/caller.ts` | `tests/general/providers/aftermath.test.ts`, `tests/general/utils/caller.test.ts`; `bun run build && bun run verify:public` exercises the packaged entrypoint, address discovery, router response, and HTTP error classification. |
-| Low-level Sui helpers, gRPC casters, optional JSON-RPC | `src/general/apiHelpers/`, `src/general/utils/grpcCasting.ts` | `tests/general/apiHelpers/`, `tests/cross-cutting/grpcMigration.test.ts`; `verify:public` checks construction and the missing JSON-RPC error. |
+| Low-level Sui helpers and gRPC casters | `src/general/apiHelpers/`, `src/general/utils/grpcCasting.ts` | `tests/general/apiHelpers/`, `tests/cross-cutting/grpcMigration.test.ts`; `verify:public` checks construction and that the removed JSON-RPC exports stay absent. |
 | Wallet, NFT, prices, dynamic gas | `src/general/wallet/`, `src/general/nfts/`, `src/general/prices/`, `src/general/dynamicGas/` | Matching tests under `tests/general/`; `test:surface:strict` checks every source area has executed modules. |
 | Inactive price-feed placeholder | `src/general/priceFeeds/` | `tests/general/services/priceFeeds.test.ts` confirms it has no callable feed API. Do not promise a feed method. |
 | Perpetuals WebSocket updates and candles | `src/packages/perpetuals/perpetuals.ts`, `src/general/utils/caller.ts` | `tests/packages/perpetuals/websocket.test.ts`, `tests/general/utils/caller.test.ts`; check URL, subscription payload, parsed message, and close behavior. |
 | Transaction wire formats and cancellation | `src/general/utils/caller.ts`, package builders | `tests/serializedTxFormat.test.ts`, `tests/cross-cutting/abortSignalPropagation.test.ts`; inspect serialized values and caller-owned signal propagation. |
 | Published npm artifact | `package.json`, `tsup.config.ts`, `src/index.ts` | `bun run build`, `bun run verify:public`, `bun run package:check`; verifier imports the built ESM package, checks every `Aftermath` provider accessor and key named exports, and compiles a consumer against the built declaration. Package check enforces intended tarball files. In restricted sandboxes, direct `npm pack --dry-run --ignore-scripts --json` may work when Node child-process spawning does not. |
 | Authored and generated docs | `README.md`, `docs/`, `typedoc.json` | `bun run docs:audit:strict`, `bun run docs:generate`, `bun run docs:check-links`, `bun run docs:check-site`; [documentation guide](DOCUMENTATION_GUIDE.md) defines public scope. |
-| Release safety | `scripts/release.mjs`, `.github/workflows/release.yml` | `bun run test:release` checks exact-version and retry behavior without publishing. The read-only `verify` job runs the full gate before either credential-bearing publish job. Never run `bun run release` as a verification step. |
+| Release safety | `scripts/release.mjs`, `scripts/snapshotVersion.mjs`, `.github/workflows/release.yml` | `bun run test:release` checks exact-version and retry behavior, and the `dev`/`next` snapshot version rules, without publishing. The read-only `verify` job runs the full gate before any credential-bearing publish job. Never run `bun run release` as a verification step. |
 
 Copy the boundary style from `tests/general/providers/aftermath.test.ts`, the wire-format assertions from `tests/serializedTxFormat.test.ts`, and the literal math expectations from `tests/packages/pools/calculations.test.ts`. `tests/legacy/` is historical evidence, not a new-test template.
 

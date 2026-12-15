@@ -46,21 +46,15 @@ The transport depends on the helper method:
 | --- | --- |
 | `api.Objects()` | Uses `SuiGrpcClient` for object reads and pagination. |
 | `api.DynamicFields()` | Uses `SuiGrpcClient` for dynamic-field listing and object reads. |
-| `api.Events().fetchCastEventsWithCursor` | Uses the optional `SuiJsonRpcClientLike` client for `suix_queryEvents`. |
-| `api.Transactions().fetchTransactionsWithCursor` | Uses the optional `SuiJsonRpcClientLike` client for `suix_queryTransactionBlocks`. |
-| `api.Sui().fetchSystemState` | Uses the optional `SuiJsonRpcClientLike` client and is deprecated. |
-| `api.Wallet().fetchPastTransactions` | Delegates to `api.Transactions().fetchTransactionsWithCursor`, so it also needs JSON-RPC. |
+| `api.Events()` | Paginates a caller-supplied page fetcher and casts events locally. It performs no I/O of its own. |
+| `api.Transactions()` | Uses `SuiGrpcClient` for gas simulation and the reference gas price. |
+| `api.Wallet()` | Uses `SuiGrpcClient` for balances. |
 
-The low-level faucet and SuiFrens event methods delegate to the event helper.
-That includes `api.Faucet().fetchMintCoinEvents`,
-`api.Faucet().fetchAddCoinEvents`, the four `api.SuiFrens()` event methods,
-and `api.SuiFrens().fetchSuiFrenStats`. These methods also need the optional
-JSON-RPC client. The high-level `sdk.Wallet().getPastTransactions` and
-`sdk.Sui().getSystemState` are different HTTP methods.
-
-If a JSON-RPC-dependent method is called without the optional client, or the
-client lacks the method it needs, the SDK throws `JsonRpcClientRequiredError`. The gRPC and JSON-RPC client errors are not
-converted to `AftermathTransportError` by this low-level layer.
+For raw event or transaction history, call `client.core.listEvents` or
+`client.core.listTransactions` on the `SuiGrpcClient`. The high-level
+`sdk.Wallet().getPastTransactions` and `sdk.Sui().getSystemState` are
+Aftermath HTTP methods. `SuiGrpcClient` errors are not converted to
+`AftermathTransportError` by this low-level layer.
 
 See [Configure and bootstrap the SDK](../guides/configure-and-bootstrap.md) for
 construction examples, [Query Sui data through the SDK](../guides/query-sui-data.md)
