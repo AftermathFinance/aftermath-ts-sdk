@@ -233,6 +233,14 @@ export class FaucetApi {
 	 *
 	 * @param inputs - Optional event cursor and page limit.
 	 * @returns The cast mint events and the next pagination cursor.
+	 *
+	 * @deprecated Removed in 7.0: it reads events over JSON-RPC, which Sui
+	 * fullnodes no longer serve. Use
+	 * `client.core.listEvents({ filter: { eventType: eventTypes.mintCoin } })`,
+	 * available in `@mysten/sui` 2.23.1 and later. With an older `@mysten/sui`
+	 * 2.x there is no replacement on 6.x; it is available after upgrading to
+	 * 7.x / `@mysten/sui` 3. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public fetchMintCoinEvents = async (inputs: EventsInputs) =>
 		await this.api
@@ -253,6 +261,14 @@ export class FaucetApi {
 	 *
 	 * @param inputs - Optional event cursor and page limit.
 	 * @returns The cast registration events and the next pagination cursor.
+	 *
+	 * @deprecated Removed in 7.0: it reads events over JSON-RPC, which Sui
+	 * fullnodes no longer serve. Use
+	 * `client.core.listEvents({ filter: { eventType: eventTypes.addCoin } })`,
+	 * available in `@mysten/sui` 2.23.1 and later. With an older `@mysten/sui`
+	 * 2.x there is no replacement on 6.x; it is available after upgrading to
+	 * 7.x / `@mysten/sui` 3. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public fetchAddCoinEvents = async (inputs: EventsInputs) =>
 		await this.api

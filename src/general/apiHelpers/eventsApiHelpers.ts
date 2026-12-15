@@ -56,10 +56,12 @@ export class EventsApiHelpers {
 	 * Always throws because event subscriptions are not implemented by this
 	 * helper.
 	 *
-	 * @deprecated Not implemented. gRPC's
-	 * `SubscriptionService.SubscribeEvents` is the replacement — reach it via
-	 * `AftermathApi["client"].subscriptionService` — or poll
-	 * {@link EventsApiHelpers.fetchCastEventsWithCursor}.
+	 * @deprecated Not implemented, and removed in 7.0. To follow a wallet's
+	 * events, poll `client.core.listEvents({ filter: { sender: address } })`,
+	 * available in `@mysten/sui` 2.23.1 and later. With an older `@mysten/sui`
+	 * 2.x there is no replacement on 6.x; it is available after upgrading to
+	 * 7.x / `@mysten/sui` 3. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 *
 	 * @param _inputs - The wallet address and event callback that the removed
 	 * subscription API would have used. Neither value is read.
@@ -99,6 +101,14 @@ export class EventsApiHelpers {
 	 * `null` when JSON-RPC reports no later page.
 	 * @throws If the optional JSON-RPC client is absent, the request fails, or
 	 * the caster throws.
+	 *
+	 * @deprecated Removed in 7.0: it calls JSON-RPC `suix_queryEvents`, which
+	 * Sui fullnodes no longer serve. Use `client.core.listEvents` with an
+	 * `eventType`, `emitModule` or `sender` filter; its event and cursor shapes
+	 * differ. It is available in `@mysten/sui` 2.23.1 and later. With an older
+	 * `@mysten/sui` 2.x there is no replacement on 6.x; it is available after
+	 * upgrading to 7.x / `@mysten/sui` 3. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public fetchCastEventsWithCursor = async <EventOnChainType, EventType>(
 		inputs: {

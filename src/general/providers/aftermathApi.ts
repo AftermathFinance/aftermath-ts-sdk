@@ -303,6 +303,10 @@ export class AftermathApi {
 	/**
 	 * Creates a new `SuiFrensApi` instance for special social or token gating utilities on Sui.
 	 * @returns A helper bound to this `AftermathApi` instance.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public SuiFrens = () => new SuiFrensApi(this);
 

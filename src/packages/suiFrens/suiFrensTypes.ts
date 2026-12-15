@@ -13,17 +13,35 @@ import {
 //  Name Only
 // =========================================================================
 
-/** String identifier for a SuiFren accessory's on-chain type. */
+/**
+ * String identifier for a SuiFren accessory's on-chain type.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export type SuiFrenAccessoryType = string;
 
-/** Display name assigned to a SuiFren accessory. */
+/**
+ * Display name assigned to a SuiFren accessory.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export type SuiFrenAccessoryName = string;
 
 // =========================================================================
 //  Objects
 // =========================================================================
 
-/** Current CapyLabs application configuration and accounting object. */
+/**
+ * Current CapyLabs application configuration and accounting object.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface CapyLabsAppObject extends Object {
 	/** Maximum mix count stored by the application, as a `bigint`. */
 	mixingLimit: bigint;
@@ -35,7 +53,13 @@ export interface CapyLabsAppObject extends Object {
 	suiProfits: Balance;
 }
 
-/** Complete public representation of a SuiFren object. */
+/**
+ * Complete public representation of a SuiFren object.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface SuiFrenObject extends Object {
 	// object fields
 	/** Generation number assigned to the SuiFren. */
@@ -71,13 +95,25 @@ export interface SuiFrenObject extends Object {
 	};
 }
 
-/** A SuiFren object before optional dynamic fields are inspected. */
+/**
+ * A SuiFren object before optional dynamic fields are inspected.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export type PartialSuiFrenObject = Omit<
 	SuiFrenObject,
 	"mixLimit" | "lastEpochMixed"
 >;
 
-/** Cosmetic attribute values decoded from a SuiFren object. */
+/**
+ * Cosmetic attribute values decoded from a SuiFren object.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export type SuiFrenAttributes = {
 	/** Skin pattern. The current on-chain values are `stripes` or `cheetah`. */
 	skin: "stripes" | "cheetah";
@@ -91,7 +127,13 @@ export type SuiFrenAttributes = {
 	ears: "ear1";
 };
 
-/** Sort values accepted by the filtered staked-SuiFren query. */
+/**
+ * Sort values accepted by the filtered staked-SuiFren query.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export enum SuiFrensSortOption {
 	/** Sort by price from low to high. */
 	PriceLowToHigh = "Price (low to high)",
@@ -99,7 +141,13 @@ export enum SuiFrensSortOption {
 	PriceHighToLow = "Price (high to low)",
 }
 
-/** A staked SuiFren together with its vault metadata and optional position. */
+/**
+ * A staked SuiFren together with its vault metadata and optional position.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface StakedSuiFrenInfo {
 	/** Complete SuiFren data associated with the stake. */
 	suiFren: SuiFrenObject;
@@ -109,13 +157,25 @@ export interface StakedSuiFrenInfo {
 	position?: StakedSuiFrenPositionObject;
 }
 
-/** On-chain position object that links an owner to a staked SuiFren. */
+/**
+ * On-chain position object that links an owner to a staked SuiFren.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface StakedSuiFrenPositionObject extends Object {
 	/** ID of the SuiFren represented by the position. */
 	suiFrenId: ObjectId;
 }
 
-/** Vault metadata for one staked SuiFren. */
+/**
+ * Vault metadata for one staked SuiFren.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface StakedSuiFrenMetadataV1Object extends Object {
 	/** ID of the staked SuiFren. */
 	suiFrenId: ObjectId;
@@ -131,7 +191,13 @@ export interface StakedSuiFrenMetadataV1Object extends Object {
 	minRemainingMixesToKeep: bigint;
 }
 
-/** Aggregate state stored by the SuiFrens vault. */
+/**
+ * Aggregate state stored by the SuiFrens vault.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface SuiFrenVaultStateV1Object extends Object {
 	/** Current number of staked SuiFrens. */
 	stakedSuiFrens: bigint;
@@ -139,7 +205,13 @@ export interface SuiFrenVaultStateV1Object extends Object {
 	totalMixes: bigint;
 }
 
-/** Public representation of a SuiFren accessory object. */
+/**
+ * Public representation of a SuiFren accessory object.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface SuiFrenAccessoryObject extends Object {
 	/** Display name of the accessory. */
 	name: SuiFrenAccessoryName;
@@ -153,7 +225,13 @@ export interface SuiFrenAccessoryObject extends Object {
 //  Events
 // =========================================================================
 
-/** Event emitted when a wallet harvests fees from staked SuiFrens. */
+/**
+ * Event emitted when a wallet harvests fees from staked SuiFrens.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface HarvestSuiFrenFeesEvent extends Event {
 	/** Address that harvested the fees. */
 	harvester: SuiAddress;
@@ -161,7 +239,13 @@ export interface HarvestSuiFrenFeesEvent extends Event {
 	fees: bigint;
 }
 
-/** Event emitted when a wallet stakes a SuiFren. */
+/**
+ * Event emitted when a wallet stakes a SuiFren.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface StakeSuiFrenEvent extends Event {
 	/** Address that staked the SuiFren. */
 	staker: SuiAddress;
@@ -169,7 +253,13 @@ export interface StakeSuiFrenEvent extends Event {
 	suiFrenId: ObjectId;
 }
 
-/** Event emitted when a wallet unstakes a SuiFren. */
+/**
+ * Event emitted when a wallet unstakes a SuiFren.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface UnstakeSuiFrenEvent extends Event {
 	/** Address that unstaked the SuiFren. */
 	unstaker: SuiAddress;
@@ -179,7 +269,13 @@ export interface UnstakeSuiFrenEvent extends Event {
 	fees: Balance;
 }
 
-/** Event emitted when two parent SuiFrens are mixed. */
+/**
+ * Event emitted when two parent SuiFrens are mixed.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface MixSuiFrensEvent extends Event {
 	/** Address that initiated the mix. */
 	mixer: SuiAddress;
@@ -197,7 +293,13 @@ export interface MixSuiFrensEvent extends Event {
 //  Stats
 // =========================================================================
 
-/** Aggregate SuiFrens statistics returned by the stats endpoint. */
+/**
+ * Aggregate SuiFrens statistics returned by the stats endpoint.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface SuiFrenStats {
 	/** Total number of mixes recorded by the vault. */
 	totalMixes: bigint;
@@ -213,7 +315,13 @@ export interface SuiFrenStats {
 //  API
 // =========================================================================
 
-/** Inputs for building a transaction that stakes a SuiFren. */
+/**
+ * Inputs for building a transaction that stakes a SuiFren.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface ApiStakeSuiFrenBody {
 	/** ID of the SuiFren object to stake. */
 	suiFrenId: ObjectId;
@@ -229,7 +337,13 @@ export interface ApiStakeSuiFrenBody {
 	walletAddress: SuiAddress;
 }
 
-/** Inputs for building a transaction that unstakes a SuiFren position. */
+/**
+ * Inputs for building a transaction that unstakes a SuiFren position.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface ApiUnstakeSuiFrenBody {
 	/** ID of the owned staked-position object. */
 	stakedPositionId: ObjectId;
@@ -239,7 +353,13 @@ export interface ApiUnstakeSuiFrenBody {
 	walletAddress: SuiAddress;
 }
 
-/** Inputs for building a transaction that mixes two SuiFrens. */
+/**
+ * Inputs for building a transaction that mixes two SuiFrens.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface ApiMixSuiFrensBody {
 	/** First parent object and its optional staked mix fee. */
 	suiFrenParentOne: {
@@ -265,7 +385,13 @@ export interface ApiMixSuiFrensBody {
 	isSponsoredTx?: boolean;
 }
 
-/** Inputs for building a transaction that harvests fees from positions. */
+/**
+ * Inputs for building a transaction that harvests fees from positions.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface ApiHarvestSuiFrenFeesBody {
 	/** Owned staked-position IDs to harvest. */
 	stakedPositionIds: ObjectId[];
@@ -273,7 +399,13 @@ export interface ApiHarvestSuiFrenFeesBody {
 	walletAddress: SuiAddress;
 }
 
-/** Inputs for building a transaction that adds an accessory to a SuiFren. */
+/**
+ * Inputs for building a transaction that adds an accessory to a SuiFren.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface ApiAddSuiFrenAccessoryBody {
 	/** ID of the SuiFren or staked SuiFren metadata object. */
 	suiFrenId: ObjectId;
@@ -287,7 +419,13 @@ export interface ApiAddSuiFrenAccessoryBody {
 	walletAddress: SuiAddress;
 }
 
-/** Inputs for removing an accessory from either an owned or staked SuiFren. */
+/**
+ * Inputs for removing an accessory from either an owned or staked SuiFren.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export type ApiRemoveSuiFrenAccessoryBody = {
 	/** Accessory type string passed to the Move call. */
 	accessoryType: SuiFrenAccessoryType;
@@ -306,25 +444,49 @@ export type ApiRemoveSuiFrenAccessoryBody = {
 	  }
 );
 
-/** Inputs for reading accessories attached to one SuiFren. */
+/**
+ * Inputs for reading accessories attached to one SuiFren.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface ApiAccessoriesForSuiFrenBody {
 	/** ID of the SuiFren object whose dynamic fields are read. */
 	suiFrenId: ObjectId;
 }
 
-/** Inputs for listing accessories owned by a wallet. */
+/**
+ * Inputs for listing accessories owned by a wallet.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface ApiOwnedSuiFrenAccessoriesBody {
 	/** Wallet address whose accessory objects are listed. */
 	walletAddress: SuiAddress;
 }
 
-/** Inputs for listing SuiFrens owned by a wallet. */
+/**
+ * Inputs for listing SuiFrens owned by a wallet.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface ApiOwnedSuiFrensBody {
 	/** Wallet address whose owned SuiFren objects are listed. */
 	walletAddress: SuiAddress;
 }
 
-/** Inputs for listing staked SuiFrens owned by a wallet. */
+/**
+ * Inputs for listing staked SuiFrens owned by a wallet.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface ApiOwnedStakedSuiFrensBody {
 	/** Wallet address whose staked-position objects are listed. */
 	walletAddress: SuiAddress;

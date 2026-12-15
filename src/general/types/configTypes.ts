@@ -29,7 +29,13 @@ export interface ConfigAddresses {
 	pools?: PoolsAddresses;
 	/** Addresses required by DAO fee-pool operations. */
 	daoFeePools?: DaoFeePoolsAddresses;
-	/** Addresses required by the SuiFrens provider. */
+	/**
+	 * Addresses required by the SuiFrens provider.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+	 */
 	suiFrens?: SuiFrensAddresses;
 	/** Addresses required by the NFT AMM provider. */
 	nftAmm?: NftAmmAddresses;
@@ -161,7 +167,13 @@ export interface DaoFeePoolsAddresses {
 	};
 }
 
-/** Package and object addresses used by SuiFrens operations. */
+/**
+ * Package and object addresses used by SuiFrens operations.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface SuiFrensAddresses {
 	/** Published Move package IDs used by SuiFrens contracts. */
 	packages: {

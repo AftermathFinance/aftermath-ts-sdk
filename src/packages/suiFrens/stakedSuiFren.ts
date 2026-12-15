@@ -16,6 +16,10 @@ import { SuiFren } from "./suiFren";
  *
  * The wrapper's `isOwned` flag comes from the fetch path and is used to guard
  * harvest and accessory-removal methods. It is not a live ownership check.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
  */
 export class StakedSuiFren extends Caller {
 	// =========================================================================

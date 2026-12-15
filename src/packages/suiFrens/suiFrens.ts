@@ -39,6 +39,10 @@ import { AftermathApi } from "../../general/providers";
  * Read and event methods use the configured Aftermath API host. Transaction
  * methods require the optional `AftermathApi` provider and return unsigned
  * `Transaction` objects for the caller's wallet to sign and execute.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
  */
 export class SuiFrens extends Caller {
 	// =========================================================================
@@ -304,6 +308,10 @@ export class SuiFrens extends Caller {
 	 * @param inputs - Event cursor and page limit.
 	 * @returns Harvest events with a nullable cursor.
 	 * @throws `AftermathTransportError` when the request or response fails.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public async getHarvestFeesEvents(inputs: EventsInputs) {
 		return this.fetchApiEvents<HarvestSuiFrenFeesEvent>(
@@ -318,6 +326,10 @@ export class SuiFrens extends Caller {
 	 * @param inputs - Event cursor and page limit.
 	 * @returns Mix events with a nullable cursor.
 	 * @throws `AftermathTransportError` when the request or response fails.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public async getMixEvents(inputs: EventsInputs) {
 		return this.fetchApiEvents<MixSuiFrensEvent>("events/mix", inputs);
@@ -329,6 +341,10 @@ export class SuiFrens extends Caller {
 	 * @param inputs - Event cursor and page limit.
 	 * @returns Stake events with a nullable cursor.
 	 * @throws `AftermathTransportError` when the request or response fails.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public async getStakeEvents(inputs: EventsInputs) {
 		return this.fetchApiEvents<StakeSuiFrenEvent>("events/stake", inputs);
@@ -340,6 +356,10 @@ export class SuiFrens extends Caller {
 	 * @param inputs - Event cursor and page limit.
 	 * @returns Unstake events with a nullable cursor.
 	 * @throws `AftermathTransportError` when the request or response fails.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public async getUnstakeEvents(inputs: EventsInputs) {
 		return this.fetchApiEvents<UnstakeSuiFrenEvent>("events/unstake", inputs);
@@ -392,6 +412,10 @@ export class SuiFrens extends Caller {
 	*
 	 * @returns Current totals, 24-hour fee volume, and 24-hour mix count.
 	 * @throws `AftermathTransportError` when the stats request fails.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public async getStats(): Promise<SuiFrenStats> {
 		return this.fetchApi("stats");

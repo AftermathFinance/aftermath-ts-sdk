@@ -30,8 +30,12 @@ export class SuiApi {
 	// =========================================================================
 
 	/**
-	 * @deprecated Use `getSystemState()` method instead.
-	 * This method will be removed in a future release.
+	 * @deprecated Removed in 7.0: it calls JSON-RPC
+	 * `suix_getLatestSuiSystemState`, which Sui fullnodes no longer serve. Use
+	 * `client.core.getCurrentSystemState()`; its result has a different shape and
+	 * no validator list. For validators, read `client.ledgerService.getEpoch`
+	 * with the `system_state` read mask described below. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 *
 	 * @remarks **Remaining JSON-RPC surface** — see
 	 * {@link AftermathApi.jsonRpcClient}. gRPC has no `SuiSystemStateSummary`
@@ -53,15 +57,6 @@ export class SuiApi {
 	 *
 	 * @throws If no `jsonRpcClient` was passed to {@link AftermathApi}, since it
 	 * is optional there.
-	 *
-	 * @example
-	 * ```typescript
-	 * const afSdk = await Aftermath.create({ network: "MAINNET" });
-	 *
-	 * const sui = afSdk.Sui();
-	 *
-	 * const systemState = await sui.getSystemState();
-	 * console.log(systemState.epoch, systemState.validators);
 	 */
 	public fetchSystemState = async (): Promise<SuiSystemStateSummary> => {
 		const jsonRpcClient = this.api.requireJsonRpcClient(

@@ -59,8 +59,7 @@ export class TransactionsApiHelpers {
 	 * no gRPC equivalent — Sui's own migration cookbook directs callers to
 	 * GraphQL or an indexer — so this helper still goes through
 	 * {@link AftermathApi.jsonRpcClient} and will stop working when JSON-RPC is
-	 * removed from fullnodes (scheduled for mid-October 2026). Prefer the
-	 * Aftermath API's transaction-history endpoints.
+	 * removed from fullnodes (scheduled for mid-October 2026).
 	 *
 	 * @throws If no `jsonRpcClient` was passed to {@link AftermathApi}, since it
 	 * is optional there.
@@ -70,6 +69,14 @@ export class TransactionsApiHelpers {
 	 * @returns The transaction responses and `nextCursor`. `nextCursor` is
 	 * `null` when no later page is available.
 	 * @throws If the JSON-RPC client is missing or the request fails.
+	 *
+	 * @deprecated Removed in 7.0: it calls JSON-RPC
+	 * `suix_queryTransactionBlocks`, which Sui fullnodes no longer serve. Use
+	 * `client.core.listTransactions` with a `sender` or `function` filter,
+	 * available in `@mysten/sui` 2.23.1 and later. With an older `@mysten/sui`
+	 * 2.x there is no replacement on 6.x; it is available after upgrading to
+	 * 7.x / `@mysten/sui` 3. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public fetchTransactionsWithCursor = async (inputs: {
 		query: SuiTransactionBlockResponseQuery;

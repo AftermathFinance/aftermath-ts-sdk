@@ -27,6 +27,10 @@ import { AftermathApi } from "../../general/providers";
  * `isStaked` and `isOwned` are caller-provided state flags from the fetch path.
  * They are not live ownership checks. Transaction methods return unsigned
  * transactions that the wallet identified by `walletAddress` must sign.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
  */
 export class SuiFren extends Caller {
 	// =========================================================================
