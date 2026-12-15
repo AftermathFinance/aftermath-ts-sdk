@@ -51,9 +51,10 @@ export class DynamicGas extends Caller {
 	 * sends the wallet address and preferred Move coin type in the JSON body. It
 	 * does not sign or execute the transaction locally.
 	 *
-	 * Serialization is given no Sui client, so `tx` must already have its
-	 * intents (such as `coinWithBalance`) and named packages resolved, for
-	 * example by building it against a client first.
+	 * Serialization is given no Sui client. Intents that need a client to
+	 * resolve, such as a non-zero `coinWithBalance`, and MVR named packages
+	 * must already be resolved, for example by building `tx` against a client
+	 * first. Intents that resolve locally are serialized as usual.
 	 *
 	 * @param inputs - The transaction to serialize, the Sui wallet address, and a
 	 * fully qualified coin type such as `0x2::sui::SUI`.
@@ -63,9 +64,9 @@ export class DynamicGas extends Caller {
 	 * is sent. The restrictions are
 	 * the `api` client's `restrictedMoveCalls`, or the `@mysten/sui` default
 	 * list (which includes `0x2::address_alias`) when no `api` was given.
-	 * @throws If `tx` still has unresolved intents or named packages.
-	 * `Transaction.toJSON()` rejects it for lacking a client, before the
-	 * dynamic-gas request is sent.
+	 * @throws If `tx` has an unresolved intent that needs a client, or an
+	 * unresolved MVR named package. `Transaction.toJSON()` rejects it for
+	 * lacking a client, before the dynamic-gas request is sent.
 	 * @throws `AftermathTransportError` for HTTP, network, abort, timeout, or
 	 * response-decode failures. A missing API base URL also rejects the request.
 	 *

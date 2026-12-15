@@ -92,10 +92,11 @@ Aftermath. To change those restrictions, build the client with
 pass it as `Aftermath.create({ network, api })`. A transaction that calls a restricted
 function, such as `0x2::address_alias` under the `@mysten/sui` defaults, is
 rejected locally during serialization, before the dynamic-gas request is sent.
-Serialization gets no Sui client, so pass a transaction whose intents (such as
-`coinWithBalance`) and named packages are already resolved, for example by
-building it against a client first. An unresolved one is rejected before the
-request too. `getUseDynamicGasForTx` returns
+Serialization gets no Sui client. Intents that need a client to resolve, such
+as a non-zero `coinWithBalance`, and MVR named packages must already be
+resolved, for example by building the transaction against a client first; if
+they are not, serialization rejects before the request. Intents that resolve
+locally are serialized as usual. `getUseDynamicGasForTx` returns
 `txBytes` and `sponsoredSignature`. It does not return a `Transaction`, sign the
 transaction, or execute it.
 
