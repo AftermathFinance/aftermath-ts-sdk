@@ -266,11 +266,17 @@ for the error-handling flow.
 ## Work with pagination and typed values
 
 Cursor-returning methods expose a page and a cursor. Pass `nextCursor` to the
-next request while it is not `null`; SDK methods return `null` on the last page.
+next request while `nextCursor != null`, which covers both `null` and
+`undefined`. The last page reports its cursor in one of two ways:
+
+- Event, transaction and dynamic-field pages return `null`. Their cursors are
+  an `EventId`, a transaction digest or a field object ID.
+- Indexer pages, such as `Router().getInteractionEvents()`, return
+  `undefined`. Their cursors are numeric offsets that the SDK derives from the
+  page length.
+
 A page fetcher that you pass to an SDK pager, such as
-`Events().fetchAllEvents`, may return `null` or `undefined` to end paging. Cursor shapes differ by API. Event pages
-use `EventId`, transaction pages use a transaction digest, and dynamic-field
-pages use a field object ID.
+`Events().fetchAllEvents`, may return `null` or `undefined` to end paging.
 
 `Balance` is `bigint` and usually represents the coin's smallest unit. Check
 the method or field documentation when a value uses another unit. `Timestamp`
