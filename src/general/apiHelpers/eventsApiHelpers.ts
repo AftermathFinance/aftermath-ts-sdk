@@ -13,6 +13,11 @@ import type {
 } from "../../types";
 import type { AftermathApi } from "../providers/aftermathApi";
 
+const isSameEventId = (previous: EventId | undefined, next: EventId): boolean =>
+	previous !== undefined &&
+	previous.txDigest === next.txDigest &&
+	String(previous.eventSeq) === String(next.eventSeq);
+
 /**
  * Queries, paginates, and locally casts Sui events.
  *
@@ -98,7 +103,8 @@ export class EventsApiHelpers {
 	 * page limit, and a caster for the raw event shape. The cursor's `eventSeq`
 	 * value is sent as a string, as required by JSON-RPC.
 	 * @returns The cast events from this page and `nextCursor`. The cursor is
-	 * `null` when JSON-RPC reports no later page.
+	 * `null` when JSON-RPC reports no later page, including a final page that
+	 * still echoes a cursor with `hasNextPage: false`.
 	 * @throws If the optional JSON-RPC client is absent, the request fails, or
 	 * the caster throws.
 	 *
@@ -136,7 +142,12 @@ export class EventsApiHelpers {
 			eventFromEventOnChain
 		);
 
-		return { events, nextCursor: fetchedEvents.nextCursor ?? null };
+		return {
+			events,
+			nextCursor: fetchedEvents.hasNextPage
+				? (fetchedEvents.nextCursor ?? null)
+				: null,
+		};
 	};
 
 	// TODO: make this function use timestamp passing as one of event filter args
@@ -147,7 +158,8 @@ export class EventsApiHelpers {
 	 * `EventId` cursor and a page limit, so the callback determines the transport
 	 * and query. It keeps events in page order, stops before the first event whose
 	 * timestamp is more than `timeMs` milliseconds older than `Date.now()`, and
-	 * stops at an empty page or a `null` or `undefined` cursor, and stops after
+	 * stops at an empty page, a `null` or `undefined` cursor, or a cursor equal
+	 * to the one it just requested, and stops after
 	 * 20 pages even when the callback keeps returning a cursor.
 	 * Events without a timestamp are not treated as stale.
 	 *
@@ -194,6 +206,7 @@ export class EventsApiHelpers {
 				events.length === 0 ||
 				nextCursor === null ||
 				nextCursor === undefined ||
+				isSameEventId(cursor, nextCursor) ||
 				endIndex >= 0
 			) {
 				return eventsWithinTime;
@@ -204,8 +217,8 @@ export class EventsApiHelpers {
 	};
 
 	/**
-	 * Fetches every event page until the callback returns an empty page or a
-	 * `null` or `undefined` cursor.
+	 * Fetches every event page until the callback returns an empty page, a
+	 * `null` or `undefined` cursor, or the cursor it was just given.
 	 *
 	 * This method does not perform I/O itself. `fetchEventsFunc` receives the
 	 * current `EventId` cursor and a page limit and may use any supported source.
@@ -241,7 +254,8 @@ export class EventsApiHelpers {
 			if (
 				events.length === 0 ||
 				nextCursor === null ||
-				nextCursor === undefined
+				nextCursor === undefined ||
+				isSameEventId(cursor, nextCursor)
 			) {
 				done = true;
 			} else {

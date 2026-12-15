@@ -14,6 +14,10 @@ const { FaucetApiCasting } = await import(
 	"@sdk/packages/faucet/api/faucetApiCasting"
 );
 
+const { EventsApiHelpers } = await import(
+	"@sdk/general/apiHelpers/eventsApiHelpers"
+);
+
 type AftermathApiType =
 	import("@sdk/general/providers/aftermathApi").AftermathApi;
 
@@ -158,6 +162,7 @@ export {
 	asyncMock,
 	commands,
 	describe,
+	EventsApiHelpers,
 	expect,
 	Faucet,
 	FaucetApi,

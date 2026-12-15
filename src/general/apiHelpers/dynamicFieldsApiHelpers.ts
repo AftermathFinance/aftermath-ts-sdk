@@ -120,7 +120,8 @@ export class DynamicFieldsApiHelpers {
 			if (
 				dynamicFields.length === 0 ||
 				dynamicFieldsWithCursor.nextCursor === null ||
-				dynamicFieldsWithCursor.nextCursor === undefined
+				dynamicFieldsWithCursor.nextCursor === undefined ||
+				dynamicFieldsWithCursor.nextCursor === cursor
 			) {
 				return allDynamicFields;
 			}
@@ -202,10 +203,14 @@ export class DynamicFieldsApiHelpers {
 
 			allDynamicFields = [...allDynamicFields, ...fetchedDynamicFields];
 
-			if (fetchedDynamicFields.length === 0 || nextCursor === null) {
+			if (
+				fetchedDynamicFields.length === 0 ||
+				nextCursor === null ||
+				nextCursor === currentCursor
+			) {
 				return {
 					dynamicFieldObjects: allDynamicFields,
-					nextCursor,
+					nextCursor: nextCursor === currentCursor ? null : nextCursor,
 				};
 			}
 

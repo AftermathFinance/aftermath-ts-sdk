@@ -74,9 +74,11 @@ export class TransactionsApiHelpers {
 	 * available in `@mysten/sui` 2.23.1 and later. Fullnodes keep only recent
 	 * history. Use the default ascending order and pass each page's `endCursor`
 	 * as `after` while `hasNextPage` is true; the scan starts at the oldest
-	 * retained checkpoint and ends cleanly. With an older `@mysten/sui` 2.x
-	 * there is no replacement on 6.x; it is available after upgrading to 7.x /
-	 * `@mysten/sui` 3. See the
+	 * retained checkpoint and ends cleanly. On `@mysten/sui` 2.x, `after` is
+	 * rejected for a package- or module-level `function` filter, so paging with
+	 * a `function` filter needs the full `package::module::function`. With an
+	 * older `@mysten/sui` 2.x there is no replacement on 6.x; it is available
+	 * after upgrading to 7.x / `@mysten/sui` 3. See the
 	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public fetchTransactionsWithCursor = async (inputs: {
@@ -106,7 +108,9 @@ export class TransactionsApiHelpers {
 
 		return {
 			transactions: transactionsWithCursor.data,
-			nextCursor: transactionsWithCursor.nextCursor ?? null,
+			nextCursor: transactionsWithCursor.hasNextPage
+				? (transactionsWithCursor.nextCursor ?? null)
+				: null,
 		};
 	};
 

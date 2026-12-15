@@ -157,6 +157,40 @@ describe("DynamicFieldsApiHelpers", () => {
 		expect(fetchFunc).toHaveBeenCalledTimes(1);
 	});
 
+	it("stops both dynamic-field pagers when a page repeats its cursor", async () => {
+		const listDynamicFields = jest
+			.fn()
+			.mockResolvedValueOnce({
+				dynamicFields: [dynamicFieldEntry(OBJECT_1, "0x2::field::Wanted", 1)],
+				cursor: OBJECT_2,
+			})
+			.mockResolvedValue({
+				dynamicFields: [dynamicFieldEntry(OBJECT_2, "0x2::field::Wanted", 2)],
+				cursor: OBJECT_2,
+			});
+		const helper = new DynamicFieldsApiHelpers(makeApi({ listDynamicFields }));
+		await expect(
+			helper.fetchAllDynamicFieldsOfType({ parentObjectId: OBJECT_3 })
+		).resolves.toHaveLength(2);
+		expect(listDynamicFields).toHaveBeenCalledTimes(2);
+
+		const fetchFunc = jest.fn().mockResolvedValue({
+			dynamicFieldObjects: [{ id: OBJECT_1 }],
+			nextCursor: OBJECT_2,
+		});
+		await expect(
+			helper.fetchDynamicFieldsUntil({
+				fetchFunc,
+				cursor: OBJECT_2,
+				isComplete: () => false,
+			})
+		).resolves.toEqual({
+			dynamicFieldObjects: [{ id: OBJECT_1 }],
+			nextCursor: null,
+		});
+		expect(fetchFunc).toHaveBeenCalledTimes(1);
+	});
+
 	it("casts all dynamic-field pages in one object-id batch", async () => {
 		const listDynamicFields = jest.fn().mockResolvedValue({
 			dynamicFields: [

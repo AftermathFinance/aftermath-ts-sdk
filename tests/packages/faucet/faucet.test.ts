@@ -1,9 +1,9 @@
-import { EventsApiHelpers } from "@test/general/fixtures/services.js";
 import {
 	API_BASE_URL,
 	asyncMock,
 	commands,
 	describe,
+	EventsApiHelpers,
 	expect,
 	Faucet,
 	FaucetApi,
@@ -124,7 +124,11 @@ describe("FaucetApi and Faucet", () => {
 	it("skips faucet event pages without a match and collects every supported coin", async () => {
 		const cursor = { txDigest: "digest-page-2", eventSeq: "0" };
 		const pages = () => [
-			{ data: [makeEvent({}, "0x31::events::Paused")], nextCursor: cursor },
+			{
+				data: [makeEvent({}, "0x31::events::Paused")],
+				nextCursor: cursor,
+				hasNextPage: true,
+			},
 			{
 				data: [
 					makeEvent(
@@ -132,7 +136,8 @@ describe("FaucetApi and Faucet", () => {
 						"0x31::events::AddedCoin<0x2::sui::SUI>"
 					),
 				],
-				nextCursor: cursor,
+				nextCursor: { ...cursor, eventSeq: "1" },
+				hasNextPage: true,
 			},
 			{
 				data: [
@@ -141,7 +146,8 @@ describe("FaucetApi and Faucet", () => {
 						"0x31::events::AddedCoin<0x5::usdc::USDC>"
 					),
 				],
-				nextCursor: null,
+				nextCursor: { ...cursor, eventSeq: "2" },
+				hasNextPage: false,
 			},
 		];
 		const queryEvents =
@@ -169,6 +175,25 @@ describe("FaucetApi and Faucet", () => {
 			"0x0000000000000000000000000000000000000000000000000000000000000005::usdc::USDC",
 		]);
 		expect(queryEvents).toHaveBeenCalledTimes(3);
+	});
+
+	it("stops the faucet event skip loop when a page repeats its cursor", async () => {
+		const cursor = { txDigest: "digest-stuck", eventSeq: "0" };
+		const queryEvents = jest.fn<() => Promise<unknown>>().mockResolvedValue({
+			data: [makeEvent({}, "0x31::events::Paused")],
+			nextCursor: cursor,
+			hasNextPage: true,
+		});
+		const events = new EventsApiHelpers({
+			requireJsonRpcClient: () => ({ queryEvents }),
+		} as never);
+		const faucetApi = new FaucetApi(fakeApi({ Events: () => events }));
+
+		await expect(faucetApi.fetchAddCoinEvents({})).resolves.toEqual({
+			events: [],
+			nextCursor: null,
+		});
+		expect(queryEvents).toHaveBeenCalledTimes(2);
 	});
 
 	it("builds request and SuiFren mint Move transactions with exact addresses", async () => {

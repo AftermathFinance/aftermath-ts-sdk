@@ -170,7 +170,8 @@ export class CoinApi {
 			if (
 				paginatedCoins.objects.length === 0 ||
 				!paginatedCoins.hasNextPage ||
-				!paginatedCoins.cursor
+				!paginatedCoins.cursor ||
+				paginatedCoins.cursor === cursor
 			) {
 				throw new Error("wallet does not have coins of sufficient balance");
 			}
@@ -213,7 +214,8 @@ export class CoinApi {
 			cursor =
 				paginatedCoins.objects.length > 0 &&
 				paginatedCoins.hasNextPage &&
-				paginatedCoins.cursor
+				paginatedCoins.cursor &&
+				paginatedCoins.cursor !== cursor
 					? paginatedCoins.cursor
 					: undefined;
 		} while (cursor !== undefined);

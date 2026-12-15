@@ -342,14 +342,21 @@ export class FaucetApi {
 					? [castEvent(event as EventOnChain)]
 					: []
 			);
+			const { nextCursor } = page;
+			const repeatsCursor =
+				nextCursor !== null &&
+				cursor !== undefined &&
+				nextCursor.txDigest === cursor.txDigest &&
+				String(nextCursor.eventSeq) === String(cursor.eventSeq);
 			if (
 				events.length > 0 ||
 				page.events.length === 0 ||
-				page.nextCursor === null
+				nextCursor === null ||
+				repeatsCursor
 			) {
-				return { events, nextCursor: page.nextCursor };
+				return { events, nextCursor: repeatsCursor ? null : nextCursor };
 			}
-			cursor = page.nextCursor;
+			cursor = nextCursor;
 		}
 	};
 

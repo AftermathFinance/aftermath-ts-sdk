@@ -110,6 +110,21 @@ describe("ObjectsApiHelpers", () => {
 		});
 	});
 
+	it("stops owned-object pagination when a page repeats the cursor it was given", async () => {
+		const listOwnedObjects = jest.fn().mockResolvedValue({
+			objects: [makeObjectView()],
+			cursor: "stuck",
+			hasNextPage: true,
+		});
+
+		await expect(
+			new ObjectsApiHelpers(makeApi({ listOwnedObjects })).fetchOwnedObjects({
+				walletAddress: OWNER,
+			})
+		).resolves.toHaveLength(2);
+		expect(listOwnedObjects).toHaveBeenCalledTimes(2);
+	});
+
 	it("stops owned-object pagination when a page is empty even if the server advertises another page", async () => {
 		const listOwnedObjects = jest.fn().mockResolvedValue({
 			objects: [],
