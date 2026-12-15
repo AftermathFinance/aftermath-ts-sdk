@@ -27,6 +27,10 @@ import { AftermathApi } from "../../general/providers";
  * `isStaked` and `isOwned` are caller-provided state flags from the fetch path.
  * They are not live ownership checks. Transaction methods return unsigned
  * transactions that the wallet identified by `walletAddress` must sign.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
  */
 export class SuiFren extends Caller {
 	// =========================================================================
@@ -43,15 +47,39 @@ export class SuiFren extends Caller {
 	 * @param api - Optional `AftermathApi` required by transaction builders.
 	 */
 	constructor(
-		/** Complete object data exposed by the wrapper. */
+		/**
+		 * Complete object data exposed by the wrapper.
+		 *
+		 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0,
+		 * with no replacement. See the
+		 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+		 */
 		public readonly suiFren: SuiFrenObject,
 		/** Optional caller configuration used by HTTP reads. */
 		config?: CallerConfig,
-		/** Caller-provided staked-state flag. */
+		/**
+		 * Caller-provided staked-state flag.
+		 *
+		 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0,
+		 * with no replacement. See the
+		 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+		 */
 		public readonly isStaked: boolean = false,
-		/** Caller-provided ownership flag. */
+		/**
+		 * Caller-provided ownership flag.
+		 *
+		 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0,
+		 * with no replacement. See the
+		 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+		 */
 		public readonly isOwned: boolean = false,
-		/** Optional low-level provider used by transaction builders. */
+		/**
+		 * Optional low-level provider used by transaction builders.
+		 *
+		 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0,
+		 * with no replacement. See the
+		 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+		 */
 		public readonly api?: AftermathApi
 	) {
 		super(config, "sui-frens");
@@ -68,6 +96,10 @@ export class SuiFren extends Caller {
 	 * SuiFrens Move calls from `suiFren.objectType`.
 	 *
 	 * @returns The inner SuiFren type argument.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public suiFrenType(): AnyObjectType {
 		return Coin.getInnerCoinType(this.suiFren.objectType);
@@ -81,6 +113,10 @@ export class SuiFren extends Caller {
 	 * `genes` array.
 	 *
 	 * @returns Labels and string values suitable for display.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public properties(): Record<string, string> {
 		return {
@@ -105,6 +141,10 @@ export class SuiFren extends Caller {
 	 * current implementation.
 	 *
 	 * @returns Present dynamic values converted to strings.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public dynamicFields(): Record<string, string> {
 		return {
@@ -129,6 +169,10 @@ export class SuiFren extends Caller {
 	 * length and format.
 	 *
 	 * @returns The uppercased display-number slice.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public displayNumber(): string {
 		return this.suiFren.objectId.slice(-5, -1).toUpperCase();
@@ -142,6 +186,10 @@ export class SuiFren extends Caller {
 	 * clone therefore require an API instance supplied by a different path.
 	 *
 	 * @returns A new wrapper sharing the same object reference.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public clone(): SuiFren {
 		return new SuiFren(this.suiFren, this.config, this.isStaked, this.isOwned);
@@ -201,6 +249,10 @@ export class SuiFren extends Caller {
 	 *
 	 * @returns The accessory objects attached to this SuiFren.
 	 * @throws `AftermathTransportError` when the request or response fails.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public async getAccessories() {
 		return this.fetchApi<
@@ -225,6 +277,10 @@ export class SuiFren extends Caller {
 	 * @param inputs - Fee settings in smallest units, minimum mixes to keep, and the signing wallet.
 	 * @returns An unsigned transaction ready for signing and execution.
 	 * @throws `Error` when `isStaked` is true or no `AftermathApi` is available.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public async getStakeTransaction(inputs: {
 		baseFee: Balance;
@@ -252,6 +308,10 @@ export class SuiFren extends Caller {
 	 * @param inputs - Accessory object ID and transaction sender address.
 	 * @returns An unsigned transaction ready for signing and execution.
 	 * @throws `Error` when no `AftermathApi` is available.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public async getAddAccessoryTransaction(inputs: {
 		accessoryId: ObjectId;
@@ -274,6 +334,10 @@ export class SuiFren extends Caller {
 	 * @param inputs - Accessory type string and transaction sender address.
 	 * @returns An unsigned transaction ready for signing and execution.
 	 * @throws `Error` when this wrapper is not marked owned or no `AftermathApi` is available.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public async getRemoveAccessoryTransaction(inputs: {
 		accessoryType: SuiFrenAccessoryType;

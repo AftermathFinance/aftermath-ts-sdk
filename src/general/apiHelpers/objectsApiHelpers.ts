@@ -204,7 +204,8 @@ export class ObjectsApiHelpers {
 			if (
 				paginatedObjects.objects.length === 0 ||
 				!paginatedObjects.hasNextPage ||
-				!paginatedObjects.cursor
+				!paginatedObjects.cursor ||
+				paginatedObjects.cursor === cursor
 			) {
 				return allObjectData;
 			}

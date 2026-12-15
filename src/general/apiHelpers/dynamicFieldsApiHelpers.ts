@@ -88,9 +88,9 @@ export class DynamicFieldsApiHelpers {
 	 * fields that match the optional type filter.
 	 *
 	 * This method performs gRPC network I/O until it receives an empty page or a
-	 * `null` cursor. It uses `limitStepSize` for every request and defaults to
-	 * 256 fields per request. The result does not include a cursor because this
-	 * method consumes the complete listing. When a type filter removes every
+	 * `null` or `undefined` cursor. It uses `limitStepSize` for every request and
+	 * defaults to 256 fields per request. The result does not include a cursor
+	 * because this method consumes the complete listing. When a type filter removes every
 	 * field from a page, the implementation treats that filtered page as empty
 	 * and stops even if the service returned another cursor.
 	 *
@@ -119,7 +119,9 @@ export class DynamicFieldsApiHelpers {
 
 			if (
 				dynamicFields.length === 0 ||
-				dynamicFieldsWithCursor.nextCursor === null
+				dynamicFieldsWithCursor.nextCursor === null ||
+				dynamicFieldsWithCursor.nextCursor === undefined ||
+				dynamicFieldsWithCursor.nextCursor === cursor
 			) {
 				return allDynamicFields;
 			}
@@ -165,7 +167,7 @@ export class DynamicFieldsApiHelpers {
 	 * This helper does not call a network client directly. `fetchFunc` decides
 	 * whether each page comes from gRPC, JSON-RPC, or another source. Pages use
 	 * `limitStepSize`, which defaults to 256. The method stops on an empty page,
-	 * a `null` cursor, or the first page for which `isComplete` returns `true`.
+	 * a `null` or `undefined` cursor, or the first page for which `isComplete` returns `true`.
 	 * When the predicate stops the loop, the returned cursor still points to the
 	 * first unprocessed page.
 	 *
@@ -176,9 +178,10 @@ export class DynamicFieldsApiHelpers {
 	 * @throws Errors from `fetchFunc` or `isComplete`.
 	 */
 	public fetchDynamicFieldsUntil = async <ObjectType>(inputs: {
-		fetchFunc: (
-			dynamicFieldsInputs: DynamicFieldsInputs
-		) => Promise<DynamicFieldObjectsWithCursor<ObjectType>>;
+		fetchFunc: (dynamicFieldsInputs: DynamicFieldsInputs) => Promise<{
+			dynamicFieldObjects: ObjectType[];
+			nextCursor?: ObjectId | null | undefined;
+		}>;
 		isComplete: (dynamicFieldObjects: ObjectType[]) => boolean;
 		cursor?: ObjectId;
 		limitStepSize?: number;
@@ -196,14 +199,18 @@ export class DynamicFieldsApiHelpers {
 					DynamicFieldsApiHelpers.constants.defaultLimitStepSize,
 			});
 			const fetchedDynamicFields = dynamicFieldsWithCursor.dynamicFieldObjects;
-			const nextCursor = dynamicFieldsWithCursor.nextCursor;
+			const nextCursor = dynamicFieldsWithCursor.nextCursor ?? null;
 
 			allDynamicFields = [...allDynamicFields, ...fetchedDynamicFields];
 
-			if (fetchedDynamicFields.length === 0 || nextCursor === null) {
+			if (
+				fetchedDynamicFields.length === 0 ||
+				nextCursor === null ||
+				nextCursor === currentCursor
+			) {
 				return {
 					dynamicFieldObjects: allDynamicFields,
-					nextCursor,
+					nextCursor: nextCursor === currentCursor ? null : nextCursor,
 				};
 			}
 
@@ -214,7 +221,7 @@ export class DynamicFieldsApiHelpers {
 				};
 			}
 
-			currentCursor = dynamicFieldsWithCursor.nextCursor;
+			currentCursor = nextCursor;
 		} while (true);
 	};
 

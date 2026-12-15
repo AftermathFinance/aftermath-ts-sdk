@@ -63,6 +63,10 @@ export class Faucet extends Caller {
 	 * @param inputs - Mint fee, SuiFren type, and wallet that signs the transaction.
 	 * @returns A promise for a transaction ready for the wallet to sign and execute.
 	 * @throws `Error` when this facade was created without an `AftermathApi` instance.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public getMintSuiFrenTransaction(
 		inputs: ApiFaucetMintSuiFrenBody

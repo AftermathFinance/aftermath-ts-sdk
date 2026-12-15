@@ -13,6 +13,7 @@ import {
 	type SuiObjectView,
 	TransactionClass,
 } from "@test/general/fixtures/services.js";
+import { pageSequence } from "@test/support/pagination.js";
 
 describe("ObjectsApiHelpers", () => {
 	it("distinguishes existing and missing objects at the gRPC boundary", async () => {
@@ -108,6 +109,22 @@ describe("ObjectsApiHelpers", () => {
 			limit: 50,
 			cursor: "owned-cursor-1",
 		});
+	});
+
+	it("stops owned-object pagination when a page repeats the cursor it was given", async () => {
+		const stuckPage = () => ({
+			objects: [makeObjectView()],
+			cursor: "stuck",
+			hasNextPage: true,
+		});
+		const listOwnedObjects = pageSequence([stuckPage(), stuckPage()]);
+
+		await expect(
+			new ObjectsApiHelpers(makeApi({ listOwnedObjects })).fetchOwnedObjects({
+				walletAddress: OWNER,
+			})
+		).resolves.toHaveLength(2);
+		expect(listOwnedObjects).toHaveBeenCalledTimes(2);
 	});
 
 	it("stops owned-object pagination when a page is empty even if the server advertises another page", async () => {

@@ -1,3 +1,4 @@
+import type { SuiEvent } from "@mysten/sui/jsonRpc";
 import {
 	Transaction,
 	type TransactionArgument,
@@ -5,9 +6,11 @@ import {
 import { EventsApiHelpers } from "../../../general/apiHelpers/eventsApiHelpers";
 import { TransactionsApiHelpers } from "../../../general/apiHelpers/transactionsApiHelpers";
 import type { AftermathApi } from "../../../general/providers/aftermathApi";
+import { Helpers } from "../../../general/utils";
 import type {
 	AnyObjectType,
 	EventsInputs,
+	EventsWithCursor,
 	FaucetAddresses,
 	ObjectId,
 } from "../../../types";
@@ -40,6 +43,7 @@ export class FaucetApi {
 	private static readonly constants = {
 		moduleNames: {
 			faucet: "faucet",
+			events: "events",
 			suiFrensGenesisWrapper: "genesis_wrapper",
 		},
 		eventNames: {
@@ -96,15 +100,26 @@ export class FaucetApi {
 	/**
 	 * Fetches the coin types registered with the faucet.
 	 *
-	 * The method reads `AddedCoin` events and returns each coin type with its
-	 * `0x` prefix.
+	 * The method reads every page of `AddedCoin` events and returns each coin
+	 * type in full, `0x`-prefixed form.
 	 *
 	 * @returns The registered faucet coin types.
+	 *
+	 * @deprecated Removed in 7.0: it reads `AddedCoin` events over JSON-RPC,
+	 * which Sui fullnodes no longer serve. Instead, read the faucet object's
+	 * dynamic fields with
+	 * `client.core.listDynamicFields({ parentId: addresses.objects.faucet })`
+	 * and take the coin type from each field's `valueType`, `FaucetCoin<T>`.
+	 * This works on every supported `@mysten/sui` 2.x. `AddedCoin` events are
+	 * older than fullnode retention, so an event query no longer returns them.
+	 * See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public fetchSupportedCoins = async (): Promise<CoinType[]> => {
-		const addCoinEvents = await this.fetchAddCoinEvents({});
-		const coins = addCoinEvents.events.map((event) => `0x${event.coinType}`);
-		return coins;
+		const addCoinEvents = await this.api.Events().fetchAllEvents({
+			fetchEventsFunc: this.fetchAddCoinEvents,
+		});
+		return addCoinEvents.map((event) => event.coinType);
 	};
 
 	// =========================================================================
@@ -148,6 +163,10 @@ export class FaucetApi {
 	 * @param inputs.suiPaymentCoinId - SUI payment coin object ID or transaction argument.
 	 * @param inputs.suiFrenType - SuiFren object type to mint.
 	 * @returns The result of the added Move call.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public mintSuiFrenTx = (inputs: {
 		tx: Transaction;
@@ -205,6 +224,10 @@ export class FaucetApi {
 	 *
 	 * @param inputs - Mint fee, SuiFren type, and wallet that signs the transaction.
 	 * @returns A promise for the transaction that pays the fee and mints the SuiFren.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public fetchBuildMintSuiFrenTx = async (inputs: ApiFaucetMintSuiFrenBody) => {
 		const { walletAddress, mintFee, suiFrenType } = inputs;
@@ -231,45 +254,111 @@ export class FaucetApi {
 	/**
 	 * Fetches faucet coin-mint events with cursor pagination.
 	 *
+	 * The query reads every event from the faucet's `events` module and keeps
+	 * the generic `MintedCoin<T>` events. Pages without a match are skipped, so a
+	 * returned page is empty only at the end of the history, and it can hold
+	 * fewer than `limit` events.
+	 *
 	 * @param inputs - Optional event cursor and page limit.
 	 * @returns The cast mint events and the next pagination cursor.
+	 *
+	 * @deprecated Removed in 7.0: it reads events over JSON-RPC, which Sui
+	 * fullnodes no longer serve. Use
+	 * `client.core.listEvents({ filter: { eventType: eventTypes.mintCoin } })`,
+	 * available in `@mysten/sui` 2.23.1 and later. Fullnodes keep only recent
+	 * history. Use the default ascending order and pass each page's `endCursor`
+	 * as `after` while `hasNextPage` is true; the scan starts at the oldest
+	 * retained checkpoint and ends cleanly. With an older `@mysten/sui` 2.x
+	 * there is no replacement on 6.x; it is available after upgrading to 7.x /
+	 * `@mysten/sui` 3. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
-	public fetchMintCoinEvents = async (inputs: EventsInputs) =>
-		await this.api
-			.Events()
-			.fetchCastEventsWithCursor<
-				FaucetMintCoinEventOnChain,
-				FaucetMintCoinEvent
-			>({
-				...inputs,
-				query: {
-					MoveEventType: this.eventTypes.mintCoin,
-				},
-				eventFromEventOnChain: FaucetApiCasting.faucetMintCoinEventFromOnChain,
-			});
+	public fetchMintCoinEvents = (
+		inputs: EventsInputs
+	): Promise<EventsWithCursor<FaucetMintCoinEvent>> =>
+		this.fetchCastFaucetEvents<FaucetMintCoinEventOnChain, FaucetMintCoinEvent>(
+			inputs,
+			this.eventTypes.mintCoin,
+			FaucetApiCasting.faucetMintCoinEventFromOnChain
+		);
 
 	/**
 	 * Fetches faucet coin-registration events with cursor pagination.
 	 *
+	 * The query reads every event from the faucet's `events` module and keeps
+	 * the generic `AddedCoin<T>` events. Pages without a match are skipped, so a
+	 * returned page is empty only at the end of the history, and it can hold
+	 * fewer than `limit` events.
+	 *
 	 * @param inputs - Optional event cursor and page limit.
 	 * @returns The cast registration events and the next pagination cursor.
+	 *
+	 * @deprecated Removed in 7.0: it reads events over JSON-RPC, which Sui
+	 * fullnodes no longer serve. To list the coins the faucet can mint, read
+	 * the faucet object's dynamic fields with
+	 * `client.core.listDynamicFields({ parentId: addresses.objects.faucet })`
+	 * and take the coin type from each field's `valueType`, `FaucetCoin<T>`.
+	 * This works on every supported `@mysten/sui` 2.x. `AddedCoin` events are
+	 * older than fullnode retention, so an event query no longer returns them.
+	 * See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
-	public fetchAddCoinEvents = async (inputs: EventsInputs) =>
-		await this.api
-			.Events()
-			.fetchCastEventsWithCursor<FaucetAddCoinEventOnChain, FaucetAddCoinEvent>(
-				{
-					...inputs,
-					query: {
-						MoveEventType: this.eventTypes.addCoin,
-					},
-					eventFromEventOnChain: FaucetApiCasting.faucetAddCoinEventFromOnChain,
-				}
-			);
+	public fetchAddCoinEvents = (
+		inputs: EventsInputs
+	): Promise<EventsWithCursor<FaucetAddCoinEvent>> =>
+		this.fetchCastFaucetEvents<FaucetAddCoinEventOnChain, FaucetAddCoinEvent>(
+			inputs,
+			this.eventTypes.addCoin,
+			FaucetApiCasting.faucetAddCoinEventFromOnChain
+		);
 
 	// =========================================================================
 	//  Private Methods
 	// =========================================================================
+
+	private readonly fetchCastFaucetEvents = async <EventOnChain, EventType>(
+		inputs: EventsInputs | undefined,
+		eventType: AnyObjectType,
+		castEvent: (eventOnChain: EventOnChain) => EventType
+	): Promise<EventsWithCursor<EventType>> => {
+		const genericPrefix = `${Helpers.addLeadingZeroesToType(eventType)}<`;
+		let cursor: EventsInputs["cursor"] = inputs?.cursor ?? undefined;
+		while (true) {
+			const page = await this.api
+				.Events()
+				.fetchCastEventsWithCursor<SuiEvent, SuiEvent>({
+					...inputs,
+					cursor,
+					query: {
+						MoveEventModule: {
+							package: this.addresses.packages.faucet,
+							module: FaucetApi.constants.moduleNames.events,
+						},
+					},
+					eventFromEventOnChain: (event) => event,
+				});
+			const events = page.events.flatMap((event) =>
+				Helpers.addLeadingZeroesToType(event.type).startsWith(genericPrefix)
+					? [castEvent(event as EventOnChain)]
+					: []
+			);
+			const { nextCursor } = page;
+			const repeatsCursor =
+				nextCursor !== null &&
+				cursor !== undefined &&
+				nextCursor.txDigest === cursor.txDigest &&
+				String(nextCursor.eventSeq) === String(cursor.eventSeq);
+			if (
+				events.length > 0 ||
+				page.events.length === 0 ||
+				nextCursor === null ||
+				repeatsCursor
+			) {
+				return { events, nextCursor: repeatsCursor ? null : nextCursor };
+			}
+			cursor = nextCursor;
+		}
+	};
 
 	// =========================================================================
 	//  Event Types
@@ -278,7 +367,7 @@ export class FaucetApi {
 	private readonly mintCoinEventType = () => {
 		return EventsApiHelpers.createEventType(
 			this.addresses.packages.faucet,
-			FaucetApi.constants.moduleNames.faucet,
+			FaucetApi.constants.moduleNames.events,
 			FaucetApi.constants.eventNames.mintCoin
 		);
 	};
@@ -286,7 +375,7 @@ export class FaucetApi {
 	private readonly addCoinEventType = () => {
 		return EventsApiHelpers.createEventType(
 			this.addresses.packages.faucet,
-			FaucetApi.constants.moduleNames.faucet,
+			FaucetApi.constants.moduleNames.events,
 			FaucetApi.constants.eventNames.addCoin
 		);
 	};

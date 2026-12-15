@@ -124,7 +124,10 @@ export class WalletApi {
 			}
 
 			cursor =
-				page.balances.length > 0 && page.hasNextPage && page.cursor
+				page.balances.length > 0 &&
+				page.hasNextPage &&
+				page.cursor &&
+				page.cursor !== cursor
 					? page.cursor
 					: undefined;
 		} while (cursor !== undefined);
@@ -158,10 +161,21 @@ export class WalletApi {
 	 * @returns The transaction page and its next transaction digest, if another
 	 * page exists.
 	 * @remarks This method uses the remaining Sui JSON-RPC transaction-query
-	 * surface. Prefer `Wallet.getPastTransactions` for the Aftermath API
-	 * transaction-history endpoint.
+	 * surface.
 	 * @throws `Error` if the `AftermathApi` has no JSON-RPC client.
 	 * @throws Errors from the configured JSON-RPC client when the query fails.
+	 *
+	 * @deprecated Removed in 7.0: it relies on
+	 * `Transactions().fetchTransactionsWithCursor`, which calls JSON-RPC that
+	 * Sui fullnodes no longer serve. Use
+	 * `client.core.listTransactions({ filter: { sender: walletAddress } })`,
+	 * available in `@mysten/sui` 2.23.1 and later. Fullnodes keep only recent
+	 * history. Use the default ascending order and pass each page's `endCursor`
+	 * as `after` while `hasNextPage` is true; the scan starts at the oldest
+	 * retained checkpoint and ends cleanly. With an older `@mysten/sui` 2.x
+	 * there is no replacement on 6.x; it is available after upgrading to 7.x /
+	 * `@mysten/sui` 3. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public fetchPastTransactions = async (inputs: {
 		walletAddress: SuiAddress;
