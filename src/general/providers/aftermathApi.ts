@@ -174,6 +174,12 @@ export class AftermathApi {
 		 * `vector<u8>` base64-encoded), but that is decidable per read site from
 		 * the `*FieldsOnChain` interface already declared there, so no Move type
 		 * layouts are needed — see `GrpcCasting`'s field-shape primitives.
+		 *
+		 * @deprecated Removed in 7.0, with the constructor's third argument.
+		 * Sui fullnodes no longer serve JSON-RPC, and every helper that reads
+		 * this client is deprecated. Use the gRPC `client` and its `core`
+		 * methods instead. See the
+		 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 		 */
 		public readonly jsonRpcClient?: SuiJsonRpcClient
 	) {}
@@ -196,6 +202,11 @@ export class AftermathApi {
 	 * `"Events().fetchCastEventsWithCursor"`. Named in the error message.
 	 * @returns The configured JSON-RPC client.
 	 * @throws If no `jsonRpcClient` was passed to the constructor.
+	 *
+	 * @deprecated Removed in 7.0. Sui fullnodes no longer serve JSON-RPC, and
+	 * every helper that calls this method is deprecated. Use the gRPC `client`
+	 * and its `core` methods instead. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public requireJsonRpcClient = (methodName: string): SuiJsonRpcClient => {
 		if (!this.jsonRpcClient) {
@@ -281,6 +292,11 @@ export class AftermathApi {
 	/**
 	 * Creates a new `SuiApi` instance for lower-level Sui chain interactions.
 	 * @returns A helper bound to this `AftermathApi` instance.
+	 *
+	 * @deprecated Removed in 7.0, with its only method, `fetchSystemState`,
+	 * which calls JSON-RPC that Sui fullnodes no longer serve. Use
+	 * `client.core.getCurrentSystemState()`. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public Sui = () => new SuiApi(this);
 

@@ -102,11 +102,10 @@ export class FaucetApi {
 	 * @returns The registered faucet coin types.
 	 *
 	 * @deprecated Removed in 7.0: it reads `AddedCoin` events over JSON-RPC,
-	 * which Sui fullnodes no longer serve. Use `Faucet().getSupportedCoins()`
-	 * on testnet, or
+	 * which Sui fullnodes no longer serve. Use
 	 * `client.core.listEvents({ filter: { eventType: eventTypes.addCoin } })`,
-	 * available in `@mysten/sui` 2.23.1 and later. With an older `@mysten/sui`
-	 * 2.x there is no other replacement on 6.x; it is available after upgrading
+	 * available in `@mysten/sui` 2.23.1 and later, and read each event's coin
+	 * type. With an older `@mysten/sui` 2.x there is no replacement on 6.x; it is available after upgrading
 	 * to 7.x / `@mysten/sui` 3. See the
 	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
@@ -280,8 +279,7 @@ export class FaucetApi {
 	 * @returns The cast registration events and the next pagination cursor.
 	 *
 	 * @deprecated Removed in 7.0: it reads events over JSON-RPC, which Sui
-	 * fullnodes no longer serve. To list supported coins, use
-	 * `Faucet().getSupportedCoins()` on testnet. For the events, use
+	 * fullnodes no longer serve. Use
 	 * `client.core.listEvents({ filter: { eventType: eventTypes.addCoin } })`,
 	 * available in `@mysten/sui` 2.23.1 and later. With an older `@mysten/sui`
 	 * 2.x there is no replacement on 6.x; it is available after upgrading to

@@ -37,6 +37,10 @@ import {
  * The static methods perform local field conversion only. They decode numeric
  * strings to `bigint`, pad Sui addresses and object IDs, and map snake-case
  * on-chain fields to the public camel-case interfaces.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
  */
 export class SuiFrensApiCasting {
 	// =========================================================================
