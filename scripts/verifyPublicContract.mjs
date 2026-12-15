@@ -110,7 +110,8 @@ test("built SDK contract works through package imports", async () => {
 			(error) =>
 				error instanceof FaucetNetworkError &&
 				isFaucetNetworkError(error) &&
-				error.network === "LOCAL"
+				error.network === "LOCAL" &&
+				error.source === "config"
 		);
 		assert.deepEqual(await sdk.Router().getSupportedCoins(), ["0x2::sui::SUI"]);
 		await assert.rejects(

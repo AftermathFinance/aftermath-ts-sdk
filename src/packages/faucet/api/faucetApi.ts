@@ -61,7 +61,7 @@ export class FaucetApi {
 	 */
 	constructor(private readonly api: AftermathApi) {
 		if (this.api.client.network !== "testnet") {
-			throw new FaucetNetworkError(String(this.api.client.network));
+			throw new FaucetNetworkError(String(this.api.client.network), "client");
 		}
 		const addresses = this.api.addresses.faucet;
 		if (!addresses) {

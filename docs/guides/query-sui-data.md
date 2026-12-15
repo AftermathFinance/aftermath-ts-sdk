@@ -137,12 +137,27 @@ use gRPC and can throw errors from the configured `SuiGrpcClient`.
 
 Query events from the fullnode with `client.core.listEvents`. Its filter takes
 an `eventType` (a package, module, or fully qualified Move event type) or an
-`emitModule`, optionally combined with a `sender`:
+`emitModule`, optionally combined with a `sender`.
+
+A fullnode serves only the checkpoints it retains. Public Sui fullnodes keep
+about 14 days, and other operators choose their own window. A newest-first
+query that reaches past that window throws "requested data below earliest
+available", so start it at the node's lowest available checkpoint. For older
+history, query an archive node or an indexer.
 
 ```ts
+import { normalizeStructTag } from "@mysten/sui/utils";
+
+const { response: serviceInfo } = await grpcClient.ledgerService.getServiceInfo(
+	{}
+);
+const startCheckpoint = serviceInfo.lowestAvailableCheckpoint;
+const eventType = normalizeStructTag("0x2::module::Event");
+
 const eventPage = await grpcClient.core.listEvents({
-	filter: { eventType: "0x2::module::Event" },
+	filter: { eventType },
 	order: "descending",
+	startCheckpoint,
 	limit: 50,
 });
 
@@ -150,8 +165,9 @@ console.log(eventPage.events, eventPage.hasNextPage);
 
 if (eventPage.hasNextPage) {
 	const olderEvents = await grpcClient.core.listEvents({
-		filter: { eventType: "0x2::module::Event" },
+		filter: { eventType },
 		order: "descending",
+		startCheckpoint,
 		before: eventPage.endCursor,
 		limit: 50,
 	});
@@ -160,8 +176,9 @@ if (eventPage.hasNextPage) {
 ```
 
 Replace the example event type with the Move event type that you want to
-query. Cursors are opaque strings that are valid only for the query that
-produced them. Each `EventEntry` carries the checkpoint and transaction digest
+query. The filter needs full 64-hex addresses, so pass short forms such as
+`0x2::…` through `normalizeStructTag`. Cursors are opaque strings that are
+valid only for the query, including its `startCheckpoint`, that produced them. Each `EventEntry` carries the checkpoint and transaction digest
 but no timestamp, and its `json` field is not the JSON-RPC `parsedJson`, so
 the SDK's event casters do not accept it.
 
@@ -172,12 +189,19 @@ name.
 
 ## Read transaction history
 
-Query a wallet's sent transactions with `client.core.listTransactions`:
+Query a wallet's sent transactions with `client.core.listTransactions`. As with
+events, start a newest-first query at the node's lowest available checkpoint,
+and use an archive node or an indexer for history older than the node retains:
 
 ```ts
+const { response: ledgerInfo } = await grpcClient.ledgerService.getServiceInfo(
+	{}
+);
+
 const transactionPage = await grpcClient.core.listTransactions({
 	filter: { sender: walletAddress },
 	order: "descending",
+	startCheckpoint: ledgerInfo.lowestAvailableCheckpoint,
 	include: { effects: true, events: true, balanceChanges: true },
 	limit: 50,
 });
@@ -187,7 +211,7 @@ console.log(transactionPage.transactions, transactionPage.endCursor);
 
 Use `affectedAddress` instead of `sender` to include transactions that changed
 the address's objects or balance. To read the next, older page, pass
-`before: transactionPage.endCursor` with the same filter.
+`before: transactionPage.endCursor` with the same filter and `startCheckpoint`.
 
 ## Keep the transport boundary in mind
 

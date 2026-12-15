@@ -33,7 +33,7 @@ export class Faucet extends Caller {
 			throw new FaucetNetworkError(config?.network);
 		}
 		if (api && api.client.network !== "testnet") {
-			throw new FaucetNetworkError(String(api.client.network));
+			throw new FaucetNetworkError(String(api.client.network), "client");
 		}
 		super(config, "faucet");
 	}

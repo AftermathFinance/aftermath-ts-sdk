@@ -127,7 +127,7 @@ describe("FaucetApi and Faucet", () => {
 		expect(
 			() =>
 				new Faucet({ network: "TESTNET" }, fakeApi({}, undefined, "mainnet"))
-		).toThrow("configured for mainnet");
+		).toThrow(`the SuiGrpcClient's network is "mainnet"`);
 		expect(
 			() =>
 				new Faucet({ network: "TESTNET" }, fakeApi({}, undefined, "my-testnet"))
@@ -148,6 +148,7 @@ describe("FaucetApi and Faucet", () => {
 		expect(error).toMatchObject({
 			name: "FaucetNetworkError",
 			network: "mainnet",
+			source: "client",
 		});
 	});
 });
