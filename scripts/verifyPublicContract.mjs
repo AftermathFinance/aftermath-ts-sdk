@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { SuiGrpcClient } from "@mysten/sui/grpc";
 // biome-ignore lint/performance/noNamespaceImport: Inspect the built package's named exports as a consumer.
 import * as publishedSdk from "aftermath-ts-sdk";
@@ -149,8 +150,9 @@ test("built SDK contract works through package imports", async () => {
 });
 
 test("JSON-RPC types are exported only under the SuiJsonRpcTypes namespace", () => {
-	const declarationFile = new URL("../dist/index.d.ts", import.meta.url)
-		.pathname;
+	const declarationFile = fileURLToPath(
+		new URL("../dist/index.d.ts", import.meta.url)
+	);
 	const program = ts.createProgram([declarationFile], {
 		noEmit: true,
 		skipLibCheck: true,

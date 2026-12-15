@@ -55,7 +55,9 @@ export class DynamicGas extends Caller {
 	 * fully qualified coin type such as `0x2::sui::SUI`.
 	 * @returns The service's serialized transaction bytes and sponsor signature.
 	 * @throws If `tx` calls a restricted Move function. `Transaction.toJSON()`
-	 * rejects it locally, before any HTTP request is sent. The restrictions are
+	 * rejects it before the dynamic-gas request is sent, though resolving the
+	 * transaction (for example `coinWithBalance` or named packages) can query
+	 * the fullnode first. The restrictions are
 	 * the `api` client's `restrictedMoveCalls`, or the `@mysten/sui` default
 	 * list (which includes `0x2::address_alias`) when no `api` was given.
 	 * @throws `AftermathTransportError` for HTTP, network, abort, timeout, or

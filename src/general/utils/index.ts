@@ -1,7 +1,10 @@
 export * from "./casting";
 export * from "./grpcCasting";
 export * from "./helpers";
-export type { SuiJsonRpcClientMethod } from "./jsonRpcClientRequiredError";
+export type {
+	SingleJsonRpcMethod,
+	SuiJsonRpcClientMethod,
+} from "./jsonRpcClientRequiredError";
 export {
 	isJsonRpcClientRequiredError,
 	JsonRpcClientRequiredError,

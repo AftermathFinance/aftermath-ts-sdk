@@ -28,6 +28,7 @@ import type { SuiJsonRpcClientLike } from "../types/suiJsonRpcTypes";
 import { Helpers } from "../utils";
 import {
 	JsonRpcClientRequiredError,
+	type SingleJsonRpcMethod,
 	type SuiJsonRpcClientMethod,
 } from "../utils/jsonRpcClientRequiredError";
 import { WalletApi } from "../wallet/walletApi";
@@ -206,14 +207,16 @@ export class AftermathApi {
 	 *
 	 * @param caller - The public helper the caller invoked, such as
 	 * `"Events().fetchCastEventsWithCursor"`. Named in the error.
-	 * @param method - The `SuiJsonRpcClientLike` method the helper calls.
+	 * @param method - The single `SuiJsonRpcClientLike` method the helper
+	 * calls, as a literal. A union of methods is rejected at compile time,
+	 * since only the one passed is checked at runtime.
 	 * @returns The configured client, typed with `method` present.
 	 * @throws `JsonRpcClientRequiredError` if no client was passed to the
 	 * constructor or it does not implement `method`.
 	 */
 	public requireJsonRpcClient = <Method extends SuiJsonRpcClientMethod>(
 		caller: string,
-		method: Method
+		method: Method & SingleJsonRpcMethod<Method>
 	): SuiJsonRpcClientLike & Required<Pick<SuiJsonRpcClientLike, Method>> => {
 		const jsonRpcClient = this.jsonRpcClient;
 		if (typeof jsonRpcClient?.[method] !== "function") {

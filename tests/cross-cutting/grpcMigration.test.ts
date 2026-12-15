@@ -995,7 +995,10 @@ describe("optional jsonRpcClient", () => {
 	it("throws JsonRpcClientRequiredError naming the caller and method when absent", () => {
 		const api = new Api(grpcClient, addresses);
 		expect(() =>
-			api.requireJsonRpcClient("Sui().fetchSystemState", "getLatestSuiSystemState")
+			api.requireJsonRpcClient(
+				"Sui().fetchSystemState",
+				"getLatestSuiSystemState"
+			)
 		).toThrow(
 			expect.objectContaining({
 				name: "JsonRpcClientRequiredError",
@@ -1003,6 +1006,24 @@ describe("optional jsonRpcClient", () => {
 				method: "getLatestSuiSystemState",
 			})
 		);
+	});
+
+	it("rejects a union of methods at compile time", () => {
+		const api = new Api(grpcClient, addresses, {
+			queryEvents: async () => ({ data: [], hasNextPage: false }),
+		});
+		const eitherMethod = "queryEvents" as
+			| "queryEvents"
+			| "queryTransactionBlocks";
+		const callWithUnion = () =>
+			// @ts-expect-error A union would narrow the client to methods that were never checked.
+			api.requireJsonRpcClient("caller", eitherMethod);
+		const callWithLiteral = () =>
+			api.requireJsonRpcClient("caller", "queryEvents").queryEvents({
+				query: { All: [] },
+			});
+		expect(typeof callWithUnion).toBe("function");
+		expect(typeof callWithLiteral).toBe("function");
 	});
 
 	it("throws JsonRpcClientRequiredError when the client lacks the method", () => {
