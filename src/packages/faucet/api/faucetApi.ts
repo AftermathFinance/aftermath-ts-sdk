@@ -317,12 +317,12 @@ export class FaucetApi {
 	// =========================================================================
 
 	private readonly fetchCastFaucetEvents = async <EventOnChain, EventType>(
-		inputs: EventsInputs,
+		inputs: EventsInputs | undefined,
 		eventType: AnyObjectType,
 		castEvent: (eventOnChain: EventOnChain) => EventType
 	): Promise<EventsWithCursor<EventType>> => {
 		const genericPrefix = `${Helpers.addLeadingZeroesToType(eventType)}<`;
-		let cursor = inputs.cursor;
+		let cursor: EventsInputs["cursor"] = inputs?.cursor ?? undefined;
 		while (true) {
 			const page = await this.api
 				.Events()

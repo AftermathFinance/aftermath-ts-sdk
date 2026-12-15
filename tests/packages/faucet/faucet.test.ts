@@ -196,6 +196,55 @@ describe("FaucetApi and Faucet", () => {
 		expect(queryEvents).toHaveBeenCalledTimes(2);
 	});
 
+	it("accepts omitted options and a null cursor from JavaScript callers", async () => {
+		const pages = () => [
+			{
+				data: [makeEvent({}, "0x31::events::Paused")],
+				nextCursor: { txDigest: "digest-page-2", eventSeq: "0" },
+				hasNextPage: true,
+			},
+			{
+				data: [
+					makeEvent(
+						{ amount: "5", user: WALLET },
+						"0x31::events::MintedCoin<0x2::sui::SUI>"
+					),
+					makeEvent(
+						{ default_mint_amount: "123" },
+						"0x31::events::AddedCoin<0x2::sui::SUI>"
+					),
+				],
+				nextCursor: null,
+				hasNextPage: false,
+			},
+		];
+		let served = pages();
+		const queryEvents = jest
+			.fn<(inputs: { cursor?: unknown }) => Promise<unknown>>()
+			.mockImplementation(() => Promise.resolve(served.shift()));
+		const events = new EventsApiHelpers({
+			requireJsonRpcClient: () => ({ queryEvents }),
+		} as never);
+		const faucetApi = new FaucetApi(fakeApi({ Events: () => events }));
+		const callWithoutOptions = faucetApi.fetchMintCoinEvents as (
+			inputs?: unknown
+		) => ReturnType<typeof faucetApi.fetchMintCoinEvents>;
+
+		const minted = await callWithoutOptions();
+		expect(minted.events.map((event) => event.amount)).toEqual([5n]);
+		expect(queryEvents.mock.calls.map(([inputs]) => inputs.cursor)).toEqual([
+			undefined,
+			{ txDigest: "digest-page-2", eventSeq: "0" },
+		]);
+
+		served = pages();
+		const added = await faucetApi.fetchAddCoinEvents({
+			cursor: null as never,
+		});
+		expect(added.events.map((event) => event.coinType)).toEqual([FULL_SUI]);
+		expect(added.nextCursor).toBeNull();
+	});
+
 	it("builds request and SuiFren mint Move transactions with exact addresses", async () => {
 		const coinApi = {
 			fetchCoinWithAmountTx: jest.fn(async ({ tx }: { tx: Transaction }) =>
