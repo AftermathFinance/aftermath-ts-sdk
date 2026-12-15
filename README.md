@@ -33,7 +33,17 @@ imports them:
 npm install aftermath-ts-sdk @mysten/sui@^2
 ```
 
-The SDK supports `@mysten/sui` versions `>=2.0.0` and `<3.0.0`.
+The SDK supports `@mysten/sui` versions `>=2.14.0` and `<3.0.0`.
+
+### aftermath-ts-sdk 7.x requires @mysten/sui 3
+
+aftermath-ts-sdk 7.x requires `@mysten/sui` 3. To upgrade, follow the
+[7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+
+The 6.x line gets security and critical fixes only, published under a
+non-`latest` npm tag, for 90 days after 7.0.0 ships. The window is reviewed at
+day 60 and extended only while Suilend, Pyth or Bluefin still cap
+`@mysten/sui` below 3. Support ends on 2027-06-30 at the latest.
 
 ## Create the high-level provider
 
@@ -102,7 +112,7 @@ package method.
 | `sdk.LimitOrders()` | Limit-order reads and transaction builders. |
 | `sdk.Perpetuals()` | Perpetual markets, accounts, orders, previews, and vaults. |
 | `sdk.NftAmm()` | NFT AMM markets, NFT reads, and NFT transactions. |
-| `sdk.SuiFrens()` | SuiFren objects, accessories, staking, and related events. |
+| `sdk.SuiFrens()` | SuiFren objects, accessories, staking, and related events. Deprecated: SuiFrens is retired and removed in 7.0. |
 | `sdk.Faucet()` | Faucet reads and mint transactions on supported networks. |
 | `sdk.GasPools()` | Shared gas-pool reads and sponsored transactions. |
 | `sdk.Multisig()` | Multisig address data and transaction-related requests. |
@@ -209,8 +219,11 @@ following wrappers also need the optional client:
   `api.SuiFrens().fetchUnstakeSuiFrenEvents`, and
   `api.SuiFrens().fetchSuiFrenStats`
 
-Without that third constructor argument, these methods throw a configuration
-`Error`. The factory creates both clients when it performs its own bootstrap.
+Sui fullnodes no longer serve JSON-RPC, so these methods fail against public
+nodes. The helpers in the table, `fetchPastTransactions`, and the event and
+stat wrappers above are deprecated and removed in 7.0; each one's JSDoc names
+its replacement, if any. Without that third constructor argument, these methods
+throw a configuration `Error`. The factory creates both clients when it performs its own bootstrap.
 If you pass a pre-built `api`, the factory uses the clients already present in
 that instance.
 
