@@ -5,11 +5,6 @@ on:
         branches:
             - main
     workflow_dispatch:
-        inputs:
-            ref:
-                description: Branch, tag or commit SHA to publish as a 7.0.0-next prerelease
-                required: true
-                type: string
 
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
@@ -27,8 +22,6 @@ jobs:
             contents: read
         steps:
             - uses: actions/checkout@v4
-              with:
-                  ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.sha }}
 
             - uses: oven-sh/setup-bun@v2
               with:
@@ -166,14 +159,34 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         runs-on: ubuntu-latest
         timeout-minutes: 15
+        environment: npm-next
         permissions:
             contents: read
-            pull-requests: read
             id-token: write
         steps:
+            # Publish only from a branch of this repository. A dispatch cannot
+            # name refs/pull/* or a fork's code, and tags are refused too.
+            - name: Require a branch of the upstream repository
+              env:
+                  DISPATCH_REF: ${{ github.ref }}
+                  DISPATCH_REPOSITORY: ${{ github.repository }}
+              run: |
+                  if [ "$DISPATCH_REPOSITORY" != "AftermathFinance/aftermath-ts-sdk" ]; then
+                      echo "::error::next prereleases publish only from AftermathFinance/aftermath-ts-sdk, not $DISPATCH_REPOSITORY"
+                      exit 1
+                  fi
+                  case "$DISPATCH_REF" in
+                      refs/heads/*) ;;
+                      *)
+                          echo "::error::next prereleases publish only from a branch (refs/heads/*), not $DISPATCH_REF"
+                          exit 1
+                          ;;
+                  esac
+
             - uses: actions/checkout@v4
               with:
-                  ref: ${{ inputs.ref }}
+                  ref: ${{ github.sha }}
+                  persist-credentials: false
 
             - uses: oven-sh/setup-bun@v2
               with:
@@ -199,6 +212,19 @@ jobs:
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: node scripts/snapshotVersion.mjs next require
+
+            - name: Require a next prerelease version
+              env:
+                  NEXT_VERSION: ${{ steps.snapshot.outputs.version }}
+              run: |
+                  case "$NEXT_VERSION" in
+                      *-next.*) ;;
+                      *)
+                          echo "::error::refusing to publish $NEXT_VERSION: it is not a -next. prerelease"
+                          exit 1
+                          ;;
+                  esac
+                  test "$(node -p 'require("./package.json").version')" = "$NEXT_VERSION"
 
             - name: Build
               run: bun run build
