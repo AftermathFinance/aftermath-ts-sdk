@@ -4,6 +4,12 @@ on:
     push:
         branches:
             - main
+    workflow_dispatch:
+        inputs:
+            ref:
+                description: Branch, tag or commit SHA to publish as a 7.0.0-next prerelease
+                required: true
+                type: string
 
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
@@ -21,6 +27,8 @@ jobs:
             contents: read
         steps:
             - uses: actions/checkout@v4
+              with:
+                  ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.sha }}
 
             - uses: oven-sh/setup-bun@v2
               with:
@@ -54,6 +62,7 @@ jobs:
     release:
         name: Release (changesets)
         needs: verify
+        if: github.event_name == 'push'
         runs-on: ubuntu-latest
         timeout-minutes: 15
         permissions:
@@ -100,10 +109,12 @@ jobs:
     publish-dev:
         name: Publish @dev snapshot
         needs: verify
+        if: github.event_name == 'push'
         runs-on: ubuntu-latest
         timeout-minutes: 15
         permissions:
             contents: read
+            pull-requests: read
             id-token: write
         steps:
             - uses: actions/checkout@v4
@@ -125,28 +136,79 @@ jobs:
             - name: Install
               run: bun install --frozen-lockfile
 
-            - name: Compute dev version
-              id: dev-version
-              run: |
-                  base_version="$(node -p "require('./package.json').version")"
-                  dev_version="${base_version}-dev.$(git rev-parse --short HEAD)"
-                  echo "version=${dev_version}" >> "$GITHUB_OUTPUT"
-                  echo "Publishing dev snapshot ${dev_version}"
-
-            - name: Apply dev version
+            # Without pending changesets the version stays the released one,
+            # so the job skips publishing instead of re-tagging a stable build.
+            - name: Compute dev snapshot version
+              id: snapshot
               env:
-                  DEV_VERSION: ${{ steps.dev-version.outputs.version }}
-              run: node -e "const fs = require('node:fs'); const path = 'package.json'; const manifest = JSON.parse(fs.readFileSync(path, 'utf8')); manifest.version = process.env.DEV_VERSION; fs.writeFileSync(path, JSON.stringify(manifest, null, 2) + '\n');"
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: node scripts/snapshotVersion.mjs dev
 
             - name: Build
+              if: steps.snapshot.outputs.publish == 'true'
               run: bun run build
 
             - name: Verify dev package before publish
+              if: steps.snapshot.outputs.publish == 'true'
               run: |
                   bun run verify:public
                   bun run package:check
 
             - name: Publish to npm under the dev tag
+              if: steps.snapshot.outputs.publish == 'true'
               env:
                   NPM_CONFIG_PROVENANCE: true
               run: npm publish --tag dev --access public
+
+    publish-next:
+        name: Publish @next prerelease
+        needs: verify
+        if: github.event_name == 'workflow_dispatch'
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        permissions:
+            contents: read
+            pull-requests: read
+            id-token: write
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  ref: ${{ inputs.ref }}
+
+            - uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: 1.3.8
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  registry-url: https://registry.npmjs.org
+
+            # Trusted publishing needs npm >= 11.5.1. Keep the next publisher on
+            # the same known npm version as the stable release publisher.
+            - name: Install pinned npm for OIDC trusted publishing
+              run: npm install -g npm@11.6.2
+
+            - name: Install
+              run: bun install --frozen-lockfile
+
+            # Fails when the ref has no pending changesets, so a dispatch can
+            # never publish an already-released version under `next`.
+            - name: Compute next prerelease version
+              id: snapshot
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: node scripts/snapshotVersion.mjs next require
+
+            - name: Build
+              run: bun run build
+
+            - name: Verify next package before publish
+              run: |
+                  bun run verify:public
+                  bun run package:check
+
+            - name: Publish to npm under the next tag
+              env:
+                  NPM_CONFIG_PROVENANCE: true
+              run: npm publish --tag next --access public
