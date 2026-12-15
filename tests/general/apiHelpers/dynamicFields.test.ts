@@ -114,6 +114,49 @@ describe("DynamicFieldsApiHelpers", () => {
 		});
 	});
 
+	it("stops listing dynamic fields when the page cursor is undefined", async () => {
+		const listDynamicFields = jest
+			.fn()
+			.mockResolvedValueOnce({
+				dynamicFields: [dynamicFieldEntry(OBJECT_1, "0x2::field::Wanted", 1)],
+				cursor: undefined,
+			})
+			.mockResolvedValue({
+				dynamicFields: [dynamicFieldEntry(OBJECT_2, "0x2::field::Wanted", 2)],
+				cursor: null,
+			});
+		const helper = new DynamicFieldsApiHelpers(makeApi({ listDynamicFields }));
+
+		await expect(
+			helper.fetchAllDynamicFieldsOfType({ parentObjectId: OBJECT_3 })
+		).resolves.toHaveLength(1);
+		expect(listDynamicFields).toHaveBeenCalledTimes(1);
+	});
+
+	it("fetchDynamicFieldsUntil stops when the page cursor is undefined", async () => {
+		const fetchFunc = jest
+			.fn()
+			.mockResolvedValueOnce({
+				dynamicFieldObjects: [{ id: OBJECT_1 }],
+				nextCursor: undefined,
+			})
+			.mockResolvedValue({
+				dynamicFieldObjects: [{ id: OBJECT_2 }],
+				nextCursor: null,
+			});
+
+		await expect(
+			new DynamicFieldsApiHelpers(makeApi({})).fetchDynamicFieldsUntil({
+				fetchFunc,
+				isComplete: () => false,
+			})
+		).resolves.toEqual({
+			dynamicFieldObjects: [{ id: OBJECT_1 }],
+			nextCursor: undefined,
+		});
+		expect(fetchFunc).toHaveBeenCalledTimes(1);
+	});
+
 	it("casts all dynamic-field pages in one object-id batch", async () => {
 		const listDynamicFields = jest.fn().mockResolvedValue({
 			dynamicFields: [
