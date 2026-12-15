@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["publicPagerConsumer.ts"],
+  "exclude": [],
+  "compilerOptions": {
+    "baseUrl": "..",
+    "rootDir": "..",
+    "noEmit": true,
+    "exactOptionalPropertyTypes": true
+  }
+}

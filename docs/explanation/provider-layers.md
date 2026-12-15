@@ -7,9 +7,10 @@ Move transactions.
 ## Use `Aftermath` for application workflows
 
 `Aftermath.create` returns a ready-to-use high-level provider. The factory
-selects canonical endpoints, resolves `ConfigAddresses`, creates a
-`SuiGrpcClient`, and creates a `SuiJsonRpcClient` for the remaining compatibility
-helpers when it owns the low-level clients.
+selects canonical endpoints, resolves `ConfigAddresses`, and creates a
+`SuiGrpcClient` when it owns the low-level clients. Every fullnode read goes
+through that client; `@mysten/sui` 3 removed `SuiJsonRpcClient`, and the SDK no
+longer has JSON-RPC helpers.
 
 Pass `addresses` to skip address discovery. Pass `api` when another part of the
 application owns the low-level clients and address configuration. Accessors
@@ -45,21 +46,15 @@ The transport depends on the helper method:
 | --- | --- |
 | `api.Objects()` | Uses `SuiGrpcClient` for object reads and pagination. |
 | `api.DynamicFields()` | Uses `SuiGrpcClient` for dynamic-field listing and object reads. |
-| `api.Events().fetchCastEventsWithCursor` | Uses the optional `SuiJsonRpcClient` for `suix_queryEvents`. |
-| `api.Transactions().fetchTransactionsWithCursor` | Uses the optional `SuiJsonRpcClient` for `suix_queryTransactionBlocks`. |
-| `api.Sui().fetchSystemState` | Uses the optional `SuiJsonRpcClient` and is deprecated. |
-| `api.Wallet().fetchPastTransactions` | Delegates to `api.Transactions().fetchTransactionsWithCursor`, so it also needs JSON-RPC. |
+| `api.Events()` | Paginates a caller-supplied page fetcher and casts events locally. It performs no I/O of its own. |
+| `api.Transactions()` | Uses `SuiGrpcClient` for gas simulation and the reference gas price. |
+| `api.Wallet()` | Uses `SuiGrpcClient` for balances. |
 
-The low-level faucet and SuiFrens event methods delegate to the event helper.
-That includes `api.Faucet().fetchMintCoinEvents`,
-`api.Faucet().fetchAddCoinEvents`, the four `api.SuiFrens()` event methods,
-and `api.SuiFrens().fetchSuiFrenStats`. These methods also need the optional
-JSON-RPC client. The high-level `sdk.Wallet().getPastTransactions` and
-`sdk.Sui().getSystemState` are different HTTP methods.
-
-If a JSON-RPC-dependent method is called without the optional client, the SDK
-throws a configuration `Error`. The gRPC and JSON-RPC client errors are not
-converted to `AftermathTransportError` by this low-level layer.
+For raw event or transaction history, call `client.core.listEvents` or
+`client.core.listTransactions` on the `SuiGrpcClient`. The high-level
+`sdk.Wallet().getPastTransactions` and `sdk.Sui().getSystemState` are
+Aftermath HTTP methods. `SuiGrpcClient` errors are not converted to
+`AftermathTransportError` by this low-level layer.
 
 See [Configure and bootstrap the SDK](../guides/configure-and-bootstrap.md) for
 construction examples, [Query Sui data through the SDK](../guides/query-sui-data.md)

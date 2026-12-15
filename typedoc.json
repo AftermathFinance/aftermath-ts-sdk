@@ -7,7 +7,11 @@
   "out": ".docs-site",
   "readme": "README.md",
   "tsconfig": "tsconfig.json",
-  "projectDocuments": ["docs/guides/*.md", "docs/explanation/*.md"],
+  "projectDocuments": [
+    "docs/guides/*.md",
+    "docs/explanation/*.md",
+    "docs/migrations/*.md"
+  ],
   "cleanOutputDir": true,
   "excludeExternals": true,
   "excludePrivate": true,

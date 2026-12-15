@@ -1,5 +1,4 @@
 import { SuiGrpcClient } from "@mysten/sui/grpc";
-import { SuiJsonRpcClient } from "@mysten/sui/jsonRpc";
 import { Auth, NftAmm, ReferralVault, Router, Sui } from "../../packages";
 import { Coin } from "../../packages/coin/coin";
 import { Dca } from "../../packages/dca/dca";
@@ -13,7 +12,6 @@ import { Pools } from "../../packages/pools/pools";
 import { Referrals } from "../../packages/referrals/referrals";
 import { Rewards } from "../../packages/rewards/rewards";
 import { Staking } from "../../packages/staking/staking";
-import { SuiFrens } from "../../packages/suiFrens/suiFrens";
 import { UserData } from "../../packages/userData/userData";
 import type {
 	CoinType,
@@ -160,22 +158,7 @@ export class Aftermath extends Caller {
 			baseUrl: fullnodeUrl,
 		});
 
-		// @dev: the remaining JSON-RPC surface, now down to three call sites:
-		// `SuiGrpcClient` cannot express `queryEvents`, `queryTransactionBlocks`,
-		// or the full `SuiSystemStateSummary`. Everything else — including every
-		// Move-object read, which used to need JSON-RPC's parsed `content.fields`
-		// view — goes over gRPC. See `AftermathApi.jsonRpcClient`.
-		//
-		// It is optional on `AftermathApi`, but constructed here so that
-		// `Aftermath.create()` keeps those three helpers working exactly as
-		// before. Constructing it performs no network I/O; only calling one of
-		// the three reaches the deprecated protocol.
-		const jsonRpcClient = new SuiJsonRpcClient({
-			url: fullnodeUrl,
-			network: network.toLowerCase(),
-		});
-
-		this.api = new AftermathApi(client, addresses, jsonRpcClient);
+		this.api = new AftermathApi(client, addresses);
 	}
 
 	/**
@@ -256,13 +239,9 @@ export class Aftermath extends Caller {
 	Staking = () => new Staking(this.config, this.api);
 
 	/**
-	 * Creates the SuiFrens provider.
-	 * @returns A new `SuiFrens` provider configured with this instance's network and addresses.
-	 */
-	SuiFrens = () => new SuiFrens(this.config, this.api);
-
-	/**
-	 * Creates the faucet provider for supported development and test networks.
+	 * Creates the faucet provider. The faucet is deployed only on Sui testnet.
+	 * @throws `FaucetNetworkError` when this instance is not configured for
+	 * `TESTNET`.
 	 * @returns A new `Faucet` provider configured with this instance's network and addresses.
 	 */
 	Faucet = () => new Faucet(this.config, this.api);
@@ -377,7 +356,7 @@ export class Aftermath extends Caller {
 	 * Creates the dynamic-gas provider for sponsored transaction preparation.
 	 * @returns A new `DynamicGas` provider configured with this instance's caller settings.
 	 */
-	DynamicGas = () => new DynamicGas(this.config);
+	DynamicGas = () => new DynamicGas(this.config, this.api);
 
 	/**
 	 * Creates the authentication provider for Aftermath API access tokens.

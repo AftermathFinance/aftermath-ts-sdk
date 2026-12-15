@@ -1,4 +1,3 @@
-import type { SuiTransactionBlockResponseQuery } from "@mysten/sui/jsonRpc";
 import {
 	type Argument,
 	Transaction,
@@ -13,19 +12,17 @@ import type {
 	ServiceCoinData,
 	ServiceCoinDataV2,
 	SuiAddress,
-	TransactionDigest,
-	TransactionsWithCursor,
 } from "../../types";
 import type { AftermathApi } from "../providers/aftermathApi";
 import { GrpcCasting } from "../utils/grpcCasting";
 import { Helpers } from "../utils/helpers";
 
 /**
- * Queries transaction history and builds or converts Sui transaction data.
+ * Estimates gas for, serializes, builds and converts Sui transaction data.
  *
- * Transaction history still uses the optional JSON-RPC client. Gas estimation
- * uses the configured gRPC client and reference gas price. Static conversion
- * and transaction-builder methods run locally and do not perform network I/O.
+ * Gas estimation uses the configured gRPC client and reference gas price.
+ * Static conversion and transaction-builder methods run locally and do not
+ * perform network I/O.
  */
 export class TransactionsApiHelpers {
 	// =========================================================================
@@ -35,7 +32,7 @@ export class TransactionsApiHelpers {
 	/**
 	 * Creates a transaction helper for a configured `AftermathApi`.
 	 *
-	 * @param api - The API instance used by history queries and gas estimation.
+	 * @param api - The API instance used by gas estimation and serialization.
 	 */
 	constructor(private readonly api: AftermathApi) {}
 
@@ -46,61 +43,6 @@ export class TransactionsApiHelpers {
 	// =========================================================================
 	//  Fetching
 	// =========================================================================
-
-	/**
-	 * Fetches one page of transaction history and returns the next digest cursor.
-	 *
-	 * This method performs network I/O through the optional JSON-RPC client. It
-	 * requests input, effects, events, balance changes, and object changes for
-	 * every returned transaction. The gRPC client has no equivalent for this
-	 * query, so callers must configure `AftermathApi.jsonRpcClient`.
-	 *
-	 * @remarks **Remaining JSON-RPC surface.** `suix_queryTransactionBlocks` has
-	 * no gRPC equivalent — Sui's own migration cookbook directs callers to
-	 * GraphQL or an indexer — so this helper still goes through
-	 * {@link AftermathApi.jsonRpcClient} and will stop working when JSON-RPC is
-	 * removed from fullnodes (scheduled for mid-October 2026). Prefer the
-	 * Aftermath API's transaction-history endpoints.
-	 *
-	 * @throws If no `jsonRpcClient` was passed to {@link AftermathApi}, since it
-	 * is optional there.
-	 * @param inputs - The JSON-RPC transaction query, optional transaction digest
-	 * cursor, and page limit. The cursor is the last digest from the previous
-	 * page.
-	 * @returns The transaction responses and `nextCursor`. `nextCursor` is
-	 * `null` when no later page is available.
-	 * @throws If the JSON-RPC client is missing or the request fails.
-	 */
-	public fetchTransactionsWithCursor = async (inputs: {
-		query: SuiTransactionBlockResponseQuery;
-		cursor?: TransactionDigest;
-		limit?: number;
-	}): Promise<TransactionsWithCursor> => {
-		const { query, cursor, limit } = inputs;
-
-		const jsonRpcClient = this.api.requireJsonRpcClient(
-			"Transactions().fetchTransactionsWithCursor"
-		);
-
-		const transactionsWithCursor =
-			await jsonRpcClient.queryTransactionBlocks({
-				...query,
-				cursor,
-				limit,
-				options: {
-					showEvents: true,
-					showBalanceChanges: true,
-					showEffects: true,
-					showObjectChanges: true,
-					showInput: true,
-				},
-			});
-
-		return {
-			transactions: transactionsWithCursor.data,
-			nextCursor: transactionsWithCursor.nextCursor ?? null,
-		};
-	};
 
 	/**
 	 * Estimates gas with gRPC simulation and applies a safe budget and reference
@@ -163,7 +105,9 @@ export class TransactionsApiHelpers {
 	 * Serializes a transaction, estimating gas unless it is already sponsored.
 	 *
 	 * A sponsored transaction is serialized locally with `toJSON()` and does not
-	 * call the gRPC client. An unsponsored transaction performs the same gRPC gas
+	 * call the gRPC client. Both paths serialize with the configured client's
+	 * `restrictedMoveCalls`, so `toJSON()` rejects the same Move calls that
+	 * building with that client would. An unsponsored transaction performs the same gRPC gas
 	 * simulation and reference-price lookup as `fetchSetGasBudgetForTx` before
 	 * serialization. The input may be an existing transaction or a promise for
 	 * one.
@@ -181,11 +125,17 @@ export class TransactionsApiHelpers {
 	}): Promise<SerializedTransaction> => {
 		const { tx, isSponsoredTx } = inputs;
 
+		const serializeOptions = {
+			restrictedMoveCalls: this.api.client.core.restrictedMoveCalls,
+		};
+
 		if (isSponsoredTx) {
-			return (await tx).toJSON();
+			return (await tx).toJSON(serializeOptions);
 		}
 
-		return (await this.fetchSetGasBudgetForTx({ tx: await tx })).toJSON();
+		return (await this.fetchSetGasBudgetForTx({ tx: await tx })).toJSON(
+			serializeOptions
+		);
 	};
 
 	/**

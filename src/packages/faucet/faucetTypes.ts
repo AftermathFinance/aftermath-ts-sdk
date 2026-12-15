@@ -1,5 +1,4 @@
 import type {
-	AnyObjectType,
 	Balance,
 	Event,
 	SuiAddress,
@@ -41,17 +40,5 @@ export interface ApiFaucetRequestBody {
 	/** Coin type to mint. */
 	coinType: CoinType;
 	/** Wallet that receives the minted coin and signs the transaction. */
-	walletAddress: SuiAddress;
-}
-
-/**
- * Inputs for building a transaction that mints a SuiFren.
- */
-export interface ApiFaucetMintSuiFrenBody {
-	/** SUI amount used to pay the SuiFren mint fee, as a bigint. */
-	mintFee: Balance;
-	/** SuiFren object type to mint. */
-	suiFrenType: AnyObjectType;
-	/** Wallet that pays the fee and signs the transaction. */
 	walletAddress: SuiAddress;
 }

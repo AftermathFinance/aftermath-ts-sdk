@@ -29,8 +29,6 @@ export interface ConfigAddresses {
 	pools?: PoolsAddresses;
 	/** Addresses required by DAO fee-pool operations. */
 	daoFeePools?: DaoFeePoolsAddresses;
-	/** Addresses required by the SuiFrens provider. */
-	suiFrens?: SuiFrensAddresses;
 	/** Addresses required by the NFT AMM provider. */
 	nftAmm?: NftAmmAddresses;
 	/** Addresses required by the smart router provider. */
@@ -68,8 +66,6 @@ export interface FaucetAddresses {
 	packages: {
 		/** Faucet package ID that exposes coin minting and administration calls. */
 		faucet: SuiAddress;
-		/** SuiFrens genesis-wrapper package ID used by SuiFren faucet calls. */
-		suiFrensGenesisWrapper: SuiAddress;
 	};
 	/** Shared object IDs consumed by faucet transactions. */
 	objects: {
@@ -77,8 +73,6 @@ export interface FaucetAddresses {
 		faucet: ObjectId;
 		/** Faucet configuration shared object. */
 		config: ObjectId;
-		/** SuiFrens mint object used by SuiFren faucet calls. */
-		suiFrensMint: ObjectId;
 	};
 }
 
@@ -158,36 +152,6 @@ export interface DaoFeePoolsAddresses {
 	objects: {
 		/** DAO fee-pool version shared object. */
 		version: ObjectId;
-	};
-}
-
-/** Package and object addresses used by SuiFrens operations. */
-export interface SuiFrensAddresses {
-	/** Published Move package IDs used by SuiFrens contracts. */
-	packages: {
-		/** SuiFrens package ID that defines the base SuiFren type. */
-		suiFrens: SuiAddress;
-		/** Bullshark package ID used by SuiFrens type definitions. */
-		suiFrensBullshark: SuiAddress;
-		/** Accessories package ID used by SuiFren accessory operations. */
-		accessories: SuiAddress;
-		/** SuiFrens vault package ID used by staking operations. */
-		suiFrensVault: SuiAddress;
-		/** CapyLabs extension package ID for SuiFrens vault operations. */
-		suiFrensVaultCapyLabsExtension: SuiAddress;
-	};
-	/** Shared object IDs consumed by SuiFrens transactions and queries. */
-	objects: {
-		/** CapyLabs application object. */
-		capyLabsApp: ObjectId;
-		/** SuiFrens vault shared object. */
-		suiFrensVault: ObjectId;
-		/** Version-one SuiFrens vault state object. */
-		suiFrensVaultStateV1: ObjectId;
-		/** Dynamic-field table containing version-one vault metadata. */
-		suiFrensVaultStateV1MetadataTable: ObjectId;
-		/** CapyLabs extension object for the SuiFrens vault. */
-		suiFrensVaultCapyLabsExtension: ObjectId;
 	};
 }
 

@@ -23,31 +23,13 @@ const WALLET = "0x1";
 const OTHER_WALLET = "0x2";
 
 const ADDRESSES = {
-	suiFrens: {
-		packages: {
-			suiFrens: "0x9",
-			suiFrensBullshark: "0x8",
-			accessories: "0x10",
-			suiFrensVault: "0x11",
-			suiFrensVaultCapyLabsExtension: "0x12",
-		},
-		objects: {
-			capyLabsApp: "0x21",
-			suiFrensVault: "0x22",
-			suiFrensVaultStateV1: "0x23",
-			suiFrensVaultStateV1MetadataTable: "0x24",
-			suiFrensVaultCapyLabsExtension: "0x25",
-		},
-	},
 	faucet: {
 		packages: {
 			faucet: "0x31",
-			suiFrensGenesisWrapper: "0x32",
 		},
 		objects: {
 			faucet: "0x33",
 			config: "0x34",
-			suiFrensMint: "0x35",
 		},
 	},
 } as const;

@@ -6,7 +6,7 @@ import { Transaction } from "@mysten/sui/transactions";
 
 import type { ConfigAddresses } from "@sdk/general/types/configTypes";
 
-const { Faucet } = await import("@sdk");
+const { Faucet, FaucetNetworkError } = await import("@sdk");
 
 const { FaucetApi } = await import("@sdk/packages/faucet/api/faucetApi");
 
@@ -28,11 +28,7 @@ const API_BASE_URL = "https://sdk.test/";
 
 const WALLET = "0x1";
 
-const PAYMENT_COIN = "0x20";
-
 const SUI_TYPE = "0x2::sui::SUI";
-
-const SUI_FREN_TYPE = "0x9::suifrens::SuiFren<0x2::sui::SUI>";
 
 const FULL_ONE = `0x${"1".padStart(64, "0")}`;
 
@@ -41,31 +37,13 @@ const FULL_TWO = `0x${"2".padStart(64, "0")}`;
 const FULL_SUI = `${FULL_TWO}::sui::SUI`;
 
 const ADDRESSES = {
-	suiFrens: {
-		packages: {
-			suiFrens: "0x9",
-			suiFrensBullshark: "0x8",
-			accessories: "0x10",
-			suiFrensVault: "0x11",
-			suiFrensVaultCapyLabsExtension: "0x12",
-		},
-		objects: {
-			capyLabsApp: "0x21",
-			suiFrensVault: "0x22",
-			suiFrensVaultStateV1: "0x23",
-			suiFrensVaultStateV1MetadataTable: "0x24",
-			suiFrensVaultCapyLabsExtension: "0x25",
-		},
-	},
 	faucet: {
 		packages: {
 			faucet: "0x31",
-			suiFrensGenesisWrapper: "0x32",
 		},
 		objects: {
 			faucet: "0x33",
 			config: "0x34",
-			suiFrensMint: "0x35",
 		},
 	},
 } as const;
@@ -121,10 +99,12 @@ function makeEvent(parsedJson: JsonRecord, type = "0x11::events::Event") {
 
 function fakeApi(
 	overrides: Record<string, unknown> = {},
-	addresses: ConfigAddresses = ADDRESSES
+	addresses: ConfigAddresses = ADDRESSES,
+	network = "testnet"
 ): AftermathApiType {
 	return {
 		addresses,
+		client: { network },
 		...overrides,
 	} as unknown as AftermathApiType;
 }
@@ -162,6 +142,7 @@ export {
 	Faucet,
 	FaucetApi,
 	FaucetApiCasting,
+	FaucetNetworkError,
 	FULL_ONE,
 	FULL_SUI,
 	fakeApi,
@@ -170,9 +151,7 @@ export {
 	jest,
 	makeEvent,
 	moveCall,
-	PAYMENT_COIN,
 	requestUrl,
-	SUI_FREN_TYPE,
 	SUI_TYPE,
 	Transaction,
 	WALLET,

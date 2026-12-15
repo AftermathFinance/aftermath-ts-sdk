@@ -1,5 +1,4 @@
 import { type BcsType, bcs } from "@mysten/sui/bcs";
-import type { SuiObjectResponse } from "@mysten/sui/jsonRpc";
 import { Helpers } from "../..";
 import { FarmsApiCasting } from "../../packages/farms/api/farmsApiCasting";
 import { FaucetApiCasting } from "../../packages/faucet/api/faucetApiCasting";
@@ -8,9 +7,9 @@ import { PerpetualsApiCasting } from "../../packages/perpetuals/api/perpetualsAp
 import { PoolsApiCasting } from "../../packages/pools/api/poolsApiCasting";
 import { RouterApiCasting } from "../../packages/router/api/routerApiCasting";
 import { StakingApiCasting } from "../../packages/staking/api/stakingApiCasting";
-import { SuiFrensApiCasting } from "../../packages/suiFrens/api/suiFrensApiCasting";
 import { NftsApiCasting } from "../nfts/nftsApiCasting";
 import type { Byte, Percentage, SuiAddress } from "../types";
+import type { SuiJsonRpcTypes } from "../types/suiJsonRpcTypes";
 import { FixedUtils } from "./fixedUtils";
 import { IFixedUtils } from "./iFixedUtils";
 
@@ -31,10 +30,6 @@ export class Casting {
 	 * The pools package's casting namespace for pool, coin, and pool-event shapes.
 	 */
 	public static pools = PoolsApiCasting;
-	/**
-	 * The SuiFrens package's casting namespace for SuiFren objects and events.
-	 */
-	public static suiFrens = SuiFrensApiCasting;
 	/**
 	 * The faucet package's casting namespace for faucet objects and events.
 	 */
@@ -336,7 +331,7 @@ export class Casting {
 	 */
 	public static castObjectBcs = <T, U>(inputs: {
 		/** The object response containing `data.bcs.bcsBytes`. */
-		suiObjectResponse: SuiObjectResponse;
+		suiObjectResponse: SuiJsonRpcTypes.SuiObjectResponse;
 		/** The BCS schema for the serialized object. */
 		bcsType: BcsType<U>;
 		/** Converts the decoded BCS value to the requested result. */
@@ -359,7 +354,7 @@ export class Casting {
 	 * @throws `Error` when `data.bcs` is absent or does not contain `bcsBytes`.
 	 */
 	public static bcsBytesFromSuiObjectResponse(
-		suiObjectResponse: SuiObjectResponse
+		suiObjectResponse: SuiJsonRpcTypes.SuiObjectResponse
 	): string {
 		const rawData = suiObjectResponse.data?.bcs;
 		if (rawData && "bcsBytes" in rawData) {

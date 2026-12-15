@@ -486,9 +486,8 @@ describe("Caller", () => {
 				cursor: null,
 				limit: 10,
 			});
-			// null cursor is converted to undefined via Helpers.parseJsonWithBigint (null -> undefined)
 			expect(res.events).toEqual([{ type: "0x1::a::E" }]);
-			expect(res.nextCursor).toBeUndefined();
+			expect(res.nextCursor).toBeNull();
 			expect(calls[0].input).toContain("/api/events");
 		});
 		it("fetchApiIndexerEvents pages correctly", async () => {

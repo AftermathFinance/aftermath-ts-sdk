@@ -27,16 +27,15 @@ import { Transaction } from "@mysten/sui/transactions";
 // @dev: imported through the package barrel, not by deep path — the helper
 // modules form an import cycle that only resolves in barrel order.
 import { type AftermathApi, AftermathApi as Api, GrpcCasting } from "@sdk";
+import { makeApi } from "@test/general/fixtures/services.js";
 
 const {
 	dynamicFields: DynamicFieldsApiHelpers,
-	events: EventsApiHelpers,
 	inspections: InspectionsApiHelpers,
 	objects: ObjectsApiHelpers,
 	transactions: TransactionsApiHelpers,
 	wallet: WalletApi,
 	coin: CoinApi,
-	sui: SuiApiHelpers,
 } = Api.helpers;
 
 // =============================================================================
@@ -45,30 +44,8 @@ const {
 
 type AnyFn = (...args: never[]) => unknown;
 
-/**
- * Builds a fake `AftermathApi` carrying only the two clients.
- *
- * `jsonRpcClient` is **optional** on the real class, so `requireJsonRpcClient`
- * is mirrored here rather than left off — a helper that reaches for JSON-RPC
- * must fail the same way it would in production.
- */
-const mockApi = (inputs: {
-	client?: Record<string, AnyFn>;
-	jsonRpcClient?: Record<string, AnyFn>;
-}): AftermathApi => {
-	const jsonRpcClient = inputs.jsonRpcClient ?? {};
-	return {
-		client: inputs.client ?? {},
-		jsonRpcClient,
-		addresses: {},
-		requireJsonRpcClient: (methodName: string) => {
-			if (!jsonRpcClient) {
-				throw new Error(`${methodName} requires a \`SuiJsonRpcClient\``);
-			}
-			return jsonRpcClient;
-		},
-	} as unknown as AftermathApi;
-};
+const mockApi = (inputs: { client?: Record<string, AnyFn> }): AftermathApi =>
+	makeApi(inputs.client ?? {});
 
 const owner = {
 	$kind: "AddressOwner",
@@ -821,28 +798,13 @@ describe("DynamicFieldsApiHelpers.fetchDynamicFieldsOfTypeWithCursor", () => {
 });
 
 // =============================================================================
-//  Endpoint split — guards the remaining JSON-RPC surface from drifting
+//  Client routing
 // =============================================================================
 
 describe("client routing", () => {
-	/**
-	 * Every helper below is documented on `AftermathApi.jsonRpcClient` as
-	 * remaining JSON-RPC surface. If one of them is later ported, this test
-	 * fails and the documentation has to be updated with it. Equally, if a
-	 * *gRPC* helper is accidentally routed back through `jsonRpcClient`, the
-	 * matching assertion above (which only stubs `client`) fails.
-	 */
 	const throwing = (name: string) => () => {
 		throw new Error(`unexpected call to client.${name}`);
 	};
-
-	// @dev: these four were the tripwires plan 247 left behind for exactly this
-	// port ("if one of them is later ported, this test fails"). Plan 251 ported
-	// them, so they are inverted: `jsonRpcClient` now throws, which is the
-	// stronger direction — it fails if a helper is ever routed *back* onto
-	// JSON-RPC as well as if it never left.
-	const throwingJsonRpc = (names: string[]) =>
-		Object.fromEntries(names.map((n) => [n, throwing(`jsonRpcClient.${n}`)]));
 
 	it("fetchObjectGeneral goes through the gRPC client", async () => {
 		let hit = false;
@@ -853,7 +815,6 @@ describe("client routing", () => {
 					return { object: { objectId: "0x5", json: {} } };
 				},
 			},
-			jsonRpcClient: throwingJsonRpc(["getObject"]),
 		});
 		await new ObjectsApiHelpers(api).fetchObjectGeneral({ objectId: "0x5" });
 		expect(hit).toBe(true);
@@ -875,7 +836,6 @@ describe("client routing", () => {
 					};
 				},
 			},
-			jsonRpcClient: throwingJsonRpc(["multiGetObjects"]),
 		});
 		const objects = await new ObjectsApiHelpers(api).fetchObjectBatch({
 			objectIds: ["0x5", "0x6"],
@@ -900,7 +860,6 @@ describe("client routing", () => {
 					return pages[call++];
 				},
 			},
-			jsonRpcClient: throwingJsonRpc(["getOwnedObjects"]),
 		});
 		const objects = await new ObjectsApiHelpers(api).fetchOwnedObjects({
 			walletAddress: "0x5",
@@ -943,7 +902,6 @@ describe("client routing", () => {
 				// with no `json` view and no `objectId`, so it cannot feed a caster.
 				getDynamicField: throwing("getDynamicField"),
 			},
-			jsonRpcClient: throwingJsonRpc(["getDynamicFieldObject"]),
 		});
 		// `getDynamicObjectField` lives on `client.core`, not the client root.
 		(api.client as unknown as { core: Record<string, unknown> }).core = {
@@ -957,95 +915,5 @@ describe("client routing", () => {
 			name: { type: "u64", bcs: new Uint8Array([1]) },
 		});
 		expect(hit).toBe(true);
-	});
-
-	it("fetchTransactionsWithCursor goes through jsonRpcClient", async () => {
-		let hit = false;
-		const api = mockApi({
-			jsonRpcClient: {
-				queryTransactionBlocks: async () => {
-					hit = true;
-					return { data: [], nextCursor: null };
-				},
-			},
-		});
-		await new TransactionsApiHelpers(api).fetchTransactionsWithCursor({
-			query: {},
-		});
-		expect(hit).toBe(true);
-	});
-});
-
-// =============================================================================
-//  The optional JSON-RPC client
-// =============================================================================
-
-/**
- * `AftermathApi`'s third constructor argument is optional: JSON-RPC is a legacy
- * add-on for three helpers, not a structural dependency. These tests use the
- * **real** class rather than `mockApi`, since the behaviour under test is the
- * constructor and `requireJsonRpcClient` themselves.
- */
-describe("optional jsonRpcClient", () => {
-	const grpcClient = {} as never;
-	const addresses = {} as never;
-
-	it("constructs without a jsonRpcClient", () => {
-		const api = new Api(grpcClient, addresses);
-		expect(api.jsonRpcClient).toBeUndefined();
-		// The gRPC surface must be unaffected by its absence. (Helpers that
-		// validate `addresses` are excluded — that is a separate concern, and
-		// `addresses` is deliberately empty here.)
-		expect(api.Objects()).toBeDefined();
-		expect(api.DynamicFields()).toBeDefined();
-	});
-
-	it("returns the client when one was provided", () => {
-		const jsonRpcClient = { queryEvents: async () => ({}) } as never;
-		const api = new Api(grpcClient, addresses, jsonRpcClient);
-		expect(api.requireJsonRpcClient("Events().fetchCastEventsWithCursor")).toBe(
-			jsonRpcClient
-		);
-	});
-
-	it("throws naming the calling method when absent", () => {
-		const api = new Api(grpcClient, addresses);
-		expect(() => api.requireJsonRpcClient("Sui().fetchSystemState")).toThrow(
-			"Sui().fetchSystemState requires a `SuiJsonRpcClient`"
-		);
-	});
-
-	/**
-	 * Each of the three legacy helpers must surface the throw rather than
-	 * degrading to an empty result — a silent `[]` from a history or events read
-	 * is indistinguishable from "no data" at the call site.
-	 */
-	it.each([
-		[
-			"Events().fetchCastEventsWithCursor",
-			() =>
-				new EventsApiHelpers(
-					new Api(grpcClient, addresses)
-				).fetchCastEventsWithCursor({
-					query: {} as never,
-					eventFromEventOnChain: (e: unknown) => e,
-				}),
-		],
-		[
-			"Transactions().fetchTransactionsWithCursor",
-			() =>
-				new TransactionsApiHelpers(
-					new Api(grpcClient, addresses)
-				).fetchTransactionsWithCursor({ query: {} }),
-		],
-		[
-			"Sui().fetchSystemState",
-			() =>
-				new SuiApiHelpers(new Api(grpcClient, addresses)).fetchSystemState(),
-		],
-	])("%s throws when no jsonRpcClient was provided", async (name, call) => {
-		// @dev: asserting on the method name proves the error identifies the
-		// *caller*, which is the whole point of threading it through.
-		await expect(call()).rejects.toThrow(`${name} requires`);
 	});
 });

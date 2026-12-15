@@ -8,8 +8,8 @@ import { GrpcCasting } from "../utils/grpcCasting";
  * Simulates transactions with the configured Sui gRPC client and exposes
  * command return values as byte arrays.
  *
- * These helpers perform network I/O through `simulateTransaction`. They use
- * gRPC response types and do not require the optional JSON-RPC client.
+ * These helpers perform network I/O through `simulateTransaction` and use
+ * gRPC response types.
  */
 export class InspectionsApiHelpers {
 	/**

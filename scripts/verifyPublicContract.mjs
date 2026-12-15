@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { SuiGrpcClient } from "@mysten/sui/grpc";
 // biome-ignore lint/performance/noNamespaceImport: Inspect the built package's named exports as a consumer.
 import * as publishedSdk from "aftermath-ts-sdk";
 import {
 	Aftermath,
 	AftermathApi,
+	FaucetNetworkError,
 	isAftermathTransportError,
+	isFaucetNetworkError,
 } from "aftermath-ts-sdk";
+import ts from "typescript";
 
 test("built SDK contract works through package imports", async () => {
 	const packageJson = JSON.parse(
@@ -64,7 +68,6 @@ test("built SDK contract works through package imports", async () => {
 			"Router",
 			"Staking",
 			"Sui",
-			"SuiFrens",
 			"UserData",
 			"Prices",
 			"Wallet",
@@ -86,11 +89,30 @@ test("built SDK contract works through package imports", async () => {
 			"Router",
 			"Staking",
 			"Sui",
-			"SuiFrens",
+			"FaucetNetworkError",
 			"isAftermathTransportError",
+			"isFaucetNetworkError",
 		]) {
 			assert.ok(namedExport in publishedSdk, `${namedExport} named export`);
 		}
+		for (const removedExport of [
+			"SuiFrens",
+			"JsonRpcClientRequiredError",
+			"isJsonRpcClientRequiredError",
+		]) {
+			assert.ok(
+				!(removedExport in publishedSdk),
+				`${removedExport} must not be exported`
+			);
+		}
+		assert.throws(
+			() => sdk.Faucet(),
+			(error) =>
+				error instanceof FaucetNetworkError &&
+				isFaucetNetworkError(error) &&
+				error.network === "LOCAL" &&
+				error.source === "config"
+		);
 		assert.deepEqual(await sdk.Router().getSupportedCoins(), ["0x2::sui::SUI"]);
 		await assert.rejects(
 			sdk.Router().searchSupportedCoins({ filter: "error" }),
@@ -119,10 +141,7 @@ test("built SDK contract works through package imports", async () => {
 		const api = new AftermathApi(client, {});
 		assert.equal(api.client, client);
 		assert.equal(typeof api.Objects().fetchObject, "function");
-		assert.throws(
-			() => api.requireJsonRpcClient("Events().fetchCastEventsWithCursor"),
-			(error) => error.message.includes("requires a `SuiJsonRpcClient`")
-		);
+		assert.equal("requireJsonRpcClient" in api, false);
 
 		console.log(
 			JSON.stringify({
@@ -134,4 +153,62 @@ test("built SDK contract works through package imports", async () => {
 	} finally {
 		globalThis.fetch = originalFetch;
 	}
+});
+
+test("JSON-RPC types are exported only under the SuiJsonRpcTypes namespace", () => {
+	const declarationFile = fileURLToPath(
+		new URL("../dist/index.d.ts", import.meta.url)
+	);
+	const program = ts.createProgram([declarationFile], {
+		noEmit: true,
+		skipLibCheck: true,
+	});
+	const checker = program.getTypeChecker();
+	const sourceFile = program.getSourceFile(declarationFile);
+	assert.ok(sourceFile, "dist/index.d.ts must load");
+	const moduleSymbol = checker.getSymbolAtLocation(sourceFile);
+	assert.ok(moduleSymbol, "dist/index.d.ts must be a module");
+
+	const rootExports = checker.getExportsOfModule(moduleSymbol);
+	const rootNames = new Set(rootExports.map((symbol) => symbol.getName()));
+	const namespaceSymbol = rootExports.find(
+		(symbol) => symbol.getName() === "SuiJsonRpcTypes"
+	);
+	assert.ok(namespaceSymbol, "SuiJsonRpcTypes must be a root export");
+	for (const removed of [
+		"SuiJsonRpcClientLike",
+		"SuiJsonRpcClientMethod",
+		"SingleJsonRpcMethod",
+		"JsonRpcClientRequiredError",
+	]) {
+		assert.equal(rootNames.has(removed), false, `${removed} was removed`);
+	}
+
+	const resolvedNamespace =
+		// biome-ignore lint/suspicious/noBitwiseOperators: TypeScript symbol flags are bitmasks.
+		namespaceSymbol.flags & ts.SymbolFlags.Alias
+			? checker.getAliasedSymbol(namespaceSymbol)
+			: namespaceSymbol;
+	const memberNames = checker
+		.getExportsOfModule(resolvedNamespace)
+		.map((symbol) => symbol.getName());
+	assert.ok(memberNames.length > 0, "SuiJsonRpcTypes must have members");
+	for (const removed of [
+		"QueryEventsParams",
+		"QueryTransactionBlocksParams",
+		"GetLatestSuiSystemStateParams",
+		"SuiEventFilter",
+	]) {
+		assert.equal(
+			memberNames.includes(removed),
+			false,
+			`SuiJsonRpcTypes.${removed} was trimmed`
+		);
+	}
+	const leaked = memberNames.filter((name) => rootNames.has(name));
+	assert.deepEqual(
+		leaked,
+		[],
+		"SuiJsonRpcTypes members must not be root exports"
+	);
 });

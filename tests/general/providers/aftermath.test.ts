@@ -19,17 +19,15 @@ import {
 } from "@test/general/fixtures/services.js";
 
 describe("AftermathApi and Aftermath provider construction", () => {
-	it("constructs general low-level helpers around one client and preserves optional JSON-RPC selection", () => {
+	it("constructs general low-level helpers around one client", () => {
 		const client = { clientMarker: true };
-		const jsonRpcClient = { jsonRpcMarker: true };
 		const addresses: ConfigAddresses = {
 			nfts: { packages: { mystenTransferPolicy: PACKAGE_NFT } },
 		};
-		const api = makeApi(client, addresses, jsonRpcClient);
+		const api = makeApi(client, addresses);
 
 		expect(api.client).toBe(client);
 		expect(api.addresses).toBe(addresses);
-		expect(api.requireJsonRpcClient("test seam")).toBe(jsonRpcClient);
 		expect(api.DynamicFields()).toBeInstanceOf(DynamicFieldsApiHelpers);
 		expect(api.Events()).toBeInstanceOf(EventsApiHelpers);
 		expect(api.Inspections()).toBeInstanceOf(InspectionsApiHelpers);
@@ -37,15 +35,6 @@ describe("AftermathApi and Aftermath provider construction", () => {
 		expect(api.Transactions()).toBeInstanceOf(TransactionsApiHelpers);
 		expect(api.Wallet()).toBeInstanceOf(WalletApi);
 		expect(api.Nfts()).toBeInstanceOf(NftsApi);
-	});
-
-	it("describes the missing JSON-RPC dependency at the public boundary", () => {
-		const api = makeApi({});
-		expect(() =>
-			api.requireJsonRpcClient("Events().fetchCastEventsWithCursor")
-		).toThrow(
-			"Events().fetchCastEventsWithCursor requires a `SuiJsonRpcClient`"
-		);
 	});
 
 	it("uses a prebuilt API without address discovery or Sui network calls", async () => {
@@ -64,6 +53,7 @@ describe("AftermathApi and Aftermath provider construction", () => {
 		expect(aftermath.Wallet(OWNER)).toMatchObject({ address: OWNER, api });
 		expect(aftermath.Prices()).toBeInstanceOf(Prices);
 		expect(aftermath.DynamicGas()).toBeInstanceOf(DynamicGas);
+		expect(aftermath.DynamicGas().api).toBe(api);
 		expect(aftermath.Sui().api).toBe(api);
 		expect(aftermath.Coin().api).toBe(api);
 		expect(aftermath.Router().config).toBe(aftermath.config);
@@ -133,5 +123,20 @@ describe("AftermathApi and Aftermath provider construction", () => {
 		const addressCalls = installFetch({});
 		await expect(aftermath.getAddresses()).resolves.toEqual({});
 		expect(addressCalls[0]?.input).toBe("https://sdk.test/gateway/addresses");
+	});
+
+	it("bootstraps an API from only a gRPC client and addresses", async () => {
+		const aftermath = await Aftermath.create({
+			baseUrl: "https://sdk.test/",
+			network: "MAINNET",
+			addresses: {},
+		});
+		const api = aftermath.Sui().api;
+		if (!api) {
+			throw new Error("Aftermath.create did not bootstrap an API");
+		}
+
+		expect(api.client).toBeDefined();
+		expect(api.addresses).toEqual({});
 	});
 });

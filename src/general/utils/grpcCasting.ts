@@ -1,11 +1,6 @@
 import type { SuiClientTypes } from "@mysten/sui/client";
-import type {
-	CoinStruct,
-	DisplayFieldsResponse,
-	DynamicFieldInfo,
-	SuiObjectResponse,
-} from "@mysten/sui/jsonRpc";
 import { fromBase64, toBase64 } from "@mysten/sui/utils";
+import type { SuiJsonRpcTypes } from "../types/suiJsonRpcTypes";
 
 /**
  * The gRPC object view consumed by the SDK's object casters.
@@ -51,7 +46,7 @@ export class GrpcCasting {
 	 */
 	public static coinStructFromGrpcCoin = (
 		coin: SuiClientTypes.Coin
-	): CoinStruct => ({
+	): SuiJsonRpcTypes.CoinStruct => ({
 		coinType: GrpcCasting.innerCoinTypeFromCoinObjectType(coin.type),
 		coinObjectId: coin.objectId,
 		version: coin.version,
@@ -100,7 +95,7 @@ export class GrpcCasting {
 	 */
 	public static dynamicFieldInfoFromGrpcEntry = (
 		entry: SuiClientTypes.DynamicFieldEntry
-	): DynamicFieldInfo =>
+	): SuiJsonRpcTypes.DynamicFieldInfo =>
 		({
 			name: {
 				type: entry.name.type,
@@ -111,7 +106,7 @@ export class GrpcCasting {
 			type: entry.$kind,
 			objectType: entry.valueType,
 			objectId: entry.fieldId,
-		}) as unknown as DynamicFieldInfo;
+		}) as unknown as SuiJsonRpcTypes.DynamicFieldInfo;
 
 	// =========================================================================
 	//  Objects
@@ -130,7 +125,7 @@ export class GrpcCasting {
 	 */
 	public static suiObjectResponseFromGrpcObjectBcs = (
 		object: SuiClientTypes.Object<{ content: true }>
-	): SuiObjectResponse =>
+	): SuiJsonRpcTypes.SuiObjectResponse =>
 		({
 			data: {
 				objectId: object.objectId,
@@ -145,7 +140,7 @@ export class GrpcCasting {
 					bcsBytes: toBase64(object.content),
 				},
 			},
-		}) as unknown as SuiObjectResponse;
+		}) as unknown as SuiJsonRpcTypes.SuiObjectResponse;
 
 	/**
 	 * Reshapes a gRPC `Display` into a JSON-RPC-shaped display response.
@@ -162,7 +157,7 @@ export class GrpcCasting {
 	 */
 	public static displayFieldsResponseFromGrpcDisplay = (
 		display: SuiClientTypes.Display | null | undefined
-	): DisplayFieldsResponse => {
+	): SuiJsonRpcTypes.DisplayFieldsResponse => {
 		const output = display?.output ?? null;
 		if (output === null) {
 			const errors = display?.errors ?? null;

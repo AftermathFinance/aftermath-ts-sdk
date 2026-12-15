@@ -2,7 +2,7 @@
 
 Create an `Aftermath` provider when your application wants the SDK to resolve
 network-specific addresses and construct the Sui clients. This guide assumes
-that you installed `aftermath-ts-sdk` and its `@mysten/sui` 2.x peer dependency.
+that you installed `aftermath-ts-sdk` and its `@mysten/sui` 3.x peer dependency.
 
 For the provider model, see [Understand the provider layers](../explanation/provider-layers.md).
 
@@ -49,8 +49,8 @@ const sdk = await Aftermath.create({
 ```
 
 Keep the host in `baseUrl` and the path segment in `apiEndpoint`. The factory
-passes `fullnodeUrl` to `SuiGrpcClient` as `baseUrl` and to
-`SuiJsonRpcClient` as `url` when it constructs those clients.
+passes `fullnodeUrl` to `SuiGrpcClient` as `baseUrl` when it constructs that
+client. It does not construct a JSON-RPC client.
 
 ## Reuse resolved addresses
 
@@ -74,17 +74,15 @@ network cannot configure package-backed transactions on another network.
 
 ## Supply a pre-built API provider
 
-Pass `api` when your application owns the Sui client lifecycle or needs to
-choose the optional JSON-RPC client itself:
+Pass `api` when your application owns the Sui client lifecycle:
 
 ```ts
 const sdk = await Aftermath.create({ api: existingApi });
 ```
 
-Here, `existingApi` is an `AftermathApi` that already contains the Sui client,
-the matching `ConfigAddresses`, and, when needed, a `SuiJsonRpcClient`. This
-option skips address discovery, `SuiGrpcClient` construction, and
-`SuiJsonRpcClient` construction.
+Here, `existingApi` is an `AftermathApi` that already contains the Sui client
+and the matching `ConfigAddresses`. This option skips address discovery and
+`SuiGrpcClient` construction.
 
 The factory still creates HTTP-backed accessors from its own options. Set
 `network`, `baseUrl`, or `apiEndpoint` when those accessors must use a custom
@@ -112,7 +110,5 @@ const api = new AftermathApi(client, addresses);
 const poolsApi = api.Pools();
 ```
 
-Constructing `AftermathApi` performs no network I/O. Its helper methods do. Most
-fullnode helpers use gRPC. Add a `SuiJsonRpcClient` as the third constructor
-argument only for the direct compatibility methods or wrappers listed in
-[Understand the remaining JSON-RPC calls](../../README.md#understand-the-remaining-json-rpc-calls).
+Constructing `AftermathApi` performs no network I/O. Its helper methods do, and
+every fullnode helper uses gRPC.

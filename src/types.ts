@@ -11,4 +11,3 @@ export * from "./packages/referrals/referralsTypes";
 export * from "./packages/rewards/rewardsTypes";
 export * from "./packages/router/routerTypes";
 export * from "./packages/staking/stakingTypes";
-export * from "./packages/suiFrens/suiFrensTypes";
