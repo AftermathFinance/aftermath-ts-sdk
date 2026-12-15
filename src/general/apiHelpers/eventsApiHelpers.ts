@@ -134,7 +134,8 @@ export class EventsApiHelpers {
 	 * `EventId` cursor and a page limit, so the callback determines the transport
 	 * and query. It keeps events in page order, stops before the first event whose
 	 * timestamp is more than `timeMs` milliseconds older than `Date.now()`, and
-	 * stops after 20 pages even when the callback keeps returning a cursor.
+	 * stops at an empty page or a `null` or `undefined` cursor, and stops after
+	 * 20 pages even when the callback keeps returning a cursor.
 	 * Events without a timestamp are not treated as stale.
 	 *
 	 * @param inputs - The page fetcher, time window in milliseconds, and optional
@@ -175,7 +176,12 @@ export class EventsApiHelpers {
 				...(endIndex < 0 ? events : events.slice(0, endIndex))
 			);
 
-			if (events.length === 0 || nextCursor === null || endIndex >= 0) {
+			if (
+				events.length === 0 ||
+				nextCursor === null ||
+				nextCursor === undefined ||
+				endIndex >= 0
+			) {
 				return eventsWithinTime;
 			}
 			cursor = nextCursor;
@@ -185,7 +191,7 @@ export class EventsApiHelpers {
 
 	/**
 	 * Fetches every event page until the callback returns an empty page or a
-	 * `null` cursor.
+	 * `null` or `undefined` cursor.
 	 *
 	 * This method does not perform I/O itself. `fetchEventsFunc` receives the
 	 * current `EventId` cursor and a page limit and may use any supported source.
@@ -217,7 +223,11 @@ export class EventsApiHelpers {
 			});
 			allEvents.push(...events);
 
-			if (events.length === 0 || nextCursor === null) {
+			if (
+				events.length === 0 ||
+				nextCursor === null ||
+				nextCursor === undefined
+			) {
 				done = true;
 			} else {
 				cursor = nextCursor;

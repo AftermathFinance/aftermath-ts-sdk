@@ -1,3 +1,4 @@
+import { Helpers } from "@test/general/fixtures/core.js";
 import {
 	EventsApiHelpers,
 	event,
@@ -103,6 +104,49 @@ describe("EventsApiHelpers", () => {
 			cursor: { txDigest: "next", eventSeq: "1" },
 			limit: 3,
 		});
+	});
+
+	it("stops at an HTTP-decoded final page whose null cursor became undefined", async () => {
+		const finalPage = Helpers.parseJsonWithBigint(
+			JSON.stringify({
+				events: [event("only", undefined, "tx-only")],
+				nextCursor: null,
+			})
+		);
+		const fetchEventsFunc = jest
+			.fn()
+			.mockResolvedValueOnce(finalPage)
+			.mockResolvedValue({
+				events: [event("repeat", undefined, "tx-repeat")],
+				nextCursor: null,
+			});
+
+		await expect(
+			new EventsApiHelpers(makeApi({})).fetchAllEvents({ fetchEventsFunc })
+		).resolves.toEqual([event("only", undefined, "tx-only")]);
+		expect(fetchEventsFunc).toHaveBeenCalledTimes(1);
+	});
+
+	it("stops the time-window pager at an undefined cursor", async () => {
+		jest.spyOn(Date, "now").mockReturnValue(1_000_000);
+		const fetchEventsFunc = jest
+			.fn()
+			.mockResolvedValueOnce({
+				events: [event("fresh", 999_900, "tx-fresh")],
+				nextCursor: undefined,
+			})
+			.mockResolvedValue({
+				events: [event("fresh", 999_900, "tx-repeat")],
+				nextCursor: null,
+			});
+
+		await expect(
+			new EventsApiHelpers(makeApi({})).fetchEventsWithinTime({
+				fetchEventsFunc,
+				timeMs: 1000,
+			})
+		).resolves.toEqual([event("fresh", 999_900, "tx-fresh")]);
+		expect(fetchEventsFunc).toHaveBeenCalledTimes(1);
 	});
 
 	it("supports event type matching, exact matching, callback resolution, and transaction search", () => {
