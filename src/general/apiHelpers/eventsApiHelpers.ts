@@ -7,6 +7,13 @@ import type {
 import type { AftermathApi } from "../providers/aftermathApi";
 import type { SuiJsonRpcTypes } from "../types/suiJsonRpcTypes";
 
+const eventIdKey = (
+	eventId: SuiJsonRpcTypes.EventId | undefined
+): string | undefined =>
+	eventId === undefined
+		? undefined
+		: `${String(eventId.txDigest)}:${String(eventId.eventSeq)}`;
+
 /**
  * Paginates and locally casts Sui events.
  *
@@ -50,8 +57,9 @@ export class EventsApiHelpers {
 	 * `EventId` cursor and a page limit, so the callback determines the transport
 	 * and query. It keeps events in page order, stops before the first event whose
 	 * timestamp is more than `timeMs` milliseconds older than `Date.now()`, and
-	 * stops at an empty page or a `null` or `undefined` cursor, and stops after
-	 * 20 pages even when the callback keeps returning a cursor.
+	 * stops at an empty page, a `null` or `undefined` cursor, or a cursor equal
+	 * to the one it just requested, and stops after 20 pages even when the
+	 * callback keeps returning a cursor.
 	 * Events without a timestamp are not treated as stale.
 	 *
 	 * @param inputs - The page fetcher, time window in milliseconds, and optional
@@ -80,6 +88,7 @@ export class EventsApiHelpers {
 			loopCount < EventsApiHelpers.constants.maxLoops;
 			loopCount++
 		) {
+			const requestedCursorKey = eventIdKey(cursor);
 			const { events, nextCursor } = await fetchEventsFunc({
 				cursor,
 				limit,
@@ -98,6 +107,7 @@ export class EventsApiHelpers {
 				events.length === 0 ||
 				nextCursor === null ||
 				nextCursor === undefined ||
+				eventIdKey(nextCursor) === requestedCursorKey ||
 				endIndex >= 0
 			) {
 				return eventsWithinTime;
@@ -108,8 +118,8 @@ export class EventsApiHelpers {
 	};
 
 	/**
-	 * Fetches every event page until the callback returns an empty page or a
-	 * `null` or `undefined` cursor.
+	 * Fetches every event page until the callback returns an empty page, a
+	 * `null` or `undefined` cursor, or the cursor it was just given.
 	 *
 	 * This method does not perform I/O itself. `fetchEventsFunc` receives the
 	 * current `EventId` cursor and a page limit and may use any supported source.
@@ -137,6 +147,7 @@ export class EventsApiHelpers {
 		let done = false;
 
 		while (!done) {
+			const requestedCursorKey = eventIdKey(cursor);
 			const { events, nextCursor } = await fetchEventsFunc({
 				cursor,
 				limit,
@@ -146,7 +157,8 @@ export class EventsApiHelpers {
 			if (
 				events.length === 0 ||
 				nextCursor === null ||
-				nextCursor === undefined
+				nextCursor === undefined ||
+				eventIdKey(nextCursor) === requestedCursorKey
 			) {
 				done = true;
 			} else {

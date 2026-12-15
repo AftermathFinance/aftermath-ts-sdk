@@ -56,4 +56,17 @@ describe("WalletApi", () => {
 			cursor: "balance-cursor",
 		});
 	});
+
+	it("stops paging balances when a page repeats the cursor it was given", async () => {
+		const listBalances = jest.fn().mockResolvedValue({
+			balances: [{ coinType: "0x2::sui::SUI", balance: "1" }],
+			cursor: "stuck",
+			hasNextPage: true,
+		});
+
+		await new WalletApi(makeApi({ listBalances })).fetchAllCoinBalances({
+			walletAddress: OWNER,
+		});
+		expect(listBalances).toHaveBeenCalledTimes(2);
+	});
 });

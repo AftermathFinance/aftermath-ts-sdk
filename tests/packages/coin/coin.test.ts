@@ -291,6 +291,64 @@ describe("Coin API client routing and transaction seams", () => {
 		]);
 	});
 
+	it("stops coin pagination when a page repeats the cursor it was given", async () => {
+		let calls = 0;
+		const api = providerWithClient({
+			listCoins: () => {
+				calls += 1;
+				return {
+					objects: [grpcCoin(`0x${calls}`, "1")],
+					hasNextPage: true,
+					cursor: "stuck",
+				};
+			},
+		});
+
+		await expect(
+			api.Coin().fetchAllCoins({ walletAddress: "0x5", coinType: CUSTOM_COIN })
+		).resolves.toHaveLength(2);
+		expect(calls).toBe(2);
+
+		calls = 0;
+		await expect(
+			api.Coin().fetchCoinsWithAtLeastAmount({
+				walletAddress: "0x5",
+				coinType: CUSTOM_COIN,
+				coinAmount: 100n,
+			})
+		).rejects.toThrow("wallet does not have coins of sufficient balance");
+		expect(calls).toBe(2);
+	});
+
+	it("counts a coin replayed across pages once", async () => {
+		let calls = 0;
+		const api = providerWithClient({
+			listCoins: () => {
+				calls += 1;
+				return {
+					objects: [grpcCoin("0x6", "6")],
+					hasNextPage: calls < 3,
+					cursor: `page-${calls}`,
+				};
+			},
+		});
+
+		await expect(
+			api.Coin().fetchCoinsWithAtLeastAmount({
+				walletAddress: "0x5",
+				coinType: CUSTOM_COIN,
+				coinAmount: 10n,
+			})
+		).rejects.toThrow("wallet does not have coins of sufficient balance");
+		expect(calls).toBe(3);
+
+		calls = 0;
+		await expect(
+			api.Coin().fetchAllCoins({ walletAddress: "0x5", coinType: CUSTOM_COIN })
+		).resolves.toHaveLength(1);
+		expect(calls).toBe(3);
+	});
+
 	it("uses the non-sponsored CoinWithBalance intent after checking total balance", async () => {
 		const balanceInputs: JsonRecord[] = [];
 		const api = providerWithClient({

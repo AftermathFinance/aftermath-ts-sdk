@@ -98,6 +98,86 @@ describe("EventsApiHelpers", () => {
 		).resolves.toEqual([event("typed", undefined, "tx-typed")]);
 	});
 
+	it("stops both pagers when the callback repeats the cursor it was given", async () => {
+		const repeated = { txDigest: "same", eventSeq: "4" };
+		const repeatingPages = () =>
+			jest
+				.fn()
+				.mockResolvedValueOnce({
+					events: [event("first", undefined, "tx-1")],
+					nextCursor: repeated,
+				})
+				.mockResolvedValue({
+					events: [event("again", undefined, "tx-2")],
+					nextCursor: { ...repeated },
+				});
+		const helper = new EventsApiHelpers(makeApi({}));
+
+		const allEventsFunc = repeatingPages();
+		await expect(
+			helper.fetchAllEvents({ fetchEventsFunc: allEventsFunc })
+		).resolves.toHaveLength(2);
+		expect(allEventsFunc).toHaveBeenCalledTimes(2);
+
+		const withinTimeFunc = repeatingPages();
+		await expect(
+			helper.fetchEventsWithinTime({
+				fetchEventsFunc: withinTimeFunc,
+				timeMs: 1000,
+			})
+		).resolves.toHaveLength(2);
+		expect(withinTimeFunc).toHaveBeenCalledTimes(2);
+	});
+
+	it("keeps paging when the callback advances the cursor object in place", async () => {
+		const pageCursor = { txDigest: "tx", eventSeq: "1" };
+		const advancingPages = () => {
+			let page = 0;
+			return jest.fn().mockImplementation(() => {
+				page += 1;
+				pageCursor.eventSeq = String(page);
+				return Promise.resolve({
+					events: [event(`page-${page}`, undefined, `tx-${page}`)],
+					nextCursor: page < 3 ? pageCursor : null,
+				});
+			});
+		};
+		const helper = new EventsApiHelpers(makeApi({}));
+
+		const allEventsFunc = advancingPages();
+		await expect(
+			helper.fetchAllEvents({ fetchEventsFunc: allEventsFunc })
+		).resolves.toHaveLength(3);
+		expect(allEventsFunc).toHaveBeenCalledTimes(3);
+
+		const withinTimeFunc = advancingPages();
+		await expect(
+			helper.fetchEventsWithinTime({
+				fetchEventsFunc: withinTimeFunc,
+				timeMs: 1000,
+			})
+		).resolves.toHaveLength(3);
+		expect(withinTimeFunc).toHaveBeenCalledTimes(3);
+	});
+
+	it("compares event cursors by value across string and numeric sequence numbers", async () => {
+		const fetchEventsFunc = jest
+			.fn()
+			.mockResolvedValueOnce({
+				events: [event("first", undefined, "tx-1")],
+				nextCursor: { txDigest: "same", eventSeq: "4" },
+			})
+			.mockResolvedValue({
+				events: [event("again", undefined, "tx-2")],
+				nextCursor: { txDigest: "same", eventSeq: 4 },
+			});
+
+		await expect(
+			new EventsApiHelpers(makeApi({})).fetchAllEvents({ fetchEventsFunc })
+		).resolves.toHaveLength(2);
+		expect(fetchEventsFunc).toHaveBeenCalledTimes(2);
+	});
+
 	it("stops the time-window pager at an undefined cursor", async () => {
 		jest.spyOn(Date, "now").mockReturnValue(1_000_000);
 		const fetchEventsFunc = jest
@@ -211,9 +291,13 @@ describe("EventsApiHelpers", () => {
 	});
 
 	it("caps time-window pagination at its deterministic loop limit", async () => {
-		const fetchEventsFunc = jest.fn().mockResolvedValue({
-			events: [event("fresh", undefined, "tx-fresh")],
-			nextCursor: { txDigest: "next", eventSeq: "1" },
+		let page = 0;
+		const fetchEventsFunc = jest.fn().mockImplementation(() => {
+			page += 1;
+			return Promise.resolve({
+				events: [event("fresh", undefined, "tx-fresh")],
+				nextCursor: { txDigest: "next", eventSeq: String(page) },
+			});
 		});
 
 		await expect(

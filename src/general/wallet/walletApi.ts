@@ -123,7 +123,10 @@ export class WalletApi {
 			}
 
 			cursor =
-				page.balances.length > 0 && page.hasNextPage && page.cursor
+				page.balances.length > 0 &&
+				page.hasNextPage &&
+				page.cursor &&
+				page.cursor !== cursor
 					? page.cursor
 					: undefined;
 		} while (cursor !== undefined);

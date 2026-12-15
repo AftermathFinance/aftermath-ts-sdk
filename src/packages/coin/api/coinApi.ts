@@ -121,6 +121,7 @@ export class CoinApi {
 	 *
 	 * The method selects the largest balances found across pages and stops after
 	 * 50 pages to avoid creating an oversized transaction for a dust-heavy wallet.
+	 * A coin returned on more than one page is counted once.
 	 *
 	 * @param inputs.walletAddress - Address whose coin objects to query.
 	 * @param inputs.coinType - Coin type to query.
@@ -133,7 +134,7 @@ export class CoinApi {
 		coinType: CoinType;
 		coinAmount: Balance;
 	}): Promise<SuiJsonRpcTypes.CoinStruct[]> => {
-		const allCoinData: SuiJsonRpcTypes.CoinStruct[] = [];
+		const coinsById = new Map<string, SuiJsonRpcTypes.CoinStruct>();
 		let cursor: string | null | undefined;
 
 		for (let page = 0; page < MAX_COIN_FETCH_PAGES; page++) {
@@ -147,9 +148,10 @@ export class CoinApi {
 					cursor,
 				});
 
-			allCoinData.push(
-				...paginatedCoins.objects.map(GrpcCasting.coinStructFromGrpcCoin)
-			);
+			for (const coin of paginatedCoins.objects) {
+				coinsById.set(coin.objectId, GrpcCasting.coinStructFromGrpcCoin(coin));
+			}
+			const allCoinData = [...coinsById.values()];
 
 			// Return the fewest (largest) coins fetched so far that cover the
 			// amount. Exiting as soon as they do keeps pagination proportional
@@ -170,7 +172,8 @@ export class CoinApi {
 			if (
 				paginatedCoins.objects.length === 0 ||
 				!paginatedCoins.hasNextPage ||
-				!paginatedCoins.cursor
+				!paginatedCoins.cursor ||
+				paginatedCoins.cursor === cursor
 			) {
 				throw new Error("wallet does not have coins of sufficient balance");
 			}
@@ -185,7 +188,7 @@ export class CoinApi {
 	 * Fetches every owned coin object for a coin type.
 	 *
 	 * The method follows all available pages and returns the objects sorted by
-	 * numeric coin object ID in ascending order.
+	 * numeric coin object ID in ascending order, with each coin object once.
 	 *
 	 * @param inputs.walletAddress - Address whose coin objects to query.
 	 * @param inputs.coinType - Coin type to query.
@@ -195,7 +198,7 @@ export class CoinApi {
 		walletAddress: SuiAddress;
 		coinType: CoinType;
 	}): Promise<SuiJsonRpcTypes.CoinStruct[]> => {
-		const allCoinData: SuiJsonRpcTypes.CoinStruct[] = [];
+		const coinsById = new Map<string, SuiJsonRpcTypes.CoinStruct>();
 		let cursor: string | undefined;
 
 		do {
@@ -206,19 +209,20 @@ export class CoinApi {
 					cursor,
 				});
 
-			allCoinData.push(
-				...paginatedCoins.objects.map(GrpcCasting.coinStructFromGrpcCoin)
-			);
+			for (const coin of paginatedCoins.objects) {
+				coinsById.set(coin.objectId, GrpcCasting.coinStructFromGrpcCoin(coin));
+			}
 
 			cursor =
 				paginatedCoins.objects.length > 0 &&
 				paginatedCoins.hasNextPage &&
-				paginatedCoins.cursor
+				paginatedCoins.cursor &&
+				paginatedCoins.cursor !== cursor
 					? paginatedCoins.cursor
 					: undefined;
 		} while (cursor !== undefined);
 
-		return allCoinData.sort((b, a) =>
+		return [...coinsById.values()].sort((b, a) =>
 			Number(BigInt(b.coinObjectId) - BigInt(a.coinObjectId))
 		);
 	};

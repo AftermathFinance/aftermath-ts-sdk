@@ -87,8 +87,8 @@ export class DynamicFieldsApiHelpers {
 	 * Fetches every page of dynamic fields for a parent object and returns the
 	 * fields that match the optional type filter.
 	 *
-	 * This method performs gRPC network I/O until it receives an empty page or a
-	 * `null` or `undefined` cursor. It uses `limitStepSize` for every request and
+	 * This method performs gRPC network I/O until it receives an empty page, a
+	 * `null` or `undefined` cursor, or the cursor it just requested. It uses `limitStepSize` for every request and
 	 * defaults to 256 fields per request. The result does not include a cursor
 	 * because this method consumes the complete listing. When a type filter removes every
 	 * field from a page, the implementation treats that filtered page as empty
@@ -106,6 +106,7 @@ export class DynamicFieldsApiHelpers {
 		let allDynamicFields: SuiJsonRpcTypes.DynamicFieldInfo[] = [];
 		let cursor: ObjectId | undefined;
 		do {
+			const requestedCursor = cursor === undefined ? undefined : String(cursor);
 			const dynamicFieldsWithCursor: DynamicFieldsWithCursor =
 				await this.fetchDynamicFieldsOfTypeWithCursor({
 					...inputs,
@@ -120,7 +121,8 @@ export class DynamicFieldsApiHelpers {
 			if (
 				dynamicFields.length === 0 ||
 				dynamicFieldsWithCursor.nextCursor === null ||
-				dynamicFieldsWithCursor.nextCursor === undefined
+				dynamicFieldsWithCursor.nextCursor === undefined ||
+				String(dynamicFieldsWithCursor.nextCursor) === requestedCursor
 			) {
 				return allDynamicFields;
 			}
@@ -166,7 +168,8 @@ export class DynamicFieldsApiHelpers {
 	 * This helper does not call a network client directly. `fetchFunc` decides
 	 * whether each page comes from gRPC, JSON-RPC, or another source. Pages use
 	 * `limitStepSize`, which defaults to 256. The method stops on an empty page,
-	 * a `null` or `undefined` cursor, or the first page for which `isComplete` returns `true`.
+	 * a `null` or `undefined` cursor, a cursor equal to the one it just requested
+	 * (returned as `null`), or the first page for which `isComplete` returns `true`.
 	 * When the predicate stops the loop, the returned cursor still points to the
 	 * first unprocessed page.
 	 *
@@ -192,6 +195,8 @@ export class DynamicFieldsApiHelpers {
 		let currentCursor = cursor ?? null;
 
 		do {
+			const requestedCursor =
+				currentCursor === null ? null : String(currentCursor);
 			const dynamicFieldsWithCursor = await fetchFunc({
 				cursor: currentCursor ?? undefined,
 				limit:
@@ -203,10 +208,15 @@ export class DynamicFieldsApiHelpers {
 
 			allDynamicFields = [...allDynamicFields, ...fetchedDynamicFields];
 
-			if (fetchedDynamicFields.length === 0 || nextCursor === null) {
+			if (
+				fetchedDynamicFields.length === 0 ||
+				nextCursor === null ||
+				String(nextCursor) === requestedCursor
+			) {
 				return {
 					dynamicFieldObjects: allDynamicFields,
-					nextCursor,
+					nextCursor:
+						String(nextCursor) === requestedCursor ? null : nextCursor,
 				};
 			}
 
@@ -233,7 +243,8 @@ export class DynamicFieldsApiHelpers {
 	 * @param inputs - The parent object, optional cursor, page limit, and type
 	 * filter. `limit` is a number of fields. `cursor` is the last field object ID
 	 * from the previous page.
-	 * @returns A page of `DynamicFieldInfo` values and a nullable next cursor.
+	 * @returns A page of `DynamicFieldInfo` values and the next cursor, which
+	 * is `null` when the node reports no later page.
 	 * @throws Errors from `AftermathApi.client.listDynamicFields`.
 	 */
 	public fetchDynamicFieldsOfTypeWithCursor = async (
@@ -271,7 +282,9 @@ export class DynamicFieldsApiHelpers {
 								: dynamicFieldType(dynamicField.objectType)
 					);
 
-		const nextCursor = dynamicFieldsResponse.cursor;
+		const nextCursor = dynamicFieldsResponse.hasNextPage
+			? (dynamicFieldsResponse.cursor ?? null)
+			: null;
 		return {
 			dynamicFields,
 			nextCursor,

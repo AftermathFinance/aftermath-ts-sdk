@@ -166,7 +166,8 @@ export class ObjectsApiHelpers {
 	 *
 	 * The method performs paginated gRPC network I/O. Each request uses a limit
 	 * of 50 objects and follows the returned cursor while `hasNextPage` is true.
-	 * An empty page, a false `hasNextPage`, or a missing cursor ends pagination.
+	 * An empty page, a false `hasNextPage`, a missing cursor, or a cursor equal
+	 * to the one just requested ends pagination.
 	 * The helper requests `json: true` and requests `display` only when
 	 * `withDisplay` is `true`; the optional `include` value is not used to
 	 * override these flags.
@@ -204,7 +205,8 @@ export class ObjectsApiHelpers {
 			if (
 				paginatedObjects.objects.length === 0 ||
 				!paginatedObjects.hasNextPage ||
-				!paginatedObjects.cursor
+				!paginatedObjects.cursor ||
+				paginatedObjects.cursor === cursor
 			) {
 				return allObjectData;
 			}
