@@ -7,7 +7,6 @@ import { PerpetualsApiCasting } from "../../packages/perpetuals/api/perpetualsAp
 import { PoolsApiCasting } from "../../packages/pools/api/poolsApiCasting";
 import { RouterApiCasting } from "../../packages/router/api/routerApiCasting";
 import { StakingApiCasting } from "../../packages/staking/api/stakingApiCasting";
-import { SuiFrensApiCasting } from "../../packages/suiFrens/api/suiFrensApiCasting";
 import { NftsApiCasting } from "../nfts/nftsApiCasting";
 import type { Byte, Percentage, SuiAddress } from "../types";
 import type { SuiJsonRpcTypes } from "../types/suiJsonRpcTypes";
@@ -31,10 +30,6 @@ export class Casting {
 	 * The pools package's casting namespace for pool, coin, and pool-event shapes.
 	 */
 	public static pools = PoolsApiCasting;
-	/**
-	 * The SuiFrens package's casting namespace for SuiFren objects and events.
-	 */
-	public static suiFrens = SuiFrensApiCasting;
 	/**
 	 * The faucet package's casting namespace for faucet objects and events.
 	 */

@@ -1,18 +1,6 @@
-import {
-	JsonRpcClientRequiredError,
-	jestApi,
-	makeSystemStateSummary,
-	makeValidatorSummary,
-	type SuiJsonRpcClientLike,
-} from "@test/general/fixtures/services.js";
-import {
-	AftermathApi,
-	installJsonFetch,
-	PADDED_TWO,
-	Sui,
-} from "@test/packages/sui/fixtures.js";
+import { installJsonFetch, Sui } from "@test/packages/sui/fixtures.js";
 
-describe("Sui HTTP and JSON-RPC seams", () => {
+describe("Sui HTTP system state", () => {
 	it("fetches system state through the Aftermath API endpoint and parses bigint fields", async () => {
 		const calls = installJsonFetch({
 			epoch: "42n",
@@ -36,36 +24,5 @@ describe("Sui HTTP and JSON-RPC seams", () => {
 		await expect(
 			new Sui({ baseUrl: "https://sdk.test" }).getSystemState()
 		).rejects.toMatchObject({ kind: "http", status: 503 });
-	});
-
-	it("routes the deprecated fullnode helper through an injected JSON-RPC client", async () => {
-		const getLatestSuiSystemState = jestApi
-			.fn<NonNullable<SuiJsonRpcClientLike["getLatestSuiSystemState"]>>()
-			.mockResolvedValue(
-				makeSystemStateSummary({
-					epoch: "8",
-					activeValidators: [
-						makeValidatorSummary({ suiAddress: "0x2", nextEpochStake: "10" }),
-					],
-				})
-			);
-		const provider = new AftermathApi(
-			{} as never,
-			{},
-			{ getLatestSuiSystemState }
-		);
-
-		const state = await provider.Sui().fetchSystemState();
-		expect(getLatestSuiSystemState).toHaveBeenCalledTimes(1);
-		expect(state.epoch).toBe("8");
-		expect(state.activeValidators[0]?.suiAddress).toBe(PADDED_TWO);
-		expect(state.activeValidators[0]?.nextEpochStake).toBe("10");
-	});
-
-	it("fails descriptively when the optional JSON-RPC client is absent", async () => {
-		const provider = new AftermathApi({} as never, {} as never);
-		await expect(provider.Sui().fetchSystemState()).rejects.toThrow(
-			JsonRpcClientRequiredError
-		);
 	});
 });

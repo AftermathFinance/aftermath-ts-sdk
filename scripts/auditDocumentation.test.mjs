@@ -61,17 +61,12 @@ export declare namespace SuiJsonRpcTypes {
 		txDigest: string;
 	}
 }
-/** SDK-owned client contract. */
-export interface SuiJsonRpcClientLike {
-	/** Documented method. */
-	queryEvents?(): Promise<SuiJsonRpcTypes.EventId>;
-}
 `,
 	});
 	assert.equal(result.missingSymbols, 0);
 });
 
-test("still requires JSDoc on SDK-owned symbols in the vendored file", () => {
+test("still requires JSDoc on the SuiJsonRpcTypes namespace itself", () => {
 	const result = audit({
 		"src/index.ts": `export * from "./general/types/suiJsonRpcTypes";
 `,
@@ -80,14 +75,7 @@ test("still requires JSDoc on SDK-owned symbols in the vendored file", () => {
 		txDigest: string;
 	}
 }
-export interface SuiJsonRpcClientLike {
-	queryEvents?(): Promise<SuiJsonRpcTypes.EventId>;
-}
 `,
 	});
-	assert.deepEqual(missingNames(result).sort(), [
-		"interface SuiJsonRpcClientLike",
-		"method SuiJsonRpcClientLike.queryEvents",
-		"namespace SuiJsonRpcTypes",
-	]);
+	assert.deepEqual(missingNames(result), ["namespace SuiJsonRpcTypes"]);
 });

@@ -1,54 +1,14 @@
 import {
 	jest,
-	jestApi,
 	makeApi,
-	makeTransactionResponse,
 	OBJECT_1,
 	OWNER,
-	type SuiJsonRpcClientLike,
 	type Transaction,
 	TransactionClass,
 	TransactionsApiHelpers,
 } from "@test/general/fixtures/services.js";
 
 describe("TransactionsApiHelpers", () => {
-	it("queries transaction history through the optional JSON-RPC client with all required options", async () => {
-		const response = makeTransactionResponse({ digest: "tx-1" });
-		const queryTransactionBlocks = jestApi
-			.fn<NonNullable<SuiJsonRpcClientLike["queryTransactionBlocks"]>>()
-			.mockResolvedValue({
-				data: [response],
-				hasNextPage: false,
-				nextCursor: undefined,
-			});
-		const api = makeApi({}, {}, { queryTransactionBlocks });
-		const query = { filter: { FromAddress: OWNER } };
-
-		await expect(
-			new TransactionsApiHelpers(api).fetchTransactionsWithCursor({
-				query,
-				cursor: "tx-cursor",
-				limit: 12,
-			})
-		).resolves.toEqual({
-			transactions: [response],
-			nextCursor: null,
-		});
-		expect(queryTransactionBlocks).toHaveBeenCalledWith({
-			filter: { FromAddress: OWNER },
-			cursor: "tx-cursor",
-			limit: 12,
-			order: "descending",
-			options: {
-				showEvents: true,
-				showBalanceChanges: true,
-				showEffects: true,
-				showObjectChanges: true,
-				showInput: true,
-			},
-		});
-	});
-
 	it("uses failed simulation effects when assigning a bigint gas budget and reference price", async () => {
 		const build = jest.fn().mockResolvedValue(new Uint8Array([1, 2]));
 		const setGasBudget = jest.fn();

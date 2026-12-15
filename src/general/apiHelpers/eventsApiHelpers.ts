@@ -3,18 +3,15 @@ import type {
 	Event,
 	EventsInputs,
 	EventsWithCursor,
-	SuiAddress,
 } from "../../types";
 import type { AftermathApi } from "../providers/aftermathApi";
 import type { SuiJsonRpcTypes } from "../types/suiJsonRpcTypes";
 
 /**
- * Queries, paginates, and locally casts Sui events.
+ * Paginates and locally casts Sui events.
  *
- * Most methods coordinate a caller-provided page fetcher and do not choose a
- * transport. `fetchCastEventsWithCursor` is the exception: it performs network
- * I/O through the optional JSON-RPC client because its `SuiEventFilter`,
- * `EventId` cursor and `SuiEvent` result shape have no exact gRPC counterpart.
+ * The pagination methods coordinate a caller-provided page fetcher and do not
+ * choose a transport. The static methods match and cast events locally.
  */
 export class EventsApiHelpers {
 	// =========================================================================
@@ -33,9 +30,9 @@ export class EventsApiHelpers {
 	/**
 	 * Creates an event helper for a configured `AftermathApi`.
 	 *
-	 * @param api - The API instance used by the JSON-RPC event query method.
+	 * @param api - The configured API instance.
 	 */
-	constructor(private readonly api: AftermathApi) {}
+	constructor(protected readonly api: AftermathApi) {}
 
 	// =========================================================================
 	//  Public Methods
@@ -44,90 +41,6 @@ export class EventsApiHelpers {
 	// =========================================================================
 	//  Fetching
 	// =========================================================================
-
-	// TODO: make this filter by looking ONLY at all relevant AF packages
-	// TODO: move to wallet package ?
-	/**
-	 * Always throws because event subscriptions are not implemented by this
-	 * helper.
-	 *
-	 * @deprecated Not implemented. gRPC's
-	 * `SubscriptionService.SubscribeEvents` is the replacement — reach it via
-	 * `AftermathApi["client"].subscriptionService` — or poll
-	 * {@link EventsApiHelpers.fetchCastEventsWithCursor}.
-	 *
-	 * @param _inputs - The wallet address and event callback that the removed
-	 * subscription API would have used. Neither value is read.
-	 * @throws `Error` on every call because this method is not implemented.
-	 */
-	public fetchSubscribeToUserEvents = async (_inputs: {
-		address: SuiAddress;
-		onEvent: (event: SuiJsonRpcTypes.SuiEvent) => void;
-	}): Promise<never> => {
-		throw new Error(
-			"fetchSubscribeToUserEvents is not implemented. Use gRPC's " +
-				"SubscriptionService.SubscribeEvents (available on " +
-				"`AftermathApi.client.subscriptionService`), or poll " +
-				"fetchCastEventsWithCursor."
-		);
-	};
-
-	/**
-	 * Fetches and casts one page of events with the legacy JSON-RPC client.
-	 *
-	 * @remarks **Remaining JSON-RPC surface** — see
-	 * {@link AftermathApi.jsonRpcClient}. `@mysten/sui` 3 has a gRPC
-	 * counterpart, `client.core.listEvents`, but its contract differs from
-	 * `suix_queryEvents`: it filters only by sender plus emitting module or
-	 * event type (no `All`, `Any`, `Transaction` or `TimeRange` filters), pages
-	 * with opaque string cursors instead of `EventId`, and returns `EventEntry`
-	 * values without `timestampMs` and with a transport-specific `json` in place
-	 * of the `parsedJson` that every `eventFromEventOnChain` caster reads.
-	 * Porting it would change this helper's input, cursor and output types, so
-	 * it still goes through JSON-RPC. Public Sui fullnodes no longer serve JSON-RPC and
-	 * `@mysten/sui` 3 removed `SuiJsonRpcClient`, so it works only with a
-	 * caller-supplied `SuiJsonRpcClientLike` for a node that still
-	 * serves it.
-	 *
-	 * @throws `JsonRpcClientRequiredError` if the `AftermathApi` has no
-	 * `jsonRpcClient` or it does not implement `queryEvents`.
-	 * @param inputs - A JSON-RPC event filter, an optional `EventId` cursor and
-	 * page limit, and a caster for the raw event shape. The cursor's `eventSeq`
-	 * value is sent as a string, as required by JSON-RPC.
-	 * @returns The cast events from this page and `nextCursor`. The cursor is
-	 * `null` when JSON-RPC reports no later page.
-	 * @throws If the request fails or the caster throws.
-	 * @deprecated Use `client.core.listEvents` on the `SuiGrpcClient` instead;
-	 * it has a narrower filter, opaque string cursors and returns `EventEntry`
-	 * values without `parsedJson` or `timestampMs`.
-	 */
-	public fetchCastEventsWithCursor = async <EventOnChainType, EventType>(
-		inputs: {
-			query: SuiJsonRpcTypes.SuiEventFilter;
-			eventFromEventOnChain: (eventOnChain: EventOnChainType) => EventType;
-		} & EventsInputs
-	): Promise<EventsWithCursor<EventType>> => {
-		const { query, eventFromEventOnChain, cursor, limit } = inputs;
-
-		const jsonRpcClient = this.api.requireJsonRpcClient(
-			"Events().fetchCastEventsWithCursor",
-			"queryEvents"
-		);
-
-		const fetchedEvents = await jsonRpcClient.queryEvents({
-			query,
-			cursor: cursor
-				? { ...cursor, eventSeq: cursor.eventSeq.toString() }
-				: undefined,
-			limit,
-			order: "descending",
-		});
-		const events = (fetchedEvents.data as unknown as EventOnChainType[]).map(
-			eventFromEventOnChain
-		);
-
-		return { events, nextCursor: fetchedEvents.nextCursor ?? null };
-	};
 
 	// TODO: make this function use timestamp passing as one of event filter args
 	/**

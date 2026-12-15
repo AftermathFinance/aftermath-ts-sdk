@@ -1,62 +1,12 @@
 import {
 	EventsApiHelpers,
 	event,
-	JsonRpcClientRequiredError,
 	jest,
-	jestApi,
 	makeApi,
-	makeSuiEvent,
-	OWNER,
 	type SuiEvent,
-	type SuiJsonRpcClientLike,
 } from "@test/general/fixtures/services.js";
 
 describe("EventsApiHelpers", () => {
-	it("queries JSON-RPC events with a stringified event sequence and casts the page", async () => {
-		const queryEvents = jestApi
-			.fn<NonNullable<SuiJsonRpcClientLike["queryEvents"]>>()
-			.mockResolvedValue({
-				data: [makeSuiEvent({ type: "raw-event", parsedJson: { value: 7 } })],
-				hasNextPage: false,
-				nextCursor: undefined,
-			});
-		const api = makeApi({}, {}, { queryEvents });
-		const query = { MoveEventType: "0x2::module::Event" };
-		const cursor = { txDigest: "digest-1", eventSeq: "7" };
-
-		await expect(
-			new EventsApiHelpers(api).fetchCastEventsWithCursor({
-				query,
-				cursor,
-				limit: 5,
-				eventFromEventOnChain: (raw: SuiEvent) => ({
-					type: raw.type,
-					value: (raw.parsedJson as { value: number }).value + 1,
-				}),
-			})
-		).resolves.toEqual({
-			events: [{ type: "raw-event", value: 8 }],
-			nextCursor: null,
-		});
-		expect(queryEvents).toHaveBeenCalledWith({
-			query,
-			cursor: { txDigest: "digest-1", eventSeq: "7" },
-			limit: 5,
-			order: "descending",
-		});
-	});
-
-	it("requires the optional JSON-RPC client for the legacy event query seam", async () => {
-		const helper = new EventsApiHelpers(makeApi({}));
-
-		await expect(
-			helper.fetchCastEventsWithCursor({
-				query: { All: true } as never,
-				eventFromEventOnChain: (value: unknown) => value,
-			})
-		).rejects.toThrow(JsonRpcClientRequiredError);
-	});
-
 	it("fetches events within a time window and stops at the first stale event", async () => {
 		jest.spyOn(Date, "now").mockReturnValue(1_000_000);
 		const fetchEventsFunc = jest.fn().mockResolvedValue({
@@ -199,15 +149,6 @@ describe("EventsApiHelpers", () => {
 		expect(
 			EventsApiHelpers.createEventType("0xpackage", "module", "Event")
 		).toBe("0xpackage::module::Event");
-	});
-
-	it("reports the deprecated event subscription as an explicit unsupported operation", async () => {
-		await expect(
-			new EventsApiHelpers(makeApi({})).fetchSubscribeToUserEvents({
-				address: OWNER,
-				onEvent: jest.fn(),
-			})
-		).rejects.toThrow("fetchSubscribeToUserEvents is not implemented");
 	});
 
 	it("caps time-window pagination at its deterministic loop limit", async () => {

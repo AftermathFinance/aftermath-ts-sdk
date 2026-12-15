@@ -7,7 +7,6 @@ import {
 	InspectionsApiHelpers,
 	installFetch,
 	installFetchHandler,
-	JsonRpcClientRequiredError,
 	jest,
 	makeApi,
 	NftsApi,
@@ -20,21 +19,15 @@ import {
 } from "@test/general/fixtures/services.js";
 
 describe("AftermathApi and Aftermath provider construction", () => {
-	it("constructs general low-level helpers around one client and preserves optional JSON-RPC selection", () => {
+	it("constructs general low-level helpers around one client", () => {
 		const client = { clientMarker: true };
-		const jsonRpcClient = {
-			queryEvents: async () => ({ data: [], hasNextPage: false }),
-		};
 		const addresses: ConfigAddresses = {
 			nfts: { packages: { mystenTransferPolicy: PACKAGE_NFT } },
 		};
-		const api = makeApi(client, addresses, jsonRpcClient);
+		const api = makeApi(client, addresses);
 
 		expect(api.client).toBe(client);
 		expect(api.addresses).toBe(addresses);
-		expect(api.requireJsonRpcClient("test seam", "queryEvents")).toBe(
-			jsonRpcClient
-		);
 		expect(api.DynamicFields()).toBeInstanceOf(DynamicFieldsApiHelpers);
 		expect(api.Events()).toBeInstanceOf(EventsApiHelpers);
 		expect(api.Inspections()).toBeInstanceOf(InspectionsApiHelpers);
@@ -42,16 +35,6 @@ describe("AftermathApi and Aftermath provider construction", () => {
 		expect(api.Transactions()).toBeInstanceOf(TransactionsApiHelpers);
 		expect(api.Wallet()).toBeInstanceOf(WalletApi);
 		expect(api.Nfts()).toBeInstanceOf(NftsApi);
-	});
-
-	it("describes the missing JSON-RPC dependency at the public boundary", () => {
-		const api = makeApi({});
-		expect(() =>
-			api.requireJsonRpcClient(
-				"Events().fetchCastEventsWithCursor",
-				"queryEvents"
-			)
-		).toThrow(JsonRpcClientRequiredError);
 	});
 
 	it("uses a prebuilt API without address discovery or Sui network calls", async () => {
@@ -142,7 +125,7 @@ describe("AftermathApi and Aftermath provider construction", () => {
 		expect(addressCalls[0]?.input).toBe("https://sdk.test/gateway/addresses");
 	});
 
-	it("bootstraps a gRPC-only API without a JSON-RPC client", async () => {
+	it("bootstraps an API from only a gRPC client and addresses", async () => {
 		const aftermath = await Aftermath.create({
 			baseUrl: "https://sdk.test/",
 			network: "MAINNET",
@@ -154,9 +137,6 @@ describe("AftermathApi and Aftermath provider construction", () => {
 		}
 
 		expect(api.client).toBeDefined();
-		expect(api.jsonRpcClient).toBeUndefined();
-		await expect(api.Sui().fetchSystemState()).rejects.toThrow(
-			JsonRpcClientRequiredError
-		);
+		expect(api.addresses).toEqual({});
 	});
 });

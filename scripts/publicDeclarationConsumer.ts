@@ -13,24 +13,17 @@ export const firstValidator = async () =>
 	(await sdk.Staking().getActiveValidators())[0];
 export const validatorApys = () => sdk.Staking().getValidatorApys();
 export const coinMetadata = (coin: string) => sdk.Coin().getCoinMetadata(coin);
-export const legacySystemState = () => api.Sui().fetchSystemState();
 export const allCoins = (walletAddress: string, coinType: string) =>
 	api.Coin().fetchAllCoins({ walletAddress, coinType });
 export const objectBcs = (objectId: string) =>
 	api.Objects().fetchObjectBcs(objectId);
 export const dynamicFields = (parentObjectId: string) =>
 	api.DynamicFields().fetchDynamicFieldsOfTypeWithCursor({ parentObjectId });
-export const transactions = () =>
-	api.Transactions().fetchTransactionsWithCursor({ query: {} });
-export const firstTransactionEffects = async () =>
-	(await transactions()).transactions[0]?.effects;
-export const events = () =>
-	api.Events().fetchCastEventsWithCursor({
-		query: { All: [] },
-		eventFromEventOnChain: (event: SuiJsonRpcTypes.SuiEvent) => event,
+export const pastTransactions = (walletAddress: string) =>
+	sdk.Wallet(walletAddress).getPastTransactions({});
+export const firstTransactionEffects = async (walletAddress: string) =>
+	(await pastTransactions(walletAddress)).transactions[0]?.effects;
+export const eventOfType = (event: SuiJsonRpcTypes.SuiEvent) =>
+	api.Events().fetchAllEvents({
+		fetchEventsFunc: async () => ({ events: [event], nextCursor: null }),
 	});
-export const legacyClient = () => api.jsonRpcClient;
-export const legacyEventPage = () =>
-	api
-		.requireJsonRpcClient("consumer", "queryEvents")
-		.queryEvents({ query: { All: [] } });

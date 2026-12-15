@@ -8,9 +8,9 @@ import * as publishedSdk from "aftermath-ts-sdk";
 import {
 	Aftermath,
 	AftermathApi,
+	FaucetNetworkError,
 	isAftermathTransportError,
-	isJsonRpcClientRequiredError,
-	JsonRpcClientRequiredError,
+	isFaucetNetworkError,
 } from "aftermath-ts-sdk";
 import ts from "typescript";
 
@@ -68,7 +68,6 @@ test("built SDK contract works through package imports", async () => {
 			"Router",
 			"Staking",
 			"Sui",
-			"SuiFrens",
 			"UserData",
 			"Prices",
 			"Wallet",
@@ -90,11 +89,29 @@ test("built SDK contract works through package imports", async () => {
 			"Router",
 			"Staking",
 			"Sui",
-			"SuiFrens",
+			"FaucetNetworkError",
 			"isAftermathTransportError",
+			"isFaucetNetworkError",
 		]) {
 			assert.ok(namedExport in publishedSdk, `${namedExport} named export`);
 		}
+		for (const removedExport of [
+			"SuiFrens",
+			"JsonRpcClientRequiredError",
+			"isJsonRpcClientRequiredError",
+		]) {
+			assert.ok(
+				!(removedExport in publishedSdk),
+				`${removedExport} must not be exported`
+			);
+		}
+		assert.throws(
+			() => sdk.Faucet(),
+			(error) =>
+				error instanceof FaucetNetworkError &&
+				isFaucetNetworkError(error) &&
+				error.network === "LOCAL"
+		);
 		assert.deepEqual(await sdk.Router().getSupportedCoins(), ["0x2::sui::SUI"]);
 		await assert.rejects(
 			sdk.Router().searchSupportedCoins({ filter: "error" }),
@@ -123,19 +140,7 @@ test("built SDK contract works through package imports", async () => {
 		const api = new AftermathApi(client, {});
 		assert.equal(api.client, client);
 		assert.equal(typeof api.Objects().fetchObject, "function");
-		assert.throws(
-			() =>
-				api.requireJsonRpcClient(
-					"Events().fetchCastEventsWithCursor",
-					"queryEvents"
-				),
-			(error) =>
-				error instanceof JsonRpcClientRequiredError &&
-				isJsonRpcClientRequiredError(error) &&
-				error.name === "JsonRpcClientRequiredError" &&
-				error.method === "queryEvents" &&
-				error.caller === "Events().fetchCastEventsWithCursor"
-		);
+		assert.equal("requireJsonRpcClient" in api, false);
 
 		console.log(
 			JSON.stringify({
@@ -169,7 +174,14 @@ test("JSON-RPC types are exported only under the SuiJsonRpcTypes namespace", () 
 		(symbol) => symbol.getName() === "SuiJsonRpcTypes"
 	);
 	assert.ok(namespaceSymbol, "SuiJsonRpcTypes must be a root export");
-	assert.ok(rootNames.has("SuiJsonRpcClientLike"));
+	for (const removed of [
+		"SuiJsonRpcClientLike",
+		"SuiJsonRpcClientMethod",
+		"SingleJsonRpcMethod",
+		"JsonRpcClientRequiredError",
+	]) {
+		assert.equal(rootNames.has(removed), false, `${removed} was removed`);
+	}
 
 	const resolvedNamespace =
 		// biome-ignore lint/suspicious/noBitwiseOperators: TypeScript symbol flags are bitmasks.
@@ -180,6 +192,18 @@ test("JSON-RPC types are exported only under the SuiJsonRpcTypes namespace", () 
 		.getExportsOfModule(resolvedNamespace)
 		.map((symbol) => symbol.getName());
 	assert.ok(memberNames.length > 0, "SuiJsonRpcTypes must have members");
+	for (const removed of [
+		"QueryEventsParams",
+		"QueryTransactionBlocksParams",
+		"GetLatestSuiSystemStateParams",
+		"SuiEventFilter",
+	]) {
+		assert.equal(
+			memberNames.includes(removed),
+			false,
+			`SuiJsonRpcTypes.${removed} was trimmed`
+		);
+	}
 	const leaked = memberNames.filter((name) => rootNames.has(name));
 	assert.deepEqual(
 		leaked,

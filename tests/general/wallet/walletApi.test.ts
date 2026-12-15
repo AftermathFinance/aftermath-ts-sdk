@@ -1,5 +1,4 @@
 import {
-	type AftermathApiType,
 	jest,
 	makeApi,
 	OWNER,
@@ -55,32 +54,6 @@ describe("WalletApi", () => {
 		expect(listBalances).toHaveBeenNthCalledWith(2, {
 			owner: OWNER,
 			cursor: "balance-cursor",
-		});
-	});
-
-	it("routes wallet transaction history through Transactions with the wallet filter", async () => {
-		const fetchTransactionsWithCursor = jest.fn().mockResolvedValue({
-			transactions: [{ digest: "tx-1" }],
-			nextCursor: null,
-		});
-		const api = {
-			Transactions: () => ({ fetchTransactionsWithCursor }),
-		} as unknown as AftermathApiType;
-
-		await expect(
-			new WalletApi(api).fetchPastTransactions({
-				walletAddress: OWNER,
-				cursor: "cursor-1",
-				limit: 8,
-			})
-		).resolves.toEqual({
-			transactions: [{ digest: "tx-1" }],
-			nextCursor: null,
-		});
-		expect(fetchTransactionsWithCursor).toHaveBeenCalledWith({
-			query: { filter: { FromAddress: OWNER } },
-			cursor: "cursor-1",
-			limit: 8,
 		});
 	});
 });

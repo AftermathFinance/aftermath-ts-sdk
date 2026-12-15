@@ -1,12 +1,12 @@
 import {
 	API_BASE_URL,
-	asyncMock,
 	commands,
 	describe,
 	expect,
 	Faucet,
 	FaucetApi,
 	FaucetApiCasting,
+	FaucetNetworkError,
 	FULL_ONE,
 	FULL_SUI,
 	fakeApi,
@@ -15,39 +15,18 @@ import {
 	jest,
 	makeEvent,
 	moveCall,
-	PAYMENT_COIN,
 	requestUrl,
-	SUI_FREN_TYPE,
 	SUI_TYPE,
-	Transaction,
 	WALLET,
 } from "@test/packages/faucet/fixtures.js";
 
 describe("FaucetApi and Faucet", () => {
-	it("constructs event types, casts events, and derives supported coins from add events", async () => {
-		const events = {
-			fetchCastEventsWithCursor: asyncMock<unknown>().mockResolvedValue({
-				events: [
-					{
-						coinType:
-							"0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
-					},
-				],
-				nextCursor: null,
-			}),
-		};
-		const api = fakeApi({ Events: () => events });
-		const faucetApi = new FaucetApi(api);
+	it("constructs event types and casts events", () => {
+		const faucetApi = new FaucetApi(fakeApi());
 		expect(faucetApi.eventTypes).toEqual({
 			mintCoin: "0x31::faucet::MintedCoin",
 			addCoin: "0x31::faucet::AddedCoin",
 		});
-		expect(await faucetApi.fetchSupportedCoins()).toEqual([FULL_SUI]);
-		expect(events.fetchCastEventsWithCursor.mock.calls[0]?.[0]).toEqual(
-			expect.objectContaining({
-				query: { MoveEventType: faucetApi.eventTypes.addCoin },
-			})
-		);
 		expect(() => new FaucetApi(fakeApi({ addresses: {} }))).toThrow(
 			"not all required addresses have been set in provider"
 		);
@@ -81,13 +60,8 @@ describe("FaucetApi and Faucet", () => {
 		});
 	});
 
-	it("builds request and SuiFren mint Move transactions with exact addresses", async () => {
-		const coinApi = {
-			fetchCoinWithAmountTx: jest.fn(async ({ tx }: { tx: Transaction }) =>
-				tx.object(PAYMENT_COIN)
-			),
-		};
-		const faucetApi = new FaucetApi(fakeApi({ Coin: () => coinApi }));
+	it("builds request Move transactions with exact addresses", () => {
+		const faucetApi = new FaucetApi(fakeApi());
 		const request = faucetApi.buildRequestCoinTx({
 			coinType: SUI_TYPE,
 			walletAddress: WALLET,
@@ -105,34 +79,11 @@ describe("FaucetApi and Faucet", () => {
 			"MoveCall",
 			"TransferObjects",
 		]);
-
-		const mint = await faucetApi.fetchBuildMintSuiFrenTx({
-			mintFee: 8000000000n,
-			suiFrenType: SUI_FREN_TYPE,
-			walletAddress: WALLET,
-		});
-		expect(coinApi.fetchCoinWithAmountTx).toHaveBeenCalledWith(
-			expect.objectContaining({
-				walletAddress: WALLET,
-				coinType: FULL_SUI,
-				coinAmount: 8000000000n,
-				tx: expect.any(Transaction),
-			})
-		);
-		expect(moveCall(mint)).toEqual(
-			expect.objectContaining({
-				package: `0x${"32".padStart(64, "0")}`,
-				module: "genesis_wrapper",
-				function: "mint_and_keep",
-				typeArguments: [SUI_FREN_TYPE],
-			})
-		);
 	});
 
-	it("routes Faucet facade calls and event pagination, and reports missing providers", async () => {
+	it("routes Faucet facade calls and reports missing providers", async () => {
 		const faucetApi = {
 			buildRequestCoinTx: jest.fn().mockReturnValue("request-tx"),
-			fetchBuildMintSuiFrenTx: asyncMock<string>().mockResolvedValue("mint-tx"),
 		};
 		const api = fakeApi({ Faucet: () => faucetApi });
 		const faucet = new Faucet({ baseUrl: API_BASE_URL }, api);
@@ -147,25 +98,35 @@ describe("FaucetApi and Faucet", () => {
 				walletAddress: WALLET,
 			})
 		).toBe("request-tx");
-		await expect(
-			faucet.getMintSuiFrenTransaction({
-				mintFee: 1n,
-				suiFrenType: SUI_FREN_TYPE,
-				walletAddress: WALLET,
-			})
-		).resolves.toBe("mint-tx");
-		expect(() =>
-			new Faucet().getMintSuiFrenTransaction({
-				mintFee: 1n,
-				suiFrenType: SUI_FREN_TYPE,
-				walletAddress: WALLET,
-			})
-		).toThrow("missing AftermathApi instance");
 		expect(() =>
 			new Faucet().getRequestCoinTransaction({
 				coinType: SUI_TYPE,
 				walletAddress: WALLET,
 			})
 		).toThrow("missing AftermathApi instance");
+	});
+
+	it("rejects every network except testnet at construction", () => {
+		for (const network of ["MAINNET", "DEVNET", "LOCAL"] as const) {
+			expect(() => new Faucet({ network })).toThrow(FaucetNetworkError);
+		}
+		expect(() => new Faucet({ network: "MAINNET" })).toThrow(
+			"The Aftermath faucet is only available on testnet"
+		);
+		expect(new Faucet({ network: "TESTNET" })).toBeInstanceOf(Faucet);
+
+		const error = (() => {
+			try {
+				new FaucetApi(fakeApi({}, undefined, "mainnet"));
+			} catch (caught) {
+				return caught;
+			}
+			return undefined;
+		})();
+		expect(error).toBeInstanceOf(FaucetNetworkError);
+		expect(error).toMatchObject({
+			name: "FaucetNetworkError",
+			network: "mainnet",
+		});
 	});
 });

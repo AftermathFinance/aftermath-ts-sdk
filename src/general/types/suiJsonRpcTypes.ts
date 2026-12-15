@@ -3,18 +3,17 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * Copied from @mysten/sui 2.16.0 (src/jsonRpc/types/generated.ts, generated
- * upstream from crates/sui-open-rpc/spec/openrpc.json, and
- * src/jsonRpc/types/params.ts). Modified by Aftermath: only the types this
- * SDK uses are kept, the generated-file banner and `RpcTypes.` prefixes are
- * removed, the types are wrapped in the `SuiJsonRpcTypes` namespace, the
- * `order` field docs are corrected, `SuiWithdrawFrom` gains the
+ * upstream from crates/sui-open-rpc/spec/openrpc.json). Modified by
+ * Aftermath: only the types this SDK's public API uses are kept, the
+ * generated-file banner and `RpcTypes.` prefixes are removed, the types are
+ * wrapped in the `SuiJsonRpcTypes` namespace, `SuiWithdrawFrom` gains the
  * `senderAllowance` variant that @mysten/wallet-standard 0.22 added to its
- * copy, and `SuiJsonRpcClientLike` is added.
+ * copy.
  */
 /**
- * The Sui JSON-RPC response and query types that `AftermathApi`'s legacy
- * JSON-RPC helpers and several public SDK types are built on, such as
- * `SuiJsonRpcTypes.SuiEvent` and `SuiJsonRpcTypes.SuiTransactionBlockResponse`.
+ * The Sui JSON-RPC response types that several public SDK types and Aftermath
+ * API responses are built on, such as `SuiJsonRpcTypes.SuiEvent`,
+ * `SuiJsonRpcTypes.CoinStruct` and `SuiJsonRpcTypes.SuiSystemStateSummary`.
  * `@mysten/sui` 3 no longer ships them. Several names (`ObjectOwner`,
  * `BalanceChange`, `TransactionEffects`, ...) also exist in `@mysten/sui` with
  * a different shape, so they are kept under this namespace.
@@ -55,11 +54,6 @@ export declare namespace SuiJsonRpcTypes {
 		digest: string;
 		previousTransaction: string;
 		version: string;
-	}
-	/** RPC representation of the [Committee] type. */
-	export interface CommitteeInfo {
-		epoch: string;
-		validators: [string, string][];
 	}
 	export type ConsensusDeterminedVersionAssignments =
 		| {
@@ -157,58 +151,6 @@ export declare namespace SuiJsonRpcTypes {
 				type: string;
 				bcs: string;
 				bcsEncoding: "base58";
-		  };
-	export type SuiEventFilter =
-		/** Return all events. */
-		| {
-				All: [];
-		  } /** Return events that match any of the given filters. Only supported on event subscriptions. */
-		| {
-				Any: SuiEventFilter[];
-		  } /** Query by sender address. */
-		| {
-				Sender: string;
-		  } /** Return events emitted by the given transaction. */
-		| {
-				Transaction: string;
-		  } /**
-		 * Return events emitted in a specified Move module. If the event is defined in Module A but emitted in
-		 * a tx with Module B, query `MoveModule` by module B returns the event. Query `MoveEventModule` by
-		 * module A returns the event too.
-		 */
-		| {
-				MoveModule: {
-					/** the module name */
-					module: string;
-					/** the Move package ID */
-					package: string;
-				};
-		  } /**
-		 * Return events with the given Move event struct name (struct tag). For example, if the event is
-		 * defined in `0xabcd::MyModule`, and named `Foo`, then the struct tag is `0xabcd::MyModule::Foo`.
-		 */
-		| {
-				MoveEventType: string;
-		  } /**
-		 * Return events with the given Move module name where the event struct is defined. If the event is
-		 * defined in Module A but emitted in a tx with Module B, query `MoveEventModule` by module A returns
-		 * the event. Query `MoveModule` by module B returns the event too.
-		 */
-		| {
-				MoveEventModule: {
-					/** the module name */
-					module: string;
-					/** the Move package ID */
-					package: string;
-				};
-		  } /** Return events emitted in [start_time, end_time] interval */
-		| {
-				TimeRange: {
-					/** right endpoint of time interval, milliseconds since epoch, exclusive */
-					endTime: string;
-					/** left endpoint of time interval, milliseconds since epoch, inclusive */
-					startTime: string;
-				};
 		  };
 	/** Unique ID of a Sui Event, the ID is a combination of transaction digest and event seq number. */
 	export interface EventId {
@@ -443,26 +385,6 @@ export declare namespace SuiJsonRpcTypes {
 					start_version: string;
 				};
 		  };
-	/**
-	 * `next_cursor` points to the last item in the page; Reading with `next_cursor` will start from the
-	 * next item after `next_cursor` if `next_cursor` is `Some`, otherwise it will start from the first
-	 * item.
-	 */
-	export interface PaginatedEvents {
-		data: SuiEvent[];
-		hasNextPage: boolean;
-		nextCursor?: EventId | null;
-	}
-	/**
-	 * `next_cursor` points to the last item in the page; Reading with `next_cursor` will start from the
-	 * next item after `next_cursor` if `next_cursor` is `Some`, otherwise it will start from the first
-	 * item.
-	 */
-	export interface PaginatedTransactionResponse {
-		data: SuiTransactionBlockResponse[];
-		hasNextPage: boolean;
-		nextCursor?: string | null;
-	}
 	export type RawData =
 		| {
 				bcsBytes: string;
@@ -1005,72 +927,6 @@ export declare namespace SuiJsonRpcTypes {
 		/** Transaction input data */
 		transaction?: SuiTransactionBlock | null;
 	}
-	export interface SuiTransactionBlockResponseOptions {
-		/** Whether to show balance_changes. Default to be False */
-		showBalanceChanges?: boolean;
-		/** Whether to show transaction effects. Default to be False */
-		showEffects?: boolean;
-		/** Whether to show transaction events. Default to be False */
-		showEvents?: boolean;
-		/** Whether to show transaction input data. Default to be False */
-		showInput?: boolean;
-		/** Whether to show object_changes. Default to be False */
-		showObjectChanges?: boolean;
-		/** Whether to show raw transaction effects. Default to be False */
-		showRawEffects?: boolean;
-		/** Whether to show bcs-encoded transaction input data */
-		showRawInput?: boolean;
-	}
-	export interface SuiTransactionBlockResponseQuery {
-		/** If None, no filter will be applied */
-		filter?: TransactionFilter | null;
-		/** config which fields to include in the response, by default only digest is included */
-		options?: SuiTransactionBlockResponseOptions | null;
-	}
-	export type TransactionFilter =
-		/** CURRENTLY NOT SUPPORTED. Query by checkpoint. */
-		| {
-				Checkpoint: string;
-		  } /** Query by move function. */
-		| {
-				MoveFunction: {
-					function?: string | null;
-					module?: string | null;
-					package: string;
-				};
-		  } /** Query by input object. */
-		| {
-				InputObject: string;
-		  } /** Query by changed object, including created, mutated and unwrapped objects. */
-		| {
-				ChangedObject: string;
-		  } /** Query for transactions that touch this object. */
-		| {
-				AffectedObject: string;
-		  } /** Query by sender address. */
-		| {
-				FromAddress: string;
-		  } /** Query by recipient address. */
-		| {
-				ToAddress: string;
-		  } /** Query by sender and recipient address. */
-		| {
-				FromAndToAddress: {
-					from: string;
-					to: string;
-				};
-		  } /** CURRENTLY NOT SUPPORTED. Query txs that have a given address as sender or recipient. */
-		| {
-				FromOrToAddress: {
-					addr: string;
-				};
-		  } /** Query by transaction kind */
-		| {
-				TransactionKind: string;
-		  } /** Query transactions of any given kind in the input. */
-		| {
-				TransactionKindIn: string[];
-		  };
 	/** Identifies a struct and the module it was defined in */
 	export interface TypeOrigin {
 		datatype_name: string;
@@ -1092,69 +948,4 @@ export declare namespace SuiJsonRpcTypes {
 		apys: ValidatorApy[];
 		epoch: string;
 	}
-	/** Return the latest SUI system state object on-chain. */
-	export interface GetLatestSuiSystemStateParams {
-		signal?: AbortSignal;
-	}
-	/** Return list of events for a specified query criteria. */
-	export interface QueryEventsParams {
-		/**
-		 * The event query criteria. See [Event filter](https://docs.sui.io/build/event_api#event-filters)
-		 * documentation for examples.
-		 */
-		query: SuiEventFilter;
-		/** optional paging cursor */
-		cursor?: EventId | null | undefined;
-		/** maximum number of items per page, default to [QUERY_MAX_RESULT_LIMIT] if not specified. */
-		limit?: number | null | undefined;
-		/** Result ordering. The Sui JSON-RPC client sent `descending` (newest first) when this was omitted. */
-		order?: "ascending" | "descending" | null | undefined;
-		signal?: AbortSignal;
-	}
-	/** Return list of transactions for a specified query criteria. */
-	export type QueryTransactionBlocksParams = {
-		/**
-		 * An optional paging cursor. If provided, the query will start from the next item after the specified
-		 * cursor. Default to start from the first item if not specified.
-		 */
-		cursor?: string | null | undefined;
-		/** Maximum item returned per page, default to QUERY_MAX_RESULT_LIMIT if not specified. */
-		limit?: number | null | undefined;
-		/** Result ordering. The Sui JSON-RPC client sent `descending` (newest first) when this was omitted. */
-		order?: "ascending" | "descending" | null | undefined;
-		signal?: AbortSignal;
-	} & SuiTransactionBlockResponseQuery;
-}
-
-/**
- * The JSON-RPC methods that `AftermathApi`'s three legacy helpers call.
- *
- * `@mysten/sui` 3 removed `SuiJsonRpcClient`, so supply your own object,
- * backed by a node that still serves Sui JSON-RPC, as `AftermathApi`'s
- * optional third constructor argument. Every method is optional: implement
- * only the ones the helpers you call need. A helper whose method is missing
- * throws `JsonRpcClientRequiredError`.
- */
-export interface SuiJsonRpcClientLike {
-	/**
-	 * Calls `suix_queryEvents` and returns one page of events. Used by
-	 * `Events().fetchCastEventsWithCursor` and its wrappers.
-	 */
-	queryEvents?(
-		params: SuiJsonRpcTypes.QueryEventsParams
-	): Promise<SuiJsonRpcTypes.PaginatedEvents>;
-	/**
-	 * Calls `suix_queryTransactionBlocks` and returns one page of transactions.
-	 * Used by `Transactions().fetchTransactionsWithCursor` and its wrappers.
-	 */
-	queryTransactionBlocks?(
-		params: SuiJsonRpcTypes.QueryTransactionBlocksParams
-	): Promise<SuiJsonRpcTypes.PaginatedTransactionResponse>;
-	/**
-	 * Calls `suix_getLatestSuiSystemState` and returns the system state summary.
-	 * Used by the deprecated `Sui().fetchSystemState`.
-	 */
-	getLatestSuiSystemState?(
-		params?: SuiJsonRpcTypes.GetLatestSuiSystemStateParams
-	): Promise<SuiJsonRpcTypes.SuiSystemStateSummary>;
 }

@@ -5,10 +5,9 @@ import type {
 	CoinMetadaWithInfo,
 	DynamicFieldsWithCursor,
 	EventsWithCursor,
-	JsonRpcClientRequiredError,
+	FaucetNetworkError,
 	PerpetualsWsCandleResponseMessage,
 	SerializedTransaction,
-	SuiJsonRpcClientLike,
 	SuiJsonRpcTypes,
 	TransactionsWithCursor,
 } from "aftermath-ts-sdk";
@@ -38,7 +37,6 @@ export interface PublishedContract {
 		| "Router"
 		| "Staking"
 		| "Sui"
-		| "SuiFrens"
 		| "UserData"
 		| "Prices"
 		| "Wallet"
@@ -48,19 +46,7 @@ export interface PublishedContract {
 type IsAny<T> = 0 extends 1 & T ? true : false;
 type NotAny<T extends false> = T;
 
-type LegacyQueryEvents = NonNullable<SuiJsonRpcClientLike["queryEvents"]>;
-type LegacyQueryTransactions = NonNullable<
-	SuiJsonRpcClientLike["queryTransactionBlocks"]
->;
-type LegacySystemState = NonNullable<
-	SuiJsonRpcClientLike["getLatestSuiSystemState"]
->;
-type EventQuery = Parameters<LegacyQueryEvents>[0];
-type EventPage = Awaited<ReturnType<LegacyQueryEvents>>;
-type TransactionQuery = Parameters<LegacyQueryTransactions>[0];
-type TransactionPage = Awaited<ReturnType<LegacyQueryTransactions>>;
 type TransactionResponse = TransactionsWithCursor["transactions"][number];
-type SystemState = Awaited<ReturnType<LegacySystemState>>;
 
 type Resolved<Method> = Method extends (...args: never[]) => infer Result
 	? Awaited<Result>
@@ -71,9 +57,6 @@ type CoinProvider = ReturnType<Aftermath["Coin"]>;
 type ValidatorApys = Resolved<StakingProvider["getValidatorApys"]>;
 type ActiveValidators = Resolved<StakingProvider["getActiveValidators"]>;
 type PublicSystemState = Resolved<SuiProvider["getSystemState"]>;
-type LegacyPublicSystemState = Resolved<
-	ReturnType<AftermathApi["Sui"]>["fetchSystemState"]
->;
 type CoinMetadataResult = Resolved<CoinProvider["getCoinMetadata"]>;
 type AllCoins = Resolved<ReturnType<AftermathApi["Coin"]>["fetchAllCoins"]>;
 type ObjectBcs = Resolved<
@@ -84,13 +67,11 @@ type DynamicFieldsPage = Resolved<
 		AftermathApi["DynamicFields"]
 	>["fetchDynamicFieldsOfTypeWithCursor"]
 >;
-type TransactionsPage = Resolved<
-	ReturnType<AftermathApi["Transactions"]>["fetchTransactionsWithCursor"]
->;
+type WalletProvider = ReturnType<Aftermath["Wallet"]>;
+type PastTransactions = Resolved<WalletProvider["getPastTransactions"]>;
 
-export type JsonRpcClientRequiredErrorIsTyped = [
-	NotAny<IsAny<JsonRpcClientRequiredError["method"]>>,
-	NotAny<IsAny<JsonRpcClientRequiredError["caller"]>>,
+export type FaucetNetworkErrorIsTyped = [
+	NotAny<IsAny<FaucetNetworkError["network"]>>,
 ];
 
 export type NamespacedJsonRpcTypesAreTyped = [
@@ -110,8 +91,6 @@ export type PublicMethodsAreTyped = [
 	NotAny<IsAny<ActiveValidators[number]["suiAddress"]>>,
 	NotAny<IsAny<PublicSystemState>>,
 	NotAny<IsAny<PublicSystemState["activeValidators"][number]>>,
-	NotAny<IsAny<LegacyPublicSystemState>>,
-	NotAny<IsAny<LegacyPublicSystemState["activeValidators"][number]>>,
 	NotAny<IsAny<CoinMetadataResult>>,
 	NotAny<IsAny<CoinMetadataResult["decimals"]>>,
 	NotAny<IsAny<AllCoins>>,
@@ -121,7 +100,7 @@ export type PublicMethodsAreTyped = [
 	NotAny<IsAny<NonNullable<ObjectBcs["data"]>>>,
 	NotAny<IsAny<NonNullable<ObjectBcs["data"]>["objectId"]>>,
 	NotAny<IsAny<DynamicFieldsPage["dynamicFields"][number]>>,
-	NotAny<IsAny<TransactionsPage["transactions"][number]>>,
+	NotAny<IsAny<PastTransactions["transactions"][number]>>,
 ];
 
 export type JsonRpcShapesAreTyped = [
@@ -139,21 +118,4 @@ export type JsonRpcShapesAreTyped = [
 	NotAny<IsAny<NonNullable<TransactionResponse["events"]>[number]>>,
 	NotAny<IsAny<NonNullable<TransactionResponse["objectChanges"]>[number]>>,
 	NotAny<IsAny<NonNullable<TransactionResponse["balanceChanges"]>[number]>>,
-	NotAny<IsAny<EventQuery>>,
-	NotAny<IsAny<EventQuery["query"]>>,
-	NotAny<IsAny<EventQuery["cursor"]>>,
-	NotAny<IsAny<EventQuery["order"]>>,
-	NotAny<IsAny<EventPage>>,
-	NotAny<IsAny<EventPage["data"][number]>>,
-	NotAny<IsAny<EventPage["data"][number]["id"]>>,
-	NotAny<IsAny<EventPage["nextCursor"]>>,
-	NotAny<IsAny<TransactionQuery>>,
-	NotAny<IsAny<TransactionQuery["filter"]>>,
-	NotAny<IsAny<TransactionQuery["options"]>>,
-	NotAny<IsAny<TransactionQuery["order"]>>,
-	NotAny<IsAny<TransactionPage["data"][number]>>,
-	NotAny<IsAny<SystemState>>,
-	NotAny<IsAny<SystemState["activeValidators"][number]>>,
-	NotAny<IsAny<SystemState["activeValidators"][number]["suiAddress"]>>,
-	NotAny<IsAny<Parameters<LegacySystemState>[0]>>,
 ];

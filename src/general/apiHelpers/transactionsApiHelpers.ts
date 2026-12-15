@@ -12,20 +12,17 @@ import type {
 	ServiceCoinData,
 	ServiceCoinDataV2,
 	SuiAddress,
-	TransactionDigest,
-	TransactionsWithCursor,
 } from "../../types";
 import type { AftermathApi } from "../providers/aftermathApi";
-import type { SuiJsonRpcTypes } from "../types/suiJsonRpcTypes";
 import { GrpcCasting } from "../utils/grpcCasting";
 import { Helpers } from "../utils/helpers";
 
 /**
- * Queries transaction history and builds or converts Sui transaction data.
+ * Estimates gas for, serializes, builds and converts Sui transaction data.
  *
- * Transaction history still uses the optional JSON-RPC client. Gas estimation
- * uses the configured gRPC client and reference gas price. Static conversion
- * and transaction-builder methods run locally and do not perform network I/O.
+ * Gas estimation uses the configured gRPC client and reference gas price.
+ * Static conversion and transaction-builder methods run locally and do not
+ * perform network I/O.
  */
 export class TransactionsApiHelpers {
 	// =========================================================================
@@ -35,7 +32,7 @@ export class TransactionsApiHelpers {
 	/**
 	 * Creates a transaction helper for a configured `AftermathApi`.
 	 *
-	 * @param api - The API instance used by history queries and gas estimation.
+	 * @param api - The API instance used by gas estimation and serialization.
 	 */
 	constructor(private readonly api: AftermathApi) {}
 
@@ -46,70 +43,6 @@ export class TransactionsApiHelpers {
 	// =========================================================================
 	//  Fetching
 	// =========================================================================
-
-	/**
-	 * Fetches one page of transaction history and returns the next digest cursor.
-	 *
-	 * This method performs network I/O through the optional JSON-RPC client. It
-	 * requests input, effects, events, balance changes, and object changes for
-	 * every returned transaction. Callers must configure
-	 * `AftermathApi.jsonRpcClient`; see the remarks for why gRPC is not used.
-	 *
-	 * @remarks **Remaining JSON-RPC surface.** `@mysten/sui` 3 has a gRPC
-	 * counterpart, `client.core.listTransactions`, but its contract differs from
-	 * `suix_queryTransactionBlocks`: its filter has different predicates from
-	 * `TransactionFilter`, it pages with opaque string cursors instead of
-	 * transaction digests, and it returns `$kind`-tagged `TransactionResult`
-	 * values instead of `SuiTransactionBlockResponse`s. Porting it would change
-	 * this helper's query, cursor and result types, so it still goes through
-	 * {@link AftermathApi.jsonRpcClient}. Public Sui fullnodes no longer serve
-	 * JSON-RPC and `@mysten/sui` 3 removed `SuiJsonRpcClient`, so it works only
-	 * with a caller-supplied `SuiJsonRpcClientLike` for a node that still
-	 * serves it. Prefer the Aftermath API's transaction-history endpoints.
-	 *
-	 * @throws `JsonRpcClientRequiredError` if the `AftermathApi` has no
-	 * `jsonRpcClient` or it does not implement `queryTransactionBlocks`.
-	 * @param inputs - The JSON-RPC transaction query, optional transaction digest
-	 * cursor, and page limit. The cursor is the last digest from the previous
-	 * page.
-	 * @returns The transaction responses and `nextCursor`. `nextCursor` is
-	 * `null` when no later page is available.
-	 * @throws If the request fails.
-	 * @deprecated Use `client.core.listTransactions` on the `SuiGrpcClient`
-	 * instead; it has different filter predicates, opaque string cursors and
-	 * returns `TransactionResult` values.
-	 */
-	public fetchTransactionsWithCursor = async (inputs: {
-		query: SuiJsonRpcTypes.SuiTransactionBlockResponseQuery;
-		cursor?: TransactionDigest;
-		limit?: number;
-	}): Promise<TransactionsWithCursor> => {
-		const { query, cursor, limit } = inputs;
-
-		const jsonRpcClient = this.api.requireJsonRpcClient(
-			"Transactions().fetchTransactionsWithCursor",
-			"queryTransactionBlocks"
-		);
-
-		const transactionsWithCursor = await jsonRpcClient.queryTransactionBlocks({
-			...query,
-			cursor,
-			limit,
-			order: "descending",
-			options: {
-				showEvents: true,
-				showBalanceChanges: true,
-				showEffects: true,
-				showObjectChanges: true,
-				showInput: true,
-			},
-		});
-
-		return {
-			transactions: transactionsWithCursor.data,
-			nextCursor: transactionsWithCursor.nextCursor ?? null,
-		};
-	};
 
 	/**
 	 * Estimates gas with gRPC simulation and applies a safe budget and reference

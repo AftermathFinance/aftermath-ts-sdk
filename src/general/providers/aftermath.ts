@@ -12,7 +12,6 @@ import { Pools } from "../../packages/pools/pools";
 import { Referrals } from "../../packages/referrals/referrals";
 import { Rewards } from "../../packages/rewards/rewards";
 import { Staking } from "../../packages/staking/staking";
-import { SuiFrens } from "../../packages/suiFrens/suiFrens";
 import { UserData } from "../../packages/userData/userData";
 import type {
 	CoinType,
@@ -240,13 +239,9 @@ export class Aftermath extends Caller {
 	Staking = () => new Staking(this.config, this.api);
 
 	/**
-	 * Creates the SuiFrens provider.
-	 * @returns A new `SuiFrens` provider configured with this instance's network and addresses.
-	 */
-	SuiFrens = () => new SuiFrens(this.config, this.api);
-
-	/**
-	 * Creates the faucet provider for supported development and test networks.
+	 * Creates the faucet provider. The faucet is deployed only on Sui testnet.
+	 * @throws `FaucetNetworkError` when this instance is not configured for
+	 * `TESTNET`.
 	 * @returns A new `Faucet` provider configured with this instance's network and addresses.
 	 */
 	Faucet = () => new Faucet(this.config, this.api);

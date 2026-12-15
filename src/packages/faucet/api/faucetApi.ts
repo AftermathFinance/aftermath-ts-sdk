@@ -1,36 +1,18 @@
-import {
-	Transaction,
-	type TransactionArgument,
-} from "@mysten/sui/transactions";
+import { Transaction } from "@mysten/sui/transactions";
 import { EventsApiHelpers } from "../../../general/apiHelpers/eventsApiHelpers";
 import { TransactionsApiHelpers } from "../../../general/apiHelpers/transactionsApiHelpers";
 import type { AftermathApi } from "../../../general/providers/aftermathApi";
-import type {
-	AnyObjectType,
-	EventsInputs,
-	FaucetAddresses,
-	ObjectId,
-} from "../../../types";
-import { Coin } from "../../coin";
+import type { AnyObjectType, FaucetAddresses } from "../../../types";
 import type { CoinType } from "../../coin/coinTypes";
-import { Sui } from "../../sui";
-import type {
-	ApiFaucetMintSuiFrenBody,
-	ApiFaucetRequestBody,
-	FaucetAddCoinEvent,
-	FaucetMintCoinEvent,
-} from "../faucetTypes";
-import { FaucetApiCasting } from "./faucetApiCasting";
-import type {
-	FaucetAddCoinEventOnChain,
-	FaucetMintCoinEventOnChain,
-} from "./faucetApiCastingTypes";
+import { FaucetNetworkError } from "../faucetNetworkError";
+import type { ApiFaucetRequestBody } from "../faucetTypes";
 
 /**
- * Provides faucet transaction builders and event queries for `AftermathApi`.
+ * Provides testnet faucet transaction builders for `AftermathApi`.
  *
- * The transaction methods use the configured faucet and SuiFrens addresses,
- * while the event methods query and cast the corresponding on-chain events.
+ * The transaction methods use the configured faucet addresses. `eventTypes`
+ * holds the faucet's Move event types, for example to pass as the
+ * `eventType` filter of `client.core.listEvents`.
  */
 export class FaucetApi {
 	// =========================================================================
@@ -40,7 +22,6 @@ export class FaucetApi {
 	private static readonly constants = {
 		moduleNames: {
 			faucet: "faucet",
-			suiFrensGenesisWrapper: "genesis_wrapper",
 		},
 		eventNames: {
 			mintCoin: "MintedCoin",
@@ -58,7 +39,7 @@ export class FaucetApi {
 	public readonly addresses: FaucetAddresses;
 
 	/**
-	 * Move event type strings used by the faucet event queries.
+	 * Move event type strings emitted by the faucet package.
 	 */
 	public readonly eventTypes: {
 		mintCoin: AnyObjectType;
@@ -72,10 +53,14 @@ export class FaucetApi {
 	/**
 	 * Creates a faucet API helper from an Aftermath provider.
 	 *
-	 * @param api - Provider that supplies faucet addresses, event queries, and coin helpers.
+	 * @param api - Provider that supplies the faucet addresses.
+	 * @throws `FaucetNetworkError` when `api.client` is not a testnet client.
 	 * @throws `Error` when the provider does not include the required faucet addresses.
 	 */
 	constructor(private readonly api: AftermathApi) {
+		if (this.api.client.network !== "testnet") {
+			throw new FaucetNetworkError(String(this.api.client.network));
+		}
 		const addresses = this.api.addresses.faucet;
 		if (!addresses) {
 			throw new Error("not all required addresses have been set in provider");
@@ -88,28 +73,6 @@ export class FaucetApi {
 			addCoin: this.addCoinEventType(),
 		};
 	}
-
-	// =========================================================================
-	//  Inspections
-	// =========================================================================
-
-	/**
-	 * Fetches the coin types registered with the faucet.
-	 *
-	 * The method reads `AddedCoin` events and returns each coin type with its
-	 * `0x` prefix.
-	 *
-	 * @returns The registered faucet coin types.
-	 * @deprecated It reads add-coin events through the legacy JSON-RPC
-	 * `Events().fetchCastEventsWithCursor`; use `client.core.listEvents` on the
-	 * `SuiGrpcClient` instead; it has a narrower filter, opaque string cursors
-	 * and returns `EventEntry` values without `parsedJson` or `timestampMs`.
-	 */
-	public fetchSupportedCoins = async (): Promise<CoinType[]> => {
-		const addCoinEvents = await this.fetchAddCoinEvents({});
-		const coins = addCoinEvents.events.map((event) => `0x${event.coinType}`);
-		return coins;
-	};
 
 	// =========================================================================
 	//  Transaction Commands
@@ -141,42 +104,6 @@ export class FaucetApi {
 		});
 	};
 
-	/**
-	 * Adds a `mint_and_keep` Move call for a SuiFren.
-	 *
-	 * The payment coin may be an object ID or an argument from the supplied
-	 * transaction. The method mutates `inputs.tx` and leaves the minted result in
-	 * the transaction for the caller to compose.
-	 *
-	 * @param inputs.tx - Transaction to mutate.
-	 * @param inputs.suiPaymentCoinId - SUI payment coin object ID or transaction argument.
-	 * @param inputs.suiFrenType - SuiFren object type to mint.
-	 * @returns The result of the added Move call.
-	 */
-	public mintSuiFrenTx = (inputs: {
-		tx: Transaction;
-		suiPaymentCoinId: ObjectId | TransactionArgument;
-		suiFrenType: AnyObjectType;
-	}) => {
-		const { tx, suiPaymentCoinId, suiFrenType } = inputs;
-
-		return tx.moveCall({
-			target: TransactionsApiHelpers.createTxTarget(
-				this.addresses.packages.suiFrensGenesisWrapper,
-				FaucetApi.constants.moduleNames.suiFrensGenesisWrapper,
-				"mint_and_keep"
-			),
-			typeArguments: [suiFrenType],
-			arguments: [
-				tx.object(this.addresses.objects.suiFrensMint), // Mint
-				tx.object(Sui.constants.addresses.suiClockId), // Clock
-				typeof suiPaymentCoinId === "string"
-					? tx.object(suiPaymentCoinId)
-					: suiPaymentCoinId, // Coin
-			],
-		});
-	};
-
 	// =========================================================================
 	//  Transaction Builders
 	// =========================================================================
@@ -200,82 +127,6 @@ export class FaucetApi {
 
 		return tx;
 	};
-
-	/**
-	 * Fetches a SUI payment coin and builds a SuiFren mint transaction.
-	 *
-	 * The payment amount is taken from `mintFee`, and the returned transaction
-	 * sets `walletAddress` as its sender.
-	 *
-	 * @param inputs - Mint fee, SuiFren type, and wallet that signs the transaction.
-	 * @returns A promise for the transaction that pays the fee and mints the SuiFren.
-	 */
-	public fetchBuildMintSuiFrenTx = async (inputs: ApiFaucetMintSuiFrenBody) => {
-		const { walletAddress, mintFee, suiFrenType } = inputs;
-
-		const tx = new Transaction();
-		tx.setSender(walletAddress);
-
-		const suiPaymentCoinId = await this.api.Coin().fetchCoinWithAmountTx({
-			tx,
-			walletAddress,
-			coinType: Coin.constants.suiCoinType,
-			coinAmount: mintFee,
-		});
-
-		this.mintSuiFrenTx({ tx, suiPaymentCoinId, suiFrenType });
-
-		return tx;
-	};
-
-	// =========================================================================
-	//  Events
-	// =========================================================================
-
-	/**
-	 * Fetches faucet coin-mint events with cursor pagination.
-	 *
-	 * @param inputs - Optional event cursor and page limit.
-	 * @returns The cast mint events and the next pagination cursor.
-	 * @deprecated Use `client.core.listEvents` on the `SuiGrpcClient` instead;
-	 * it has a narrower filter, opaque string cursors and returns `EventEntry`
-	 * values without `parsedJson` or `timestampMs`.
-	 */
-	public fetchMintCoinEvents = async (inputs: EventsInputs) =>
-		await this.api
-			.Events()
-			.fetchCastEventsWithCursor<
-				FaucetMintCoinEventOnChain,
-				FaucetMintCoinEvent
-			>({
-				...inputs,
-				query: {
-					MoveEventType: this.eventTypes.mintCoin,
-				},
-				eventFromEventOnChain: FaucetApiCasting.faucetMintCoinEventFromOnChain,
-			});
-
-	/**
-	 * Fetches faucet coin-registration events with cursor pagination.
-	 *
-	 * @param inputs - Optional event cursor and page limit.
-	 * @returns The cast registration events and the next pagination cursor.
-	 * @deprecated Use `client.core.listEvents` on the `SuiGrpcClient` instead;
-	 * it has a narrower filter, opaque string cursors and returns `EventEntry`
-	 * values without `parsedJson` or `timestampMs`.
-	 */
-	public fetchAddCoinEvents = async (inputs: EventsInputs) =>
-		await this.api
-			.Events()
-			.fetchCastEventsWithCursor<FaucetAddCoinEventOnChain, FaucetAddCoinEvent>(
-				{
-					...inputs,
-					query: {
-						MoveEventType: this.eventTypes.addCoin,
-					},
-					eventFromEventOnChain: FaucetApiCasting.faucetAddCoinEventFromOnChain,
-				}
-			);
 
 	// =========================================================================
 	//  Private Methods

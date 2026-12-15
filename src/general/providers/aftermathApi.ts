@@ -11,8 +11,6 @@ import { PoolsApi } from "../../packages/pools/api/poolsApi";
 import { ReferralVaultApi } from "../../packages/referralVault/api/referralVaultApi";
 import { RouterApi } from "../../packages/router/api/routerApi";
 import { StakingApi } from "../../packages/staking/api/stakingApi";
-import { SuiApi } from "../../packages/sui/api/suiApi";
-import { SuiFrensApi } from "../../packages/suiFrens/api/suiFrensApi";
 import { DynamicFieldsApiHelpers } from "../apiHelpers/dynamicFieldsApiHelpers";
 import { EventsApiHelpers } from "../apiHelpers/eventsApiHelpers";
 import { InspectionsApiHelpers } from "../apiHelpers/inspectionsApiHelpers";
@@ -24,13 +22,7 @@ import type {
 	MoveErrorsInterface,
 	TranslatedMoveError,
 } from "../types/moveErrorsInterface";
-import type { SuiJsonRpcClientLike } from "../types/suiJsonRpcTypes";
 import { Helpers } from "../utils";
-import {
-	JsonRpcClientRequiredError,
-	type SingleJsonRpcMethod,
-	type SuiJsonRpcClientMethod,
-} from "../utils/jsonRpcClientRequiredError";
 import { WalletApi } from "../wallet/walletApi";
 
 /**
@@ -57,33 +49,7 @@ import { WalletApi } from "../wallet/walletApi";
  * });
  *
  * const afApi = new AftermathApi(client, addresses);
- * const suiApi = afApi.Sui();
- * ```
- *
- * Only if you call one of the three legacy helpers listed on
- * {@link AftermathApi.jsonRpcClient} do you need to supply a JSON-RPC client.
- * `@mysten/sui` 3 removed `SuiJsonRpcClient` and public fullnodes no longer
- * serve JSON-RPC, so pass your own object implementing
- * `SuiJsonRpcClientLike` against a node that still serves it:
- *
- * @example
- * ```typescript
- * import {
- *   AftermathApi,
- *   type ConfigAddresses,
- *   type SuiJsonRpcClientLike,
- * } from "aftermath-ts-sdk";
- * import { SuiGrpcClient } from "@mysten/sui/grpc";
- *
- * declare const myJsonRpcClient: SuiJsonRpcClientLike;
- *
- * const addresses: ConfigAddresses = {};
- * const client = new SuiGrpcClient({
- *   network: "mainnet",
- *   baseUrl: "https://fullnode.mainnet.sui.io",
- * });
- *
- * const afApi = new AftermathApi(client, addresses, myJsonRpcClient);
+ * const coinApi = afApi.Coin();
  * ```
  */
 export class AftermathApi {
@@ -123,8 +89,6 @@ export class AftermathApi {
 
 		/** Low-level direct coin operations, separate from the higher-level `Coin` class. */
 		coin: CoinApi,
-		/** Low-level Sui chain data ops, separate from the higher-level `Sui` class. */
-		sui: SuiApi,
 	};
 
 	// =========================================================================
@@ -137,94 +101,13 @@ export class AftermathApi {
 	 *
 	 * @param client - A `SuiGrpcClient` for on-chain queries and transactions.
 	 * @param addresses - The config addresses (object IDs, package IDs, etc.) for the Aftermath protocol.
-	 * @param jsonRpcClient - **Optional.** An object implementing
-	 * `SuiJsonRpcClientLike` for a node that still serves JSON-RPC. Only used by the three legacy helpers listed on
-	 * {@link AftermathApi.jsonRpcClient}; every other call goes over gRPC via
-	 * `client`. Omit it unless you call one of those three — they then throw
-	 * `JsonRpcClientRequiredError` instead of failing against a deprecated
-	 * protocol. Each method is optional: implement only the ones you call. See
-	 * {@link AftermathApi.requireJsonRpcClient}.
 	 */
 	public constructor(
 		/** Sui gRPC client used for low-level on-chain reads and transaction calls. */
 		public readonly client: SuiGrpcClient,
 		/** Package and object addresses for the same Sui network as `client`. */
-		public readonly addresses: ConfigAddresses,
-		/**
-		 * The **remaining JSON-RPC surface** of this SDK, and an **optional**
-		 * legacy add-on rather than a structural dependency — pass it only if you
-		 * call one of the three helpers below. When it is absent they throw (see
-		 * {@link AftermathApi.requireJsonRpcClient}); nothing else in the SDK
-		 * reads it.
-		 *
-		 * `@mysten/sui` 3 removed `SuiJsonRpcClient`, and public Sui fullnodes
-		 * no longer serve JSON-RPC, so `Aftermath.create()` does not supply this
-		 * client. These helpers cannot be expressed with `SuiGrpcClient` without
-		 * changing what they return to their callers:
-		 *
-		 * - `Events().fetchCastEventsWithCursor` — `suix_queryEvents` returns
-		 *   `parsedJson` and `timestampMs` and pages by `EventId`; the gRPC
-		 *   `client.core.listEvents` returns neither field (it returns BCS and
-		 *   a transport-specific `json`), uses opaque string cursors, and
-		 *   supports a narrower filter.
-		 * - `Transactions().fetchTransactionsWithCursor` — returns
-		 *   `SuiTransactionBlockResponse`s paged by digest; the gRPC
-		 *   `client.core.listTransactions` returns `TransactionResult`s paged
-		 *   by opaque string cursors.
-		 * - `Sui().fetchSystemState` — gRPC has no `SuiSystemStateSummary`
-		 *   equivalent (`core.getCurrentSystemState()` carries no validators, and
-		 *   `ledgerService.getEpoch`'s validator shape omits several summary
-		 *   fields). Already `@deprecated` with no internal callers.
-		 *
-		 * **This list is now exhaustive**, and `grep -rn "jsonRpcClient\." src/`
-		 * returns exactly these three call sites. Neither of the first two is
-		 * reachable from the Aftermath frontend.
-		 *
-		 * The object readers that used to be on this list — `Objects().fetchObject`
-		 * / `fetchObjectGeneral` / `fetchObjectBatch` / `fetchOwnedObjects` and
-		 * `DynamicFields().fetchDynamicFieldObject` — are **on gRPC as of plan
-		 * 251**. gRPC's `json` view does differ in shape from JSON-RPC's
-		 * `content.fields` (UIDs flattened, nested structs unwrapped,
-		 * `vector<u8>` base64-encoded), but that is decidable per read site from
-		 * the `*FieldsOnChain` interface already declared there, so no Move type
-		 * layouts are needed — see `GrpcCasting`'s field-shape primitives.
-		 */
-		public readonly jsonRpcClient?: SuiJsonRpcClientLike
+		public readonly addresses: ConfigAddresses
 	) {}
-
-	// =========================================================================
-	//  Legacy JSON-RPC Access
-	// =========================================================================
-
-	/**
-	 * Returns the optional {@link AftermathApi.jsonRpcClient} once it is known
-	 * to implement `method`, throwing `JsonRpcClientRequiredError` otherwise.
-	 *
-	 * Used by the three legacy JSON-RPC helpers. The throw is deliberate: they
-	 * cannot degrade to an empty result without misleading their callers, and
-	 * public Sui fullnodes no longer serve JSON-RPC, so a missing client or
-	 * method is a configuration error.
-	 *
-	 * @param caller - The public helper the caller invoked, such as
-	 * `"Events().fetchCastEventsWithCursor"`. Named in the error.
-	 * @param method - The single `SuiJsonRpcClientLike` method the helper
-	 * calls, as a literal. A union of methods is rejected at compile time,
-	 * since only the one passed is checked at runtime.
-	 * @returns The configured client, typed with `method` present.
-	 * @throws `JsonRpcClientRequiredError` if no client was passed to the
-	 * constructor or it does not implement `method`.
-	 */
-	public requireJsonRpcClient = <Method extends SuiJsonRpcClientMethod>(
-		caller: string,
-		method: Method & SingleJsonRpcMethod<Method>
-	): SuiJsonRpcClientLike & Required<Pick<SuiJsonRpcClientLike, Method>> => {
-		const jsonRpcClient = this.jsonRpcClient;
-		if (typeof jsonRpcClient?.[method] !== "function") {
-			throw new JsonRpcClientRequiredError(caller, method);
-		}
-		return jsonRpcClient as SuiJsonRpcClientLike &
-			Required<Pick<SuiJsonRpcClientLike, Method>>;
-	};
 
 	// =========================================================================
 	//  Class Object Creation
@@ -290,12 +173,6 @@ export class AftermathApi {
 	 */
 	public Coin = () => new CoinApi(this);
 
-	/**
-	 * Creates a new `SuiApi` instance for lower-level Sui chain interactions.
-	 * @returns A helper bound to this `AftermathApi` instance.
-	 */
-	public Sui = () => new SuiApi(this);
-
 	// =========================================================================
 	//  Aftermath Packages
 	// =========================================================================
@@ -311,12 +188,6 @@ export class AftermathApi {
 	 * @returns A helper bound to this `AftermathApi` instance.
 	 */
 	public Faucet = () => new FaucetApi(this);
-
-	/**
-	 * Creates a new `SuiFrensApi` instance for special social or token gating utilities on Sui.
-	 * @returns A helper bound to this `AftermathApi` instance.
-	 */
-	public SuiFrens = () => new SuiFrensApi(this);
 
 	/**
 	 * Creates a new `StakingApi` instance for advanced or direct staking operations on Sui.

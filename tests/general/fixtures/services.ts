@@ -7,10 +7,7 @@ import type { Transaction } from "@mysten/sui/transactions";
 import type { AftermathApi as AftermathApiType } from "@sdk/general/providers/aftermathApi";
 import type { Event } from "@sdk/general/types";
 import type { ConfigAddresses } from "@sdk/general/types/configTypes";
-import type {
-	SuiJsonRpcClientLike,
-	SuiJsonRpcTypes,
-} from "@sdk/general/types/suiJsonRpcTypes";
+import type { SuiJsonRpcTypes } from "@sdk/general/types/suiJsonRpcTypes";
 
 import type { SuiObjectView } from "@sdk/general/utils/grpcCasting";
 
@@ -29,10 +26,6 @@ const { Transaction: TransactionClass, coinWithBalance } = await import(
 const { Aftermath } = await import("@sdk/general/providers/aftermath");
 
 const { AftermathApi } = await import("@sdk/general/providers/aftermathApi");
-
-const { JsonRpcClientRequiredError } = await import(
-	"@sdk/general/utils/jsonRpcClientRequiredError"
-);
 
 const { DynamicFieldsApiHelpers } = await import(
 	"@sdk/general/apiHelpers/dynamicFieldsApiHelpers"
@@ -257,15 +250,13 @@ function makeSystemStateSummary(
 
 function makeApi(
 	client: Record<string, unknown>,
-	addresses: ConfigAddresses = {},
-	jsonRpcClient?: SuiJsonRpcClientLike
+	addresses: ConfigAddresses = {}
 ): AftermathApiType {
 	return new AftermathApi(
 		Object.assign(client, {
 			core: client.core ?? {},
 		}) as unknown as SuiGrpcClient,
-		addresses,
-		jsonRpcClient
+		addresses
 	);
 }
 
@@ -306,7 +297,6 @@ function event(type: string, timestamp: number | undefined, id: string): Event {
 }
 
 export {
-	JsonRpcClientRequiredError,
 	Aftermath,
 	AftermathApi,
 	DynamicFieldsApiHelpers,
@@ -355,7 +345,6 @@ export type {
 	FetchHandler,
 	SuiEvent,
 	SuiGrpcClient,
-	SuiJsonRpcClientLike,
 	SuiObjectView,
 	Transaction,
 };
