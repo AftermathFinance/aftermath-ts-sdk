@@ -100,6 +100,15 @@ export class FaucetApi {
 	 * `0x` prefix.
 	 *
 	 * @returns The registered faucet coin types.
+	 *
+	 * @deprecated Removed in 7.0: it reads `AddedCoin` events over JSON-RPC,
+	 * which Sui fullnodes no longer serve. Use `Faucet().getSupportedCoins()`
+	 * on testnet, or
+	 * `client.core.listEvents({ filter: { eventType: eventTypes.addCoin } })`,
+	 * available in `@mysten/sui` 2.23.1 and later. With an older `@mysten/sui`
+	 * 2.x there is no other replacement on 6.x; it is available after upgrading
+	 * to 7.x / `@mysten/sui` 3. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public fetchSupportedCoins = async (): Promise<CoinType[]> => {
 		const addCoinEvents = await this.fetchAddCoinEvents({});
@@ -148,6 +157,10 @@ export class FaucetApi {
 	 * @param inputs.suiPaymentCoinId - SUI payment coin object ID or transaction argument.
 	 * @param inputs.suiFrenType - SuiFren object type to mint.
 	 * @returns The result of the added Move call.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public mintSuiFrenTx = (inputs: {
 		tx: Transaction;
@@ -205,6 +218,10 @@ export class FaucetApi {
 	 *
 	 * @param inputs - Mint fee, SuiFren type, and wallet that signs the transaction.
 	 * @returns A promise for the transaction that pays the fee and mints the SuiFren.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public fetchBuildMintSuiFrenTx = async (inputs: ApiFaucetMintSuiFrenBody) => {
 		const { walletAddress, mintFee, suiFrenType } = inputs;
@@ -263,7 +280,8 @@ export class FaucetApi {
 	 * @returns The cast registration events and the next pagination cursor.
 	 *
 	 * @deprecated Removed in 7.0: it reads events over JSON-RPC, which Sui
-	 * fullnodes no longer serve. Use
+	 * fullnodes no longer serve. To list supported coins, use
+	 * `Faucet().getSupportedCoins()` on testnet. For the events, use
 	 * `client.core.listEvents({ filter: { eventType: eventTypes.addCoin } })`,
 	 * available in `@mysten/sui` 2.23.1 and later. With an older `@mysten/sui`
 	 * 2.x there is no replacement on 6.x; it is available after upgrading to

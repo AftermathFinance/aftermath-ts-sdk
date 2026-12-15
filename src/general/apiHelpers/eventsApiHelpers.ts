@@ -72,10 +72,9 @@ export class EventsApiHelpers {
 		onEvent: (event: SuiEvent) => void;
 	}): Promise<never> => {
 		throw new Error(
-			"fetchSubscribeToUserEvents is not implemented. Use gRPC's " +
-				"SubscriptionService.SubscribeEvents (available on " +
-				"`AftermathApi.client.subscriptionService`), or poll " +
-				"fetchCastEventsWithCursor."
+			"fetchSubscribeToUserEvents is not implemented. Poll " +
+				"`client.core.listEvents({ filter: { sender } })` on " +
+				"@mysten/sui 2.23.1 or later instead."
 		);
 	};
 

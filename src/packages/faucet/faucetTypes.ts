@@ -46,6 +46,10 @@ export interface ApiFaucetRequestBody {
 
 /**
  * Inputs for building a transaction that mints a SuiFren.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
  */
 export interface ApiFaucetMintSuiFrenBody {
 	/** SUI amount used to pay the SuiFren mint fee, as a bigint. */
