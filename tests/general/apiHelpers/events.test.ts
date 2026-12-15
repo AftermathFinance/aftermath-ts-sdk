@@ -83,6 +83,21 @@ describe("EventsApiHelpers", () => {
 		expect(fetchEventsFunc).toHaveBeenCalledTimes(1);
 	});
 
+	it("accepts a typed page fetcher that returns an undefined cursor", async () => {
+		const fetchEventsFunc = (): Promise<{
+			events: ReturnType<typeof event>[];
+			nextCursor: undefined;
+		}> =>
+			Promise.resolve({
+				events: [event("typed", undefined, "tx-typed")],
+				nextCursor: undefined,
+			});
+
+		await expect(
+			new EventsApiHelpers(makeApi({})).fetchAllEvents({ fetchEventsFunc })
+		).resolves.toEqual([event("typed", undefined, "tx-typed")]);
+	});
+
 	it("stops the time-window pager at an undefined cursor", async () => {
 		jest.spyOn(Date, "now").mockReturnValue(1_000_000);
 		const fetchEventsFunc = jest

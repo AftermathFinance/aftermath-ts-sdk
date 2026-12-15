@@ -177,9 +177,11 @@ export class DynamicFieldsApiHelpers {
 	 * @throws Errors from `fetchFunc` or `isComplete`.
 	 */
 	public fetchDynamicFieldsUntil = async <ObjectType>(inputs: {
-		fetchFunc: (
-			dynamicFieldsInputs: DynamicFieldsInputs
-		) => Promise<DynamicFieldObjectsWithCursor<ObjectType>>;
+		fetchFunc: (dynamicFieldsInputs: DynamicFieldsInputs) => Promise<
+			Omit<DynamicFieldObjectsWithCursor<ObjectType>, "nextCursor"> & {
+				nextCursor: ObjectId | null | undefined;
+			}
+		>;
 		isComplete: (dynamicFieldObjects: ObjectType[]) => boolean;
 		cursor?: ObjectId;
 		limitStepSize?: number;
@@ -197,15 +199,11 @@ export class DynamicFieldsApiHelpers {
 					DynamicFieldsApiHelpers.constants.defaultLimitStepSize,
 			});
 			const fetchedDynamicFields = dynamicFieldsWithCursor.dynamicFieldObjects;
-			const nextCursor = dynamicFieldsWithCursor.nextCursor;
+			const nextCursor = dynamicFieldsWithCursor.nextCursor ?? null;
 
 			allDynamicFields = [...allDynamicFields, ...fetchedDynamicFields];
 
-			if (
-				fetchedDynamicFields.length === 0 ||
-				nextCursor === null ||
-				nextCursor === undefined
-			) {
+			if (fetchedDynamicFields.length === 0 || nextCursor === null) {
 				return {
 					dynamicFieldObjects: allDynamicFields,
 					nextCursor,
@@ -219,7 +217,7 @@ export class DynamicFieldsApiHelpers {
 				};
 			}
 
-			currentCursor = dynamicFieldsWithCursor.nextCursor;
+			currentCursor = nextCursor;
 		} while (true);
 	};
 

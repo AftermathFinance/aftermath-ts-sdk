@@ -343,13 +343,14 @@ export class Caller {
 	 * Fetches a paginated event response through `fetchApi`.
 	 *
 	 * The response parser applies the same bigint and `null` conversion rules as
-	 * `fetchApi`.
+	 * `fetchApi`, and a missing cursor is returned as `null`.
 	 *
 	 * @param url - The event endpoint path.
 	 * @param body - The event query body.
 	 * @param signal - An optional caller-owned cancellation signal.
 	 * @param options - Response decoding options.
-	 * @returns The decoded events and the endpoint's cursor value.
+	 * @returns The decoded events and the endpoint's cursor, or `null` on the
+	 * last page.
 	 * @throws `AftermathTransportError` when the request or response fails.
 	 */
 	protected fetchApiEvents<EventType, BodyType = ApiEventsBody>(
@@ -360,13 +361,13 @@ export class Caller {
 			/** Keep `123n` response values as strings instead of converting them. */
 			disableBigIntJsonParsing?: boolean;
 		}
-	) {
+	): Promise<EventsWithCursor<EventType>> {
 		return this.fetchApi<EventsWithCursor<EventType>, BodyType>(
 			url,
 			body,
 			signal,
 			options
-		);
+		).then((page) => ({ ...page, nextCursor: page.nextCursor ?? null }));
 	}
 
 	/**

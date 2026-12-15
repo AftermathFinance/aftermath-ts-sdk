@@ -168,9 +168,8 @@ export class Wallet extends Caller {
 	 *
 	 * This method sends `{ ...inputs, walletAddress: address }` as a JSON POST body
 	 * to the wallet transaction-history endpoint. The `cursor` and `limit` values
-	 * control pagination. The returned `nextCursor` is `undefined` when the
-	 * response has no more transactions, because the SDK decodes the API's JSON
-	 * `null` as `undefined`. Treat both `null` and `undefined` as the last page.
+	 * control pagination. The returned `nextCursor` is `null` when the response
+	 * has no more transactions.
 	 *
 	 * This method does not accept an `AbortSignal`.
 	 *
@@ -195,9 +194,13 @@ export class Wallet extends Caller {
 	public async getPastTransactions(
 		inputs: ApiTransactionsBody
 	): Promise<TransactionsWithCursor> {
-		return this.fetchApi("past-transactions", {
-			...inputs,
-			walletAddress: this.address,
-		});
+		const page = await this.fetchApi<TransactionsWithCursor, unknown>(
+			"past-transactions",
+			{
+				...inputs,
+				walletAddress: this.address,
+			}
+		);
+		return { ...page, nextCursor: page.nextCursor ?? null };
 	}
 }

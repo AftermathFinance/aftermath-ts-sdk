@@ -266,7 +266,9 @@ for the error-handling flow.
 ## Work with pagination and typed values
 
 Cursor-returning methods expose a page and a cursor. Pass `nextCursor` to the
-next request while it is not `null`. Cursor shapes differ by API. Event pages
+next request while it is not `null`; SDK methods return `null` on the last page.
+A page fetcher that you pass to an SDK pager, such as
+`Events().fetchAllEvents`, may return `null` or `undefined` to end paging. Cursor shapes differ by API. Event pages
 use `EventId`, transaction pages use a transaction digest, and dynamic-field
 pages use a field object ID.
 

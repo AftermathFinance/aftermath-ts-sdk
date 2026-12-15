@@ -152,7 +152,7 @@ describe("DynamicFieldsApiHelpers", () => {
 			})
 		).resolves.toEqual({
 			dynamicFieldObjects: [{ id: OBJECT_1 }],
-			nextCursor: undefined,
+			nextCursor: null,
 		});
 		expect(fetchFunc).toHaveBeenCalledTimes(1);
 	});
