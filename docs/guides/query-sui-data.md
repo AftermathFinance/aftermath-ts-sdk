@@ -142,8 +142,16 @@ an `eventType` (a package, module, or fully qualified Move event type) or an
 A fullnode serves only the checkpoints it retains. Public Sui fullnodes keep
 about 14 days, and other operators choose their own window. A newest-first
 query that reaches past that window throws "requested data below earliest
-available", so start it at the node's lowest available checkpoint. For older
-history, query an archive node or an indexer.
+available", so bound it with `startCheckpoint`. For older history, query an
+archive node or an indexer.
+
+The node keeps pruning while you page: about 28 checkpoints every 8 to 10
+seconds. Every page must reuse the same `startCheckpoint`, so a bound set
+exactly at the lowest available checkpoint soon falls below it and a later
+page throws. Start a margin above it instead. The example adds 2,000
+checkpoints, a few minutes of history, which held through long paging runs. If
+a later page still throws "requested data below earliest available", treat it
+as the end of the retained history.
 
 ```ts
 import { normalizeStructTag } from "@mysten/sui/utils";
@@ -151,7 +159,9 @@ import { normalizeStructTag } from "@mysten/sui/utils";
 const { response: serviceInfo } = await grpcClient.ledgerService.getServiceInfo(
 	{}
 );
-const startCheckpoint = serviceInfo.lowestAvailableCheckpoint;
+const pruningMargin = 2000n;
+const startCheckpoint =
+	(serviceInfo.lowestAvailableCheckpoint ?? 0n) + pruningMargin;
 const eventType = normalizeStructTag("0x2::module::Event");
 
 const eventPage = await grpcClient.core.listEvents({
@@ -190,8 +200,9 @@ name.
 ## Read transaction history
 
 Query a wallet's sent transactions with `client.core.listTransactions`. As with
-events, start a newest-first query at the node's lowest available checkpoint,
-and use an archive node or an indexer for history older than the node retains:
+events, start a newest-first query a margin above the node's lowest available
+checkpoint, and use an archive node or an indexer for history older than the
+node retains:
 
 ```ts
 const { response: ledgerInfo } = await grpcClient.ledgerService.getServiceInfo(
@@ -201,7 +212,7 @@ const { response: ledgerInfo } = await grpcClient.ledgerService.getServiceInfo(
 const transactionPage = await grpcClient.core.listTransactions({
 	filter: { sender: walletAddress },
 	order: "descending",
-	startCheckpoint: ledgerInfo.lowestAvailableCheckpoint,
+	startCheckpoint: (ledgerInfo.lowestAvailableCheckpoint ?? 0n) + 2000n,
 	include: { effects: true, events: true, balanceChanges: true },
 	limit: 50,
 });

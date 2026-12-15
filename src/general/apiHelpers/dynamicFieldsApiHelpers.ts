@@ -179,7 +179,7 @@ export class DynamicFieldsApiHelpers {
 	public fetchDynamicFieldsUntil = async <ObjectType>(inputs: {
 		fetchFunc: (dynamicFieldsInputs: DynamicFieldsInputs) => Promise<
 			Omit<DynamicFieldObjectsWithCursor<ObjectType>, "nextCursor"> & {
-				nextCursor: ObjectId | null | undefined;
+				nextCursor?: ObjectId | null | undefined;
 			}
 		>;
 		isComplete: (dynamicFieldObjects: ObjectType[]) => boolean;

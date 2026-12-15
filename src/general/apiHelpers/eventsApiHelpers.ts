@@ -62,7 +62,7 @@ export class EventsApiHelpers {
 	public fetchEventsWithinTime = async <T extends Event>(inputs: {
 		fetchEventsFunc: (eventsInputs: EventsInputs) => Promise<
 			Omit<EventsWithCursor<T>, "nextCursor"> & {
-				nextCursor: EventsWithCursor<T>["nextCursor"] | undefined;
+				nextCursor?: EventsWithCursor<T>["nextCursor"] | undefined;
 			}
 		>;
 		timeMs: number;
@@ -123,7 +123,7 @@ export class EventsApiHelpers {
 	public fetchAllEvents = async <T /* extends Event */>(inputs: {
 		fetchEventsFunc: (eventsInputs: EventsInputs) => Promise<
 			Omit<EventsWithCursor<T>, "nextCursor"> & {
-				nextCursor: EventsWithCursor<T>["nextCursor"] | undefined;
+				nextCursor?: EventsWithCursor<T>["nextCursor"] | undefined;
 			}
 		>;
 		limitStepSize?: number;

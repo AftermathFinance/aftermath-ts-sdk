@@ -154,9 +154,12 @@ jobs:
               run: npm publish --tag dev --access public
 
     # GitHub creates a referenced environment with no protection rules if it
-    # does not exist yet. Admins set the NEXT_PUBLISH_ENABLED repository
-    # variable only after creating npm-next with required reviewers, so until
-    # then a dispatch fails here and never reaches the environment.
+    # does not exist yet. NEXT_PUBLISH_ENABLED is a switch to flip only after
+    # npm-next has required reviewers, so until then a dispatch fails here and
+    # never reaches the environment. It is not access control: whoever can
+    # set repository variables or push a modified workflow can bypass it. The
+    # npm-next reviewers and the npm trusted publisher bound to npm-next are
+    # the gates.
     next-publish-disabled:
         name: Refuse @next prerelease until npm-next is configured
         if: github.event_name == 'workflow_dispatch' && vars.NEXT_PUBLISH_ENABLED != 'true'
