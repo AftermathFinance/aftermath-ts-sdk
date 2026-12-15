@@ -52,14 +52,12 @@ export class TransactionsApiHelpers {
 	 *
 	 * This method performs network I/O through the optional JSON-RPC client. It
 	 * requests input, effects, events, balance changes, and object changes for
-	 * every returned transaction. The gRPC client has no equivalent for this
-	 * query, so callers must configure `AftermathApi.jsonRpcClient`.
+	 * every returned transaction, and needs `AftermathApi.jsonRpcClient`.
 	 *
-	 * @remarks **Remaining JSON-RPC surface.** `suix_queryTransactionBlocks` has
-	 * no gRPC equivalent — Sui's own migration cookbook directs callers to
-	 * GraphQL or an indexer — so this helper still goes through
-	 * {@link AftermathApi.jsonRpcClient} and will stop working when JSON-RPC is
-	 * removed from fullnodes (scheduled for mid-October 2026).
+	 * @remarks **Remaining JSON-RPC surface.** This helper still calls
+	 * `suix_queryTransactionBlocks` through {@link AftermathApi.jsonRpcClient}.
+	 * Sui fullnodes no longer serve JSON-RPC, so it fails against public nodes.
+	 * The deprecation note names the gRPC replacement.
 	 *
 	 * @throws If no `jsonRpcClient` was passed to {@link AftermathApi}, since it
 	 * is optional there.
@@ -77,9 +75,11 @@ export class TransactionsApiHelpers {
 	 * history, so results stop at the node's retention window. For a descending
 	 * query, call `client.ledgerService.listTransactions` with
 	 * `startCheckpoint` set to `lowestAvailableCheckpoint` from
-	 * `client.ledgerService.getServiceInfo({})`. With an older `@mysten/sui`
-	 * 2.x there is no replacement on 6.x; it is available after upgrading to
-	 * 7.x / `@mysten/sui` 3. See the
+	 * `client.ledgerService.getServiceInfo({})` and `options.ordering` set to
+	 * `GrpcTypes.Ordering.DESCENDING` from `@mysten/sui/grpc`;
+	 * `startCheckpoint` alone keeps the default ascending order. With an older
+	 * `@mysten/sui` 2.x there is no replacement on 6.x; it is available after
+	 * upgrading to 7.x / `@mysten/sui` 3. See the
 	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public fetchTransactionsWithCursor = async (inputs: {

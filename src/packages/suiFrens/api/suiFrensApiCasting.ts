@@ -55,6 +55,10 @@ export class SuiFrensApiCasting {
 	 * @param data - Raw Sui object view containing CapyLabs fields.
 	 * @returns The public CapyLabs application object with bigint balances.
 	 * @throws Errors when required fields are missing or cannot convert to `bigint`.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public static capyLabsAppObjectFromSuiObjectResponse = (
 		data: SuiObjectView
@@ -83,6 +87,10 @@ export class SuiFrensApiCasting {
 	 * @param data - Raw Sui object view with SuiFren fields and display output.
 	 * @returns Partial SuiFren data with bigint numeric fields.
 	 * @throws Errors when required fields or display values are missing.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public static partialSuiFrenObjectFromSuiObjectResponse = (
 		data: SuiObjectView
@@ -127,6 +135,10 @@ export class SuiFrensApiCasting {
 	 * @param data - Raw staked-metadata object view with display output.
 	 * @returns Partial SuiFren data reconstructed from metadata fields.
 	 * @throws Errors when required fields or display values are missing.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public static partialSuiFrenObjectFromStakedSuiFrenMetadataV1ObjectSuiObjectResponse =
 		(data: SuiObjectView): PartialSuiFrenObject => {
@@ -170,6 +182,10 @@ export class SuiFrensApiCasting {
 	 * @param data - Raw staked-metadata object view.
 	 * @returns Public staked metadata.
 	 * @throws Errors when required fields are missing or cannot convert to `bigint`.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public static stakedSuiFrenMetadataV1ObjectFromSuiObjectResponse = (
 		data: SuiObjectView
@@ -198,6 +214,10 @@ export class SuiFrensApiCasting {
 	 * @param data - Raw staked-metadata object view with display output.
 	 * @returns The cast metadata and partial SuiFren values.
 	 * @throws Errors propagated from either underlying caster.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public static partialSuiFrenAndStakedSuiFrenMetadataV1ObjectFromSuiObjectResponse =
 		(
@@ -222,6 +242,10 @@ export class SuiFrensApiCasting {
 	 * @param data - Raw position object view.
 	 * @returns Position data with a padded SuiFren ID.
 	 * @throws Errors when required fields are missing.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public static stakedSuiFrenPositionFromSuiObjectResponse = (
 		data: SuiObjectView
@@ -248,6 +272,10 @@ export class SuiFrensApiCasting {
 	 * @param data - Raw vault-state object view.
 	 * @returns Public vault-state totals as bigints.
 	 * @throws Errors when required fields are missing or cannot convert to `bigint`.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public static suiFrenVaultStateV1ObjectFromSuiObjectResponse = (
 		data: SuiObjectView
@@ -278,6 +306,10 @@ export class SuiFrensApiCasting {
 	 * @param data - Raw accessory object view with display output.
 	 * @returns Public accessory data.
 	 * @throws Errors when required fields or display values are missing.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public static accessoryObjectFromSuiObjectResponse = (
 		data: SuiObjectView
@@ -311,6 +343,10 @@ export class SuiFrensApiCasting {
 	*
 	 * @param eventOnChain - Raw event with parsed fields and metadata.
 	 * @returns Public harvested-fees event.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public static harvestSuiFrenFeesEventFromOnChain = (
 		eventOnChain: HarvestSuiFrenFeesEventOnChain
@@ -332,6 +368,10 @@ export class SuiFrensApiCasting {
 	*
 	 * @param eventOnChain - Raw event with parsed fields and metadata.
 	 * @returns Public mix event.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public static mixSuiFrensEventFromOnChain = (
 		eventOnChain: MixSuiFrensEventOnChain
@@ -354,6 +394,10 @@ export class SuiFrensApiCasting {
 	*
 	 * @param eventOnChain - Raw event with parsed fields and metadata.
 	 * @returns Public stake event with padded issuer and SuiFren IDs.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public static stakeSuiFrenEventFromOnChain = (
 		eventOnChain: StakeSuiFrenEventOnChain
@@ -377,6 +421,10 @@ export class SuiFrensApiCasting {
 	*
 	 * @param eventOnChain - Raw event with parsed fields and metadata.
 	 * @returns Public unstake event.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public static unstakeSuiFrenEventFromOnChain = (
 		eventOnChain: UnstakeSuiFrenEventOnChain

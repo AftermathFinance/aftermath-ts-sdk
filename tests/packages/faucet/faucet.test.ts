@@ -1,3 +1,4 @@
+import { EventsApiHelpers } from "@test/general/fixtures/services.js";
 import {
 	API_BASE_URL,
 	asyncMock,
@@ -23,30 +24,36 @@ import {
 	WALLET,
 } from "@test/packages/faucet/fixtures.js";
 
+function eventsOverJsonRpc(rawEvents: unknown[]) {
+	const queryEvents = jest
+		.fn<(inputs: { query: unknown }) => Promise<unknown>>()
+		.mockResolvedValue({ data: rawEvents, nextCursor: null });
+	const events = new EventsApiHelpers({
+		requireJsonRpcClient: () => ({ queryEvents }),
+	} as never);
+	return { events, queryEvents };
+}
+
+const FAUCET_EVENTS_QUERY = {
+	MoveEventModule: { package: "0x31", module: "events" },
+};
+
 describe("FaucetApi and Faucet", () => {
 	it("constructs event types, casts events, and derives supported coins from add events", async () => {
-		const events = {
-			fetchCastEventsWithCursor: asyncMock<unknown>().mockResolvedValue({
-				events: [
-					{
-						coinType:
-							"0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
-					},
-				],
-				nextCursor: null,
-			}),
-		};
-		const api = fakeApi({ Events: () => events });
-		const faucetApi = new FaucetApi(api);
+		const { events, queryEvents } = eventsOverJsonRpc([
+			makeEvent(
+				{ default_mint_amount: "123" },
+				"0x31::events::AddedCoin<0x2::sui::SUI>"
+			),
+		]);
+		const faucetApi = new FaucetApi(fakeApi({ Events: () => events }));
 		expect(faucetApi.eventTypes).toEqual({
 			mintCoin: "0x31::events::MintedCoin",
 			addCoin: "0x31::events::AddedCoin",
 		});
 		expect(await faucetApi.fetchSupportedCoins()).toEqual([FULL_SUI]);
-		expect(events.fetchCastEventsWithCursor.mock.calls[0]?.[0]).toEqual(
-			expect.objectContaining({
-				query: { MoveEventType: faucetApi.eventTypes.addCoin },
-			})
+		expect(queryEvents).toHaveBeenCalledWith(
+			expect.objectContaining({ query: FAUCET_EVENTS_QUERY })
 		);
 		expect(() => new FaucetApi(fakeApi({ addresses: {} }))).toThrow(
 			"not all required addresses have been set in provider"
@@ -81,25 +88,36 @@ describe("FaucetApi and Faucet", () => {
 		});
 	});
 
-	it("queries faucet events from the events module, where the package emits them", async () => {
-		const events = {
-			fetchCastEventsWithCursor: asyncMock<unknown>().mockResolvedValue({
-				events: [],
-				nextCursor: null,
-			}),
-		};
+	it("keeps only the generic faucet events of each kind from the events module", async () => {
+		const mintedSui = makeEvent(
+			{ amount: "5", user: WALLET },
+			"0x31::events::MintedCoin<0x2::sui::SUI>"
+		);
+		const addedSui = makeEvent(
+			{ default_mint_amount: "123" },
+			"0x31::events::AddedCoin<0x2::sui::SUI>"
+		);
+		const unrelated = makeEvent({}, "0x31::events::Paused");
+		const { events, queryEvents } = eventsOverJsonRpc([
+			mintedSui,
+			addedSui,
+			unrelated,
+		]);
 		const faucetApi = new FaucetApi(fakeApi({ Events: () => events }));
 
-		await faucetApi.fetchMintCoinEvents({});
-		await faucetApi.fetchAddCoinEvents({});
+		const minted = await faucetApi.fetchMintCoinEvents({ limit: 3 });
+		const added = await faucetApi.fetchAddCoinEvents({ limit: 3 });
 
-		expect(
-			events.fetchCastEventsWithCursor.mock.calls.map(
-				([inputs]) => (inputs as { query: unknown }).query
-			)
-		).toEqual([
-			{ MoveEventType: "0x31::events::MintedCoin" },
-			{ MoveEventType: "0x31::events::AddedCoin" },
+		expect(minted.events.map((event) => event.type)).toEqual([
+			"0x31::events::MintedCoin<0x2::sui::SUI>",
+		]);
+		expect(minted.events[0]?.coinType).toBe(FULL_SUI);
+		expect(added.events.map((event) => event.type)).toEqual([
+			"0x31::events::AddedCoin<0x2::sui::SUI>",
+		]);
+		expect(queryEvents.mock.calls.map(([inputs]) => inputs.query)).toEqual([
+			FAUCET_EVENTS_QUERY,
+			FAUCET_EVENTS_QUERY,
 		]);
 	});
 

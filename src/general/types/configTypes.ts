@@ -187,7 +187,13 @@ export interface DaoFeePoolsAddresses {
  * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
  */
 export interface SuiFrensAddresses {
-	/** Published Move package IDs used by SuiFrens contracts. */
+	/**
+	 * Published Move package IDs used by SuiFrens contracts.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+	 */
 	packages: {
 		/** SuiFrens package ID that defines the base SuiFren type. */
 		suiFrens: SuiAddress;
@@ -200,7 +206,13 @@ export interface SuiFrensAddresses {
 		/** CapyLabs extension package ID for SuiFrens vault operations. */
 		suiFrensVaultCapyLabsExtension: SuiAddress;
 	};
-	/** Shared object IDs consumed by SuiFrens transactions and queries. */
+	/**
+	 * Shared object IDs consumed by SuiFrens transactions and queries.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+	 */
 	objects: {
 		/** CapyLabs application object. */
 		capyLabsApp: ObjectId;

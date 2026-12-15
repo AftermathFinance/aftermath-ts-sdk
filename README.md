@@ -30,10 +30,20 @@ Install the SDK and its `@mysten/sui` peer dependency in the application that
 imports them:
 
 ```bash
-npm install aftermath-ts-sdk @mysten/sui@^2
+npm install aftermath-ts-sdk@^6 @mysten/sui@^2
 ```
 
-The SDK supports `@mysten/sui` versions `>=2.14.0` and `<3.0.0`.
+The 6.x peer range is `@mysten/sui` `>=2.0.0 <3.0.0`. Use `@mysten/sui`
+2.14.0 or later, the lowest version the SDK is tested against:
+
+| `@mysten/sui` | Result |
+| --- | --- |
+| 2.0.0 – 2.11.x | The SDK source has type errors against these versions: 5 on 2.0–2.4, 4 on 2.5–2.6 and 1 on 2.7–2.11. |
+| 2.12.x – 2.13.x | The SDK source compiles, but parts of its test suite fail. |
+| 2.14.0 and later | Type checks, build and tests pass. |
+
+The `client.core.listEvents` and `client.core.listTransactions` replacements
+named in the deprecation notes need `@mysten/sui` 2.23.1 or later.
 
 ### aftermath-ts-sdk 7.x requires @mysten/sui 3
 

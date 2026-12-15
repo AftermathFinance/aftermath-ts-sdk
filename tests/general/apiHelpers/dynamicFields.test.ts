@@ -133,7 +133,7 @@ describe("DynamicFieldsApiHelpers", () => {
 		expect(listDynamicFields).toHaveBeenCalledTimes(1);
 	});
 
-	it("fetchDynamicFieldsUntil stops when the page cursor is undefined", async () => {
+	it("fetchDynamicFieldsUntil stops at an undefined cursor and returns null", async () => {
 		const fetchFunc = jest
 			.fn()
 			.mockResolvedValueOnce({
@@ -152,7 +152,7 @@ describe("DynamicFieldsApiHelpers", () => {
 			})
 		).resolves.toEqual({
 			dynamicFieldObjects: [{ id: OBJECT_1 }],
-			nextCursor: undefined,
+			nextCursor: null,
 		});
 		expect(fetchFunc).toHaveBeenCalledTimes(1);
 	});

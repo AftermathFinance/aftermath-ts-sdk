@@ -62,9 +62,11 @@ export class EventsApiHelpers {
 	 * history, so results stop at the node's retention window. For a descending
 	 * query, call `client.ledgerService.listEvents` with `startCheckpoint` set
 	 * to `lowestAvailableCheckpoint` from
-	 * `client.ledgerService.getServiceInfo({})`. With an older `@mysten/sui`
-	 * 2.x there is no replacement on 6.x; it is available after upgrading to
-	 * 7.x / `@mysten/sui` 3. See the
+	 * `client.ledgerService.getServiceInfo({})` and `options.ordering` set to
+	 * `GrpcTypes.Ordering.DESCENDING` from `@mysten/sui/grpc`;
+	 * `startCheckpoint` alone keeps the default ascending order. With an older
+	 * `@mysten/sui` 2.x there is no replacement on 6.x; it is available after
+	 * upgrading to 7.x / `@mysten/sui` 3. See the
 	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 *
 	 * @param _inputs - The wallet address and event callback that the removed
@@ -87,14 +89,11 @@ export class EventsApiHelpers {
 	 * Fetches and casts one page of events with the legacy JSON-RPC client.
 	 *
 	 * @remarks **Remaining JSON-RPC surface** — see
-	 * {@link AftermathApi.jsonRpcClient}. `suix_queryEvents` has no
-	 * `SuiGrpcClient` equivalent: the only gRPC path is the raw
-	 * `ledgerService.ListEvents`, whose filter model and cursor differ from
-	 * `SuiEventFilter` / `EventId`, and whose events carry BCS bytes instead of
-	 * the `parsedJson` that every `eventFromEventOnChain` caster reads. Porting
-	 * it would change this helper's semantics, so it still goes through
-	 * JSON-RPC and will stop working when that is removed from fullnodes
-	 * (scheduled for mid-October 2026).
+	 * {@link AftermathApi.jsonRpcClient}. This helper still calls
+	 * `suix_queryEvents`. Sui fullnodes no longer serve JSON-RPC, so it fails
+	 * against public nodes. The gRPC replacement in the deprecation note
+	 * returns events with a different shape and cursor: BCS bytes plus `json`,
+	 * not the `parsedJson` that `eventFromEventOnChain` casters read.
 	 *
 	 * @throws If no `jsonRpcClient` was passed to {@link AftermathApi}, since it
 	 * is optional there.
@@ -113,9 +112,11 @@ export class EventsApiHelpers {
 	 * only recent history, so results stop at the node's retention window. For
 	 * a descending query, call `client.ledgerService.listEvents` with
 	 * `startCheckpoint` set to `lowestAvailableCheckpoint` from
-	 * `client.ledgerService.getServiceInfo({})`. With an older `@mysten/sui`
-	 * 2.x there is no replacement on 6.x; it is available after upgrading to
-	 * 7.x / `@mysten/sui` 3. See the
+	 * `client.ledgerService.getServiceInfo({})` and `options.ordering` set to
+	 * `GrpcTypes.Ordering.DESCENDING` from `@mysten/sui/grpc`;
+	 * `startCheckpoint` alone keeps the default ascending order. With an older
+	 * `@mysten/sui` 2.x there is no replacement on 6.x; it is available after
+	 * upgrading to 7.x / `@mysten/sui` 3. See the
 	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public fetchCastEventsWithCursor = async <EventOnChainType, EventType>(
@@ -162,9 +163,10 @@ export class EventsApiHelpers {
 	 * @throws Errors from `fetchEventsFunc` or its event caster.
 	 */
 	public fetchEventsWithinTime = async <T extends Event>(inputs: {
-		fetchEventsFunc: (
-			eventsInputs: EventsInputs
-		) => Promise<EventsWithCursor<T>>;
+		fetchEventsFunc: (eventsInputs: EventsInputs) => Promise<{
+			events: T[];
+			nextCursor?: EventId | null;
+		}>;
 		timeMs: number;
 		limitStepSize?: number;
 	}) => {
@@ -221,9 +223,10 @@ export class EventsApiHelpers {
 	 * @throws Errors from `fetchEventsFunc` or its event caster.
 	 */
 	public fetchAllEvents = async <T /* extends Event */>(inputs: {
-		fetchEventsFunc: (
-			eventsInputs: EventsInputs
-		) => Promise<EventsWithCursor<T>>;
+		fetchEventsFunc: (eventsInputs: EventsInputs) => Promise<{
+			events: T[];
+			nextCursor?: EventId | null;
+		}>;
 		limitStepSize?: number;
 	}) => {
 		const { fetchEventsFunc, limitStepSize } = inputs;

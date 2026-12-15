@@ -170,9 +170,11 @@ export class WalletApi {
 	 * history, so results stop at the node's retention window. For a descending
 	 * query, call `client.ledgerService.listTransactions` with
 	 * `startCheckpoint` set to `lowestAvailableCheckpoint` from
-	 * `client.ledgerService.getServiceInfo({})`. With an older `@mysten/sui`
-	 * 2.x there is no replacement on 6.x; it is available after upgrading to
-	 * 7.x / `@mysten/sui` 3. See the
+	 * `client.ledgerService.getServiceInfo({})` and `options.ordering` set to
+	 * `GrpcTypes.Ordering.DESCENDING` from `@mysten/sui/grpc`;
+	 * `startCheckpoint` alone keeps the default ascending order. With an older
+	 * `@mysten/sui` 2.x there is no replacement on 6.x; it is available after
+	 * upgrading to 7.x / `@mysten/sui` 3. See the
 	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public fetchPastTransactions = async (inputs: {
