@@ -1,4 +1,5 @@
 import {
+	coinWithBalance,
 	DynamicGas,
 	installFetch,
 	jest,
@@ -80,5 +81,35 @@ describe("Caller-backed general services", () => {
 			})
 		).rejects.toThrow("restricted Move calls");
 		expect(calls).toHaveLength(1);
+	});
+
+	it("DynamicGas rejects unresolved intents and named packages before posting", async () => {
+		const calls = installFetch({ txBytes: "tx", sponsoredSignature: "sig" });
+		const dynamicGas = new DynamicGas(
+			{ baseUrl: "https://sdk.test" },
+			makeApi({ core: { restrictedMoveCalls: [] } })
+		);
+		const request = {
+			walletAddress: "0xwallet",
+			gasCoinType: "0x2::sui::SUI",
+		};
+		const coinIntentTx = new TransactionClass();
+		coinIntentTx.setSender(`0x${"1".repeat(64)}`);
+		coinIntentTx.transferObjects(
+			[coinWithBalance({ balance: 1n, useGasCoin: false })],
+			`0x${"2".repeat(64)}`
+		);
+		const namedPackageTx = new TransactionClass();
+		namedPackageTx.moveCall({ target: "@mvr/demo::module::function" });
+
+		await expect(
+			dynamicGas.getUseDynamicGasForTx({ ...request, tx: coinIntentTx })
+		).rejects.toThrow(
+			"Client must be provided to build or serialize transactions with CoinWithBalance intents"
+		);
+		await expect(
+			dynamicGas.getUseDynamicGasForTx({ ...request, tx: namedPackageTx })
+		).rejects.toThrow("contains MVR names but no client was provided");
+		expect(calls).toHaveLength(0);
 	});
 });

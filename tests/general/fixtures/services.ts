@@ -22,7 +22,7 @@ const jest = jestApi as unknown as {
 
 await import("@sdk/general/utils/helpers");
 
-const { Transaction: TransactionClass } = await import(
+const { Transaction: TransactionClass, coinWithBalance } = await import(
 	"@mysten/sui/transactions"
 );
 
@@ -326,6 +326,7 @@ export {
 	PriceFeeds,
 	PriceFeedsApi,
 	Prices,
+	coinWithBalance,
 	TransactionClass,
 	TransactionsApiHelpers,
 	Wallet,
