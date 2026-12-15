@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { classifySnapshotVersion } from "./snapshotVersion.mjs";
+import {
+	assertSnapshotArguments,
+	classifySnapshotVersion,
+} from "./snapshotVersion.mjs";
 
 const versionMismatch = /does not match/;
 const unsupportedTag = /Unsupported snapshot tag/;
+const unsupportedMode = /Unsupported snapshot mode/;
 
 test("publishes the calculated next major as a dev snapshot", () => {
 	assert.deepEqual(
@@ -57,5 +61,23 @@ test("rejects a version that is not a tagged datetime snapshot", () => {
 		() =>
 			classifySnapshotVersion({ before: "1.0.0", after: "1.0.1", tag: "x" }),
 		unsupportedTag
+	);
+});
+
+test("rejects an unknown tag or mode before running changeset version", () => {
+	assert.doesNotThrow(() =>
+		assertSnapshotArguments({ tag: "next", mode: "require" })
+	);
+	assert.throws(
+		() => assertSnapshotArguments({ tag: undefined, mode: "skip-empty" }),
+		unsupportedTag
+	);
+	assert.throws(
+		() => assertSnapshotArguments({ tag: "latest", mode: "skip-empty" }),
+		unsupportedTag
+	);
+	assert.throws(
+		() => assertSnapshotArguments({ tag: "dev", mode: "force" }),
+		unsupportedMode
 	);
 });

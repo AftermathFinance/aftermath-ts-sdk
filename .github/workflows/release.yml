@@ -153,10 +153,26 @@ jobs:
                   NPM_CONFIG_PROVENANCE: true
               run: npm publish --tag dev --access public
 
+    # GitHub creates a referenced environment with no protection rules if it
+    # does not exist yet. Admins set the NEXT_PUBLISH_ENABLED repository
+    # variable only after creating npm-next with required reviewers, so until
+    # then a dispatch fails here and never reaches the environment.
+    next-publish-disabled:
+        name: Refuse @next prerelease until npm-next is configured
+        if: github.event_name == 'workflow_dispatch' && vars.NEXT_PUBLISH_ENABLED != 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions: {}
+        steps:
+            - name: Fail closed
+              run: |
+                  echo "::error::next publishing is disabled. A repository admin must create the npm-next environment with required reviewers and a deployment-branch rule, bind the npm trusted publisher to it, and then set the NEXT_PUBLISH_ENABLED repository variable to true."
+                  exit 1
+
     publish-next:
         name: Publish @next prerelease
         needs: verify
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && vars.NEXT_PUBLISH_ENABLED == 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 15
         environment: npm-next
@@ -165,8 +181,9 @@ jobs:
             pull-requests: read
             id-token: write
         steps:
-            # Publish only from a branch of this repository. A dispatch cannot
-            # name refs/pull/* or a fork's code, and tags are refused too.
+            # Catches mistaken dispatches from a tag, a pull-request ref or a
+            # fork. It is not an access control: anyone with write access can
+            # push a branch here, so the npm-next reviewers are the real gate.
             - name: Require a branch of the upstream repository
               env:
                   DISPATCH_REF: ${{ github.ref }}

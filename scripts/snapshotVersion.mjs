@@ -5,6 +5,16 @@ import process from "node:process";
 import { pathToFileURL } from "node:url";
 
 const snapshotTags = new Set(["dev", "next"]);
+const snapshotModes = new Set(["skip-empty", "require"]);
+
+export const assertSnapshotArguments = ({ tag, mode }) => {
+	if (!snapshotTags.has(tag)) {
+		throw new Error(`Unsupported snapshot tag "${tag}".`);
+	}
+	if (!snapshotModes.has(mode)) {
+		throw new Error(`Unsupported snapshot mode "${mode}".`);
+	}
+};
 
 export const classifySnapshotVersion = ({ before, after, tag }) => {
 	if (!snapshotTags.has(tag)) {
@@ -27,6 +37,7 @@ const readVersion = () =>
 
 const main = () => {
 	const [tag, mode = "skip-empty"] = process.argv.slice(2);
+	assertSnapshotArguments({ tag, mode });
 	const before = readVersion();
 	const result = spawnSync(
 		"bun",
