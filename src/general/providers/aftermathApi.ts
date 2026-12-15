@@ -115,7 +115,13 @@ export class AftermathApi {
 
 		/** Low-level direct coin operations, separate from the higher-level `Coin` class. */
 		coin: CoinApi,
-		/** Low-level Sui chain data ops, separate from the higher-level `Sui` class. */
+		/**
+		 * Low-level Sui chain data ops, separate from the higher-level `Sui` class.
+		 *
+		 * @deprecated Removed in 7.0 with `SuiApi`. Use
+		 * `client.core.getCurrentSystemState()`. See the
+		 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+		 */
 		sui: SuiApi,
 	};
 

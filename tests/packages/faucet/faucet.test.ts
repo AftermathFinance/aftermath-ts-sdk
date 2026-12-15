@@ -39,8 +39,8 @@ describe("FaucetApi and Faucet", () => {
 		const api = fakeApi({ Events: () => events });
 		const faucetApi = new FaucetApi(api);
 		expect(faucetApi.eventTypes).toEqual({
-			mintCoin: "0x31::faucet::MintedCoin",
-			addCoin: "0x31::faucet::AddedCoin",
+			mintCoin: "0x31::events::MintedCoin",
+			addCoin: "0x31::events::AddedCoin",
 		});
 		expect(await faucetApi.fetchSupportedCoins()).toEqual([FULL_SUI]);
 		expect(events.fetchCastEventsWithCursor.mock.calls[0]?.[0]).toEqual(
@@ -55,7 +55,7 @@ describe("FaucetApi and Faucet", () => {
 		const mint = FaucetApiCasting.faucetMintCoinEventFromOnChain(
 			makeEvent(
 				{ amount: "9007199254740993", user: WALLET },
-				"0x31::faucet::MintedCoin<0x2::sui::SUI>"
+				"0x31::events::MintedCoin<0x2::sui::SUI>"
 			) as never
 		);
 		expect(mint).toEqual({
@@ -64,21 +64,43 @@ describe("FaucetApi and Faucet", () => {
 			amount: 9007199254740993n,
 			timestamp: 1_700_000_000_123,
 			txnDigest: "digest-event",
-			type: "0x31::faucet::MintedCoin<0x2::sui::SUI>",
+			type: "0x31::events::MintedCoin<0x2::sui::SUI>",
 		});
 		expect(
 			FaucetApiCasting.faucetAddCoinEventFromOnChain(
 				makeEvent(
 					{ default_mint_amount: "123" },
-					"0x31::faucet::AddedCoin<0x2::sui::SUI>"
+					"0x31::events::AddedCoin<0x2::sui::SUI>"
 				) as never
 			)
 		).toEqual({
 			coinType: FULL_SUI,
 			timestamp: 1_700_000_000_123,
 			txnDigest: "digest-event",
-			type: "0x31::faucet::AddedCoin<0x2::sui::SUI>",
+			type: "0x31::events::AddedCoin<0x2::sui::SUI>",
 		});
+	});
+
+	it("queries faucet events from the events module, where the package emits them", async () => {
+		const events = {
+			fetchCastEventsWithCursor: asyncMock<unknown>().mockResolvedValue({
+				events: [],
+				nextCursor: null,
+			}),
+		};
+		const faucetApi = new FaucetApi(fakeApi({ Events: () => events }));
+
+		await faucetApi.fetchMintCoinEvents({});
+		await faucetApi.fetchAddCoinEvents({});
+
+		expect(
+			events.fetchCastEventsWithCursor.mock.calls.map(
+				([inputs]) => (inputs as { query: unknown }).query
+			)
+		).toEqual([
+			{ MoveEventType: "0x31::events::MintedCoin" },
+			{ MoveEventType: "0x31::events::AddedCoin" },
+		]);
 	});
 
 	it("builds request and SuiFren mint Move transactions with exact addresses", async () => {

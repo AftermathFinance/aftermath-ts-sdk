@@ -58,7 +58,11 @@ export class EventsApiHelpers {
 	 *
 	 * @deprecated Not implemented, and removed in 7.0. To follow a wallet's
 	 * events, poll `client.core.listEvents({ filter: { sender: address } })`,
-	 * available in `@mysten/sui` 2.23.1 and later. With an older `@mysten/sui`
+	 * available in `@mysten/sui` 2.23.1 and later. Fullnodes keep only recent
+	 * history, so results stop at the node's retention window. For a descending
+	 * query, call `client.ledgerService.listEvents` with `startCheckpoint` set
+	 * to `lowestAvailableCheckpoint` from
+	 * `client.ledgerService.getServiceInfo({})`. With an older `@mysten/sui`
 	 * 2.x there is no replacement on 6.x; it is available after upgrading to
 	 * 7.x / `@mysten/sui` 3. See the
 	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
@@ -74,7 +78,8 @@ export class EventsApiHelpers {
 		throw new Error(
 			"fetchSubscribeToUserEvents is not implemented. Poll " +
 				"`client.core.listEvents({ filter: { sender } })` on " +
-				"@mysten/sui 2.23.1 or later instead."
+				"@mysten/sui 2.23.1 or later instead. Fullnodes keep only recent " +
+				"events."
 		);
 	};
 
@@ -104,9 +109,13 @@ export class EventsApiHelpers {
 	 * @deprecated Removed in 7.0: it calls JSON-RPC `suix_queryEvents`, which
 	 * Sui fullnodes no longer serve. Use `client.core.listEvents` with an
 	 * `eventType`, `emitModule` or `sender` filter; its event and cursor shapes
-	 * differ. It is available in `@mysten/sui` 2.23.1 and later. With an older
-	 * `@mysten/sui` 2.x there is no replacement on 6.x; it is available after
-	 * upgrading to 7.x / `@mysten/sui` 3. See the
+	 * differ. It is available in `@mysten/sui` 2.23.1 and later. Fullnodes keep
+	 * only recent history, so results stop at the node's retention window. For
+	 * a descending query, call `client.ledgerService.listEvents` with
+	 * `startCheckpoint` set to `lowestAvailableCheckpoint` from
+	 * `client.ledgerService.getServiceInfo({})`. With an older `@mysten/sui`
+	 * 2.x there is no replacement on 6.x; it is available after upgrading to
+	 * 7.x / `@mysten/sui` 3. See the
 	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public fetchCastEventsWithCursor = async <EventOnChainType, EventType>(
