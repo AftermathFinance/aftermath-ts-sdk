@@ -13,10 +13,16 @@ import type {
 } from "../../types";
 import type { AftermathApi } from "../providers/aftermathApi";
 
-const isSameEventId = (previous: EventId | undefined, next: EventId): boolean =>
-	previous !== undefined &&
-	previous.txDigest === next.txDigest &&
-	String(previous.eventSeq) === String(next.eventSeq);
+const cursorKey = (cursor: unknown): string | undefined => {
+	if (cursor === undefined || cursor === null) {
+		return undefined;
+	}
+	if (typeof cursor === "object") {
+		const { txDigest, eventSeq } = cursor as Partial<EventId>;
+		return `event:${String(txDigest)}:${String(eventSeq)}`;
+	}
+	return `${typeof cursor}:${String(cursor)}`;
+};
 
 /**
  * Queries, paginates, and locally casts Sui events.
@@ -188,6 +194,7 @@ export class EventsApiHelpers {
 			loopCount < EventsApiHelpers.constants.maxLoops;
 			loopCount++
 		) {
+			const requestedCursorKey = cursorKey(cursor);
 			const { events, nextCursor } = await fetchEventsFunc({
 				cursor,
 				limit,
@@ -206,7 +213,7 @@ export class EventsApiHelpers {
 				events.length === 0 ||
 				nextCursor === null ||
 				nextCursor === undefined ||
-				isSameEventId(cursor, nextCursor) ||
+				cursorKey(nextCursor) === requestedCursorKey ||
 				endIndex >= 0
 			) {
 				return eventsWithinTime;
@@ -245,6 +252,7 @@ export class EventsApiHelpers {
 		let done = false;
 
 		while (!done) {
+			const requestedCursorKey = cursorKey(cursor);
 			const { events, nextCursor } = await fetchEventsFunc({
 				cursor,
 				limit,
@@ -255,7 +263,7 @@ export class EventsApiHelpers {
 				events.length === 0 ||
 				nextCursor === null ||
 				nextCursor === undefined ||
-				isSameEventId(cursor, nextCursor)
+				cursorKey(nextCursor) === requestedCursorKey
 			) {
 				done = true;
 			} else {

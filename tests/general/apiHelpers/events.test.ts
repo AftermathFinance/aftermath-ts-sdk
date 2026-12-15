@@ -196,6 +196,64 @@ describe("EventsApiHelpers", () => {
 		).resolves.toEqual({ events: [], nextCursor: null });
 	});
 
+	it("keeps paging when the callback advances a reused cursor object in place", async () => {
+		const makeFetcher = () => {
+			const shared = { txDigest: "tx", eventSeq: "0" };
+			let page = 0;
+			return jest.fn().mockImplementation(() => {
+				page += 1;
+				shared.eventSeq = String(page);
+				return Promise.resolve({
+					events: [event(`e${page}`, undefined, `tx-${page}`)],
+					nextCursor: page < 3 ? shared : null,
+				});
+			});
+		};
+		const helper = new EventsApiHelpers(makeApi({}));
+
+		await expect(
+			helper.fetchAllEvents({ fetchEventsFunc: makeFetcher() })
+		).resolves.toHaveLength(3);
+		await expect(
+			helper.fetchEventsWithinTime({
+				fetchEventsFunc: makeFetcher(),
+				timeMs: 1000,
+			})
+		).resolves.toHaveLength(3);
+	});
+
+	it("compares numeric cursors from JavaScript callers by value", async () => {
+		const makeFetcher = () => {
+			let page = 0;
+			return jest.fn().mockImplementation(() => {
+				page += 1;
+				return Promise.resolve({
+					events: [event(`e${page}`, undefined, `tx-${page}`)],
+					nextCursor: page < 3 ? (page as never) : null,
+				});
+			});
+		};
+		const helper = new EventsApiHelpers(makeApi({}));
+
+		await expect(
+			helper.fetchAllEvents({ fetchEventsFunc: makeFetcher() })
+		).resolves.toHaveLength(3);
+		await expect(
+			helper.fetchEventsWithinTime({
+				fetchEventsFunc: makeFetcher(),
+				timeMs: 1000,
+			})
+		).resolves.toHaveLength(3);
+
+		const repeating = jest.fn().mockResolvedValue({
+			events: [event("same", undefined, "tx-same")],
+			nextCursor: 7 as never,
+		});
+		await expect(
+			helper.fetchAllEvents({ fetchEventsFunc: repeating })
+		).resolves.toHaveLength(2);
+	});
+
 	it("supports event type matching, exact matching, callback resolution, and transaction search", () => {
 		const matching = {
 			type: "0xpackage::module::WrappedEvent<0xpackage::module::Event>",

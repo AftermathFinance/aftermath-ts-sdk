@@ -320,6 +320,37 @@ describe("Coin API client routing and transaction seams", () => {
 		expect(calls).toBe(2);
 	});
 
+	it("counts a coin replayed on a later page only once", async () => {
+		const pages = () => [
+			{ objects: [grpcCoin("0xa", "6")], hasNextPage: true, cursor: "c1" },
+			{
+				objects: [grpcCoin("0xa", "6"), grpcCoin("0xb", "1")],
+				hasNextPage: true,
+				cursor: "c2",
+			},
+			{ objects: [], hasNextPage: false, cursor: null },
+		];
+		let served = pages();
+		const api = providerWithClient({
+			listCoins: () => served.shift(),
+		});
+
+		await expect(
+			api.Coin().fetchCoinsWithAtLeastAmount({
+				walletAddress: "0x5",
+				coinType: CUSTOM_COIN,
+				coinAmount: 10n,
+			})
+		).rejects.toThrow("wallet does not have coins of sufficient balance");
+
+		served = pages();
+		const coins = await api.Coin().fetchAllCoins({
+			walletAddress: "0x5",
+			coinType: CUSTOM_COIN,
+		});
+		expect(coins.map((coin) => coin.coinObjectId)).toEqual(["0xa", "0xb"]);
+	});
+
 	it("uses the non-sponsored CoinWithBalance intent after checking total balance", async () => {
 		const balanceInputs: JsonRecord[] = [];
 		const api = providerWithClient({
