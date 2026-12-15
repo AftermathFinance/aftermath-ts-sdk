@@ -5,6 +5,7 @@ import {
 	OWNER,
 	WalletApi,
 } from "@test/general/fixtures/services.js";
+import { pageSequence } from "@test/support/pagination.js";
 
 describe("WalletApi", () => {
 	it("normalizes coin types and returns exact bigint balances", async () => {
@@ -59,11 +60,12 @@ describe("WalletApi", () => {
 	});
 
 	it("stops paging balances when a page repeats the cursor it was given", async () => {
-		const listBalances = jest.fn().mockResolvedValue({
+		const stuckPage = () => ({
 			balances: [{ coinType: "0x2::sui::SUI", balance: "1" }],
 			cursor: "stuck",
 			hasNextPage: true,
 		});
+		const listBalances = pageSequence([stuckPage(), stuckPage()]);
 
 		await new WalletApi(makeApi({ listBalances })).fetchAllCoinBalances({
 			walletAddress: OWNER,

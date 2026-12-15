@@ -13,6 +13,7 @@ import {
 	type SuiObjectView,
 	TransactionClass,
 } from "@test/general/fixtures/services.js";
+import { pageSequence } from "@test/support/pagination.js";
 
 describe("ObjectsApiHelpers", () => {
 	it("distinguishes existing and missing objects at the gRPC boundary", async () => {
@@ -111,11 +112,12 @@ describe("ObjectsApiHelpers", () => {
 	});
 
 	it("stops owned-object pagination when a page repeats the cursor it was given", async () => {
-		const listOwnedObjects = jest.fn().mockResolvedValue({
+		const stuckPage = () => ({
 			objects: [makeObjectView()],
 			cursor: "stuck",
 			hasNextPage: true,
 		});
+		const listOwnedObjects = pageSequence([stuckPage(), stuckPage()]);
 
 		await expect(
 			new ObjectsApiHelpers(makeApi({ listOwnedObjects })).fetchOwnedObjects({

@@ -23,6 +23,7 @@ import {
 	Transaction,
 	WALLET,
 } from "@test/packages/faucet/fixtures.js";
+import { pageSequence } from "@test/support/pagination.js";
 
 function eventsOverJsonRpc(rawEvents: unknown[]) {
 	const queryEvents = jest
@@ -179,11 +180,12 @@ describe("FaucetApi and Faucet", () => {
 
 	it("stops the faucet event skip loop when a page repeats its cursor", async () => {
 		const cursor = { txDigest: "digest-stuck", eventSeq: "0" };
-		const queryEvents = jest.fn<() => Promise<unknown>>().mockResolvedValue({
+		const stuckPage = () => ({
 			data: [makeEvent({}, "0x31::events::Paused")],
 			nextCursor: cursor,
 			hasNextPage: true,
 		});
+		const queryEvents = pageSequence([stuckPage(), stuckPage()]);
 		const events = new EventsApiHelpers({
 			requireJsonRpcClient: () => ({ queryEvents }),
 		} as never);
@@ -218,12 +220,11 @@ describe("FaucetApi and Faucet", () => {
 				hasNextPage: false,
 			},
 		];
-		let served = pages();
-		const queryEvents = jest
-			.fn<(inputs: { cursor?: unknown }) => Promise<unknown>>()
-			.mockImplementation(() => Promise.resolve(served.shift()));
+		let queryEvents = pageSequence(pages());
 		const events = new EventsApiHelpers({
-			requireJsonRpcClient: () => ({ queryEvents }),
+			requireJsonRpcClient: () => ({
+				queryEvents: (...inputs: unknown[]) => queryEvents(...inputs),
+			}),
 		} as never);
 		const faucetApi = new FaucetApi(fakeApi({ Events: () => events }));
 		const callWithoutOptions = faucetApi.fetchMintCoinEvents as (
@@ -232,12 +233,13 @@ describe("FaucetApi and Faucet", () => {
 
 		const minted = await callWithoutOptions();
 		expect(minted.events.map((event) => event.amount)).toEqual([5n]);
-		expect(queryEvents.mock.calls.map(([inputs]) => inputs.cursor)).toEqual([
-			undefined,
-			{ txDigest: "digest-page-2", eventSeq: "0" },
-		]);
+		expect(
+			queryEvents.mock.calls.map(
+				([inputs]) => (inputs as { cursor?: unknown }).cursor
+			)
+		).toEqual([undefined, { txDigest: "digest-page-2", eventSeq: "0" }]);
 
-		served = pages();
+		queryEvents = pageSequence(pages());
 		const added = await faucetApi.fetchAddCoinEvents({
 			cursor: null as never,
 		});
