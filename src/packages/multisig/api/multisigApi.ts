@@ -2,11 +2,13 @@ import {
 	type PublicKey,
 	SIGNATURE_FLAG_TO_SCHEME,
 	type SignatureFlag,
+	type SignatureScheme,
 } from "@mysten/sui/cryptography";
 import { Ed25519PublicKey } from "@mysten/sui/keypairs/ed25519";
 import { MultiSigPublicKey } from "@mysten/sui/multisig";
-import { fromBase64 } from "@mysten/sui/utils";
+import { fromBase64, toBase64, toHex } from "@mysten/sui/utils";
 import { publicKeyFromSuiBytes } from "@mysten/sui/verify";
+import { toZkLoginPublicIdentifier } from "@mysten/sui/zklogin";
 import type { AftermathApi } from "../../../general/providers/aftermathApi";
 import type { SharedCustodyAddresses } from "../../../types";
 import type { ApiMultisigUserBody, MultisigData } from "../multisigTypes";
@@ -68,9 +70,9 @@ export class MultisigApi {
 	 * @param inputs - User public key bytes with their Sui scheme flag, or 32 raw
 	 * Ed25519 bytes.
 	 * @returns The derived `MultiSigPublicKey` and its corresponding Sui address.
-	 * @throws `Error` when either public key is missing, has an invalid length for
-	 * its scheme, or has a scheme flag that cannot be a multisig member. Throws
-	 * when both keys are the same.
+	 * @throws `Error` when either public key is missing, is malformed for its
+	 * scheme, or has a scheme flag that cannot be a multisig member. Throws when
+	 * both keys are the same.
 	 */
 	getMultisigForUser(inputs: ApiMultisigUserBody): MultisigData {
 		const userPublicKey = new Uint8Array(inputs.userPublicKey);
@@ -111,12 +113,39 @@ export class MultisigApi {
 			);
 		}
 
-		// @dev: zkLogin parsing pads or truncates a malformed identifier instead of
-		// throwing, which would derive a custody address the user cannot sign for.
 		const publicKey = publicKeyFromSuiBytes(suiBytes);
-		if (publicKey.toSuiBytes().length !== suiBytes.length) {
+		if (!MultisigApi.isWellFormedKey(scheme, suiBytes.slice(1))) {
 			throw new Error(`malformed ${scheme} public key`);
 		}
 		return publicKey;
+	}
+
+	/**
+	 * Checks what the `@mysten/sui` key constructors accept without an error: they
+	 * only check the length of a compressed curve point, and they pad or truncate
+	 * a zkLogin identifier. Either would derive a custody address that the user
+	 * cannot sign for.
+	 */
+	private static isWellFormedKey(
+		scheme: SignatureScheme,
+		keyBytes: Uint8Array
+	): boolean {
+		switch (scheme) {
+			case "Secp256k1":
+			case "Secp256r1":
+			case "Passkey":
+				return keyBytes[0] === 2 || keyBytes[0] === 3;
+			case "ZkLogin": {
+				const seedStart = 1 + (keyBytes[0] ?? 0);
+				const canonical = toZkLoginPublicIdentifier(
+					BigInt(`0x${toHex(keyBytes.slice(seedStart))}`),
+					new TextDecoder().decode(keyBytes.slice(1, seedStart)),
+					{ legacyAddress: false }
+				);
+				return toBase64(canonical.toRawBytes()) === toBase64(keyBytes);
+			}
+			default:
+				return true;
+		}
 	}
 }

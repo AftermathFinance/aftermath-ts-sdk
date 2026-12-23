@@ -9,24 +9,21 @@ import {
 	fakeApi,
 	it,
 	jest,
+	MISPARSED_USER_KEYS,
 	MLDSA65_USER_KEY,
 	Multisig,
 	MultisigApi,
 	RECIPIENT,
+	SECP256K1_CUSTODY,
 	SECP256K1_USER,
 	SHARED_CUSTODY_PUBLIC_KEY,
 	USER_PUBLIC_KEY,
 } from "@test/packages/multisig/fixtures.js";
 
-const configuredApi = () =>
+const configuredApi = (publicKey = SHARED_CUSTODY_PUBLIC_KEY) =>
 	new MultisigApi(
 		fakeApi({
-			addresses: {
-				sharedCustody: {
-					address: RECIPIENT,
-					publicKey: SHARED_CUSTODY_PUBLIC_KEY,
-				},
-			},
+			addresses: { sharedCustody: { address: RECIPIENT, publicKey } },
 		})
 	);
 
@@ -77,15 +74,47 @@ describe("Multisig API and facade", () => {
 		expect(userMember?.weight).toBe(1);
 	});
 
-	// `@mysten/sui` knows ML-DSA-65 (scheme flag 7) from 2.36.0.
-	const itWithMlDsa = 7 in SIGNATURE_FLAG_TO_SCHEME ? it : it.skip;
+	it("parses the shared-custody key by its scheme flag", () => {
+		const result = configuredApi(
+			SECP256K1_CUSTODY.publicKey
+		).getMultisigForUser({ userPublicKey: USER_PUBLIC_KEY });
+		const [custodyMember] = result.publicKey.getPublicKeys();
 
-	itWithMlDsa("derives the custody address for an ML-DSA-65 user key", () => {
+		expect(result.address).toBe(SECP256K1_CUSTODY.address);
+		expect(custodyMember?.publicKey.toSuiPublicKey()).toBe(
+			SECP256K1_CUSTODY.publicKey
+		);
+	});
+
+	it("rejects a shared-custody key with an unknown scheme flag", () => {
+		const publicKey = Buffer.from(new Uint8Array(33).fill(255)).toString(
+			"base64"
+		);
+		expect(() =>
+			configuredApi(publicKey).getMultisigForUser({
+				userPublicKey: USER_PUBLIC_KEY,
+			})
+		).toThrow("unsupported scheme flag `255`");
+	});
+
+	it.each(MISPARSED_USER_KEYS)("rejects $label", ({ userPublicKey }) => {
+		expect(() => configuredApi().getMultisigForUser({ userPublicKey })).toThrow(
+			"malformed"
+		);
+	});
+
+	it("derives the custody address for an ML-DSA-65 user key from @mysten/sui 2.36.0", () => {
 		const { userPublicKey, address } = MLDSA65_USER_KEY;
-		const result = configuredApi().getMultisigForUser({ userPublicKey });
-		const [, userMember] = result.publicKey.getPublicKeys();
+		const derive = () => configuredApi().getMultisigForUser({ userPublicKey });
 
-		expect(result.address).toBe(address);
+		if (!(7 in SIGNATURE_FLAG_TO_SCHEME)) {
+			expect(derive).toThrow("unsupported scheme flag `7`");
+			return;
+		}
+		const { address: custodyAddress, publicKey } = derive();
+		const [, userMember] = publicKey.getPublicKeys();
+
+		expect(custodyAddress).toBe(address);
 		expect(userMember?.publicKey.toSuiBytes()).toEqual(userPublicKey);
 	});
 
