@@ -980,11 +980,11 @@ export class Helpers {
 	 * @param privateKey - The Bech32 private key accepted by
 	 * `decodeSuiPrivateKey`, which starts with `suiprivkey`.
 	 * @returns A new keypair for signing.
-	 * @throws When the key is malformed, unsupported, or cannot be decoded by the
-	 * underlying cryptography library.
+	 * @throws When the key is malformed or unsupported. The error never contains
+	 * the key.
 	 */
 	static keypairFromPrivateKey = (privateKey: string): Keypair => {
-		const parsedKeypair = decodeSuiPrivateKey(privateKey);
+		const parsedKeypair = Helpers.decodePrivateKey(privateKey);
 		switch (parsedKeypair.scheme) {
 			case "ED25519":
 				return Ed25519Keypair.fromSecretKey(parsedKeypair.secretKey);
@@ -1000,4 +1000,14 @@ export class Helpers {
 				);
 		}
 	};
+
+	/** Decodes a Bech32 private key without repeating it in an error. */
+	private static decodePrivateKey(privateKey: string) {
+		try {
+			return decodeSuiPrivateKey(privateKey);
+		} catch {
+			// @dev: the decoder's message can quote the whole key, so it is dropped.
+			throw new Error("invalid private key");
+		}
+	}
 }
