@@ -1224,17 +1224,17 @@ export class PerpetualsAccount extends Caller {
 	// =========================================================================
 
 	/**
-	 * Build a deterministic message payload to sign when querying stop orders
-	 * from the backend.
-	 *
-	 * This payload is intended to be signed off-chain and then submitted to
-	 * `getStopOrderDatas` as a proof of account ownership.
+	 * Build the legacy message payload for querying stop orders from the backend.
 	 *
 	 * Important:
 	 * - The returned payload is *not* a Sui transaction; it is an off-chain
 	 *   “authentication” message.
 	 * - The backend expects `account_id` to be a decimal string. This code
 	 *   normalizes the bigint `accountId` by stripping the trailing `n`.
+	 *
+	 * @deprecated The API no longer accepts this per-action message. Use
+	 * `UserData.signTermsMessage` with the `account` scope and pass its `bytes`
+	 * and `signature` to `getStopOrderDatas` instead.
 	 *
 	 * @param inputs.marketIds - Optional list of market IDs to scope the query.
 	 *
@@ -1664,11 +1664,10 @@ export class PerpetualsAccount extends Caller {
 	 * payload.
 	 *
 	 * Typical flow:
-	 * 1) Call {@link getStopOrdersMessageToSign} to construct a deterministic payload
-	 * 2) Sign the payload with the wallet
-	 * 3) Provide the signed payload to this method to fetch stop order data
+	 * 1) Call `UserData.signTermsMessage` with the `account` scope
+	 * 2) Provide its `bytes` and `signature` to this method to fetch stop order data
 	 *
-	 * @param inputs.bytes - Serialized message that was signed (e.g. JSON string).
+	 * @param inputs.bytes - Base64 of the terms message that was signed.
 	 * @param inputs.signature - Signature over `bytes`.
 	 * @param inputs.marketIds - Optional subset of markets to filter results by.
 	 *

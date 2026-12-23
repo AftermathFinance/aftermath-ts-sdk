@@ -183,9 +183,8 @@ export class Dca extends Caller {
 	/**
 	 * Sends a signed request to cancel one or more DCA orders.
 	 *
-	 * Sign the exact string returned by
-	 * `UserData.createTermsAndConditionsMessage()` as a personal message over
-	 * its UTF-8 bytes. Send those signed bytes and the signature in `inputs`.
+	 * Get `walletAddress`, `bytes` and `signature` from
+	 * `UserData.signTermsMessage` with the `account` scope.
 	 * The order IDs are sent in `orderObjectIds`; the deprecated per-action
 	 * message from `closeDcaOrdersMessageToSign` is not the current credential.
 	 *
@@ -220,11 +219,11 @@ export class Dca extends Caller {
 	 * Builds the legacy per-action message for canceling DCA orders.
 	 *
 	 * This method performs no network I/O. The current cancellation endpoint
-	 * authenticates with the canonical terms message instead. Put the order IDs
+	 * authenticates with the signed terms message instead. Put the order IDs
 	 * in `closeDcaOrder`'s `orderObjectIds` field.
 	 *
-	 * @deprecated af-fe no longer accepts this per-action message. Sign
-	 * `UserData.createTermsAndConditionsMessage` and pass `orderObjectIds` in the
+	 * @deprecated af-fe no longer accepts this per-action message. Use
+	 * `UserData.signTermsMessage` and pass `orderObjectIds` in the
 	 * `closeDcaOrder` body instead.
 	 * @param inputs - An object containing `orderIds`, an array of order object IDs to cancel.
 	 * @returns `{ action: "CANCEL_DCA_ORDERS", order_object_ids: inputs.orderIds }`.

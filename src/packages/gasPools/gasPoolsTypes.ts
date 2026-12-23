@@ -142,9 +142,9 @@ export interface ApiGasPoolSponsorBody {
 	/** Wallet requesting sponsorship. */
 	walletAddress: SuiAddress;
 	/**
-	 * Base64 of the JSON `{"action":"SPONSOR_GAS","date":<unix seconds>}` signed
-	 * by `walletAddress`. Proves who is asking, not what for. Reusable for a day
-	 * either side of `date`, so sign once and cache it.
+	 * Base64 UTF-8 bytes of the terms message that `walletAddress` signed. Get
+	 * them from `UserData.signTermsMessage` with the `gas-pool` scope. They prove
+	 * who is asking, not what for, so reuse them until the message expires.
 	 */
 	bytes: string;
 	/** `walletAddress`'s signature over `bytes`. */
