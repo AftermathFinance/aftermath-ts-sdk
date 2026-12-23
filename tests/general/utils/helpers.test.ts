@@ -699,6 +699,15 @@ describe("Helpers", () => {
 				kp2.getPublicKey().toSuiAddress()
 			);
 		});
+		it("names the replacement for an ML-DSA-65 key", () => {
+			// `MLDSA65Keypair.fromSecretKey(new Uint8Array(32).fill(7)).getSecretKey()`
+			const secret =
+				"suiprivkey1qurswpc8qurswpc8qurswpc8qurswpc8qurswpc8qurswpc8qurswjdqd3t";
+
+			expect(() => Helpers.keypairFromPrivateKey(secret)).toThrow(
+				"use `MLDSA65Keypair.fromSecretKey` from `@mysten/sui/keypairs/mldsa65`"
+			);
+		});
 		it("throws on invalid private key", () => {
 			expect(() => Helpers.keypairFromPrivateKey("invalid")).toThrow();
 			expect(() => Helpers.keypairFromPrivateKey("0x123")).toThrow();

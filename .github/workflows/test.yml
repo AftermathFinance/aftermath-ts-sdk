@@ -55,7 +55,7 @@ jobs:
               run: bun run agent:doctor
 
     mldsa-peer:
-        name: Test multisig keys against @mysten/sui 2.39.1
+        name: Test key schemes against @mysten/sui 2.39.1
         runs-on: ubuntu-latest
         timeout-minutes: 20
         steps:
@@ -78,5 +78,5 @@ jobs:
                   bun install
                   test "$(node -p 'require("./node_modules/@mysten/sui/package.json").version')" = 2.39.1
 
-            - name: Test multisig key schemes
-              run: bun run test:focused -- tests/packages/multisig/multisig.test.ts
+            - name: Test key schemes
+              run: bun run test:focused -- tests/packages/multisig/multisig.test.ts tests/general/utils/helpers.test.ts
