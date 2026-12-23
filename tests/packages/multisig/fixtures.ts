@@ -135,7 +135,13 @@ const MLDSA65_USER_KEY = {
 	address: "0xe27bb8222d4f9c6b530fa5e29e86a89a9acba973de722abe919dbf205bd4b4f5",
 };
 
-const UNNORMALIZED_ISSUER = new TextEncoder().encode("accounts.google.com");
+const zkLoginKey = (issuer: string, seedLength = 32) =>
+	Uint8Array.from([
+		5,
+		issuer.length,
+		...new TextEncoder().encode(issuer),
+		...new Uint8Array(seedLength).fill(7),
+	]);
 
 // Keys that the `@mysten/sui` constructors accept, or misread, without an error.
 const MISPARSED_USER_KEYS = [
@@ -153,13 +159,19 @@ const MISPARSED_USER_KEYS = [
 	},
 	{
 		label: "a zkLogin key with an unnormalized issuer",
-		userPublicKey: Uint8Array.from([
-			5,
-			UNNORMALIZED_ISSUER.length,
-			...UNNORMALIZED_ISSUER,
-			...new Uint8Array(31),
-			7,
-		]),
+		userPublicKey: zkLoginKey("accounts.google.com"),
+	},
+	{
+		label: "a zkLogin key without an issuer",
+		userPublicKey: zkLoginKey(""),
+	},
+	{
+		label: "a zkLogin key with a short address seed",
+		userPublicKey: zkLoginKey("https://accounts.google.com", 31),
+	},
+	{
+		label: "a zkLogin key with a long address seed",
+		userPublicKey: zkLoginKey("https://accounts.google.com", 33),
 	},
 ];
 

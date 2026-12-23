@@ -1,4 +1,5 @@
 import { SIGNATURE_FLAG_TO_SCHEME } from "@mysten/sui/cryptography";
+import { MultiSigPublicKey } from "@mysten/sui/multisig";
 import {
 	describe,
 	Ed25519Keypair,
@@ -20,9 +21,13 @@ import {
 	USER_PUBLIC_KEY,
 } from "@test/packages/multisig/fixtures.js";
 
-const configuredApi = (publicKey = SHARED_CUSTODY_PUBLIC_KEY) =>
+const configuredApi = (
+	publicKey = SHARED_CUSTODY_PUBLIC_KEY,
+	client: Record<string, unknown> = {}
+) =>
 	new MultisigApi(
 		fakeApi({
+			client,
 			addresses: { sharedCustody: { address: RECIPIENT, publicKey } },
 		})
 	);
@@ -116,6 +121,17 @@ describe("Multisig API and facade", () => {
 
 		expect(custodyAddress).toBe(address);
 		expect(userMember?.publicKey.toSuiBytes()).toEqual(userPublicKey);
+	});
+
+	it("gives the multisig the configured client for zkLogin members", () => {
+		const client = { core: {} };
+		const fromPublicKeys = jest.spyOn(MultiSigPublicKey, "fromPublicKeys");
+
+		configuredApi(SHARED_CUSTODY_PUBLIC_KEY, client).getMultisigForUser({
+			userPublicKey: USER_PUBLIC_KEY,
+		});
+
+		expect(fromPublicKeys.mock.calls[0]?.[0]).toHaveProperty("client", client);
 	});
 
 	it.each([

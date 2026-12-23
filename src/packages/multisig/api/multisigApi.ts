@@ -70,15 +70,19 @@ export class MultisigApi {
 	 * @param inputs - User public key bytes with their Sui scheme flag, or 32 raw
 	 * Ed25519 bytes.
 	 * @returns The derived `MultiSigPublicKey` and its corresponding Sui address.
-	 * @throws `Error` when either public key is missing, is malformed for its
-	 * scheme, or has a scheme flag that cannot be a multisig member. Throws when
-	 * both keys are the same.
+	 * @throws `Error` when either public key is missing, has the wrong length or
+	 * encoding for its scheme, or has a scheme flag that cannot be a multisig
+	 * member. Throws when both keys are the same. A corrupt key with a valid
+	 * length and encoding is not detected.
 	 */
 	getMultisigForUser(inputs: ApiMultisigUserBody): MultisigData {
 		const userPublicKey = new Uint8Array(inputs.userPublicKey);
 
-		const publicKey = MultiSigPublicKey.fromPublicKeys({
+		// @dev: `client` verifies zkLogin members from `@mysten/sui` 2.37.0. It is
+		// not in the parameter type of earlier versions, so it goes in a variable.
+		const members = {
 			threshold: 1,
+			client: this.api.client,
 			publicKeys: [
 				{
 					publicKey: MultisigApi.memberPublicKeyFromSuiBytes(
@@ -94,7 +98,8 @@ export class MultisigApi {
 					weight: 1,
 				},
 			],
-		});
+		};
+		const publicKey = MultiSigPublicKey.fromPublicKeys(members);
 
 		return { publicKey, address: publicKey.toSuiAddress() };
 	}
@@ -136,7 +141,11 @@ export class MultisigApi {
 			case "Passkey":
 				return keyBytes[0] === 2 || keyBytes[0] === 3;
 			case "ZkLogin": {
-				const seedStart = 1 + (keyBytes[0] ?? 0);
+				const issuerLength = keyBytes[0];
+				if (!issuerLength) {
+					return false;
+				}
+				const seedStart = 1 + issuerLength;
 				const canonical = toZkLoginPublicIdentifier(
 					BigInt(`0x${toHex(keyBytes.slice(seedStart))}`),
 					new TextDecoder().decode(keyBytes.slice(1, seedStart)),
