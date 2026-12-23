@@ -736,6 +736,16 @@ describe("Helpers", () => {
 				)
 			).rejects.toThrow("Signature is not valid");
 		});
+		it("does not repeat a mistyped private key in the error", () => {
+			const secret = Ed25519Keypair.fromSecretKey(
+				new Uint8Array(32).fill(7)
+			).getSecretKey();
+			const mistyped = `${secret.slice(0, -1)}${secret.endsWith("q") ? "p" : "q"}`;
+
+			expect(() => Helpers.keypairFromPrivateKey(mistyped)).toThrow(
+				new Error("invalid private key")
+			);
+		});
 		it("throws on invalid private key", () => {
 			expect(() => Helpers.keypairFromPrivateKey("invalid")).toThrow();
 			expect(() => Helpers.keypairFromPrivateKey("0x123")).toThrow();
