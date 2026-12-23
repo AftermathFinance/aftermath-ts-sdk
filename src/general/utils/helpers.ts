@@ -1,5 +1,6 @@
 import { decodeSuiPrivateKey, type Keypair } from "@mysten/sui/cryptography";
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
+import { MLDSA65Keypair } from "@mysten/sui/keypairs/mldsa65";
 import { Secp256k1Keypair } from "@mysten/sui/keypairs/secp256k1";
 import { Secp256r1Keypair } from "@mysten/sui/keypairs/secp256r1";
 import type {
@@ -971,11 +972,11 @@ export class Helpers {
 	 * Constructs a Sui keypair from an encoded private key.
 	 *
 	 * `decodeSuiPrivateKey` selects the scheme from the encoded key. This method
-	 * supports `ED25519`, `Secp256k1`, and `Secp256r1` and returns the matching
-	 * keypair implementation. It performs no network I/O.
+	 * supports `ED25519`, `Secp256k1`, `Secp256r1`, and `MLDSA65` and returns the
+	 * matching keypair implementation. It performs no network I/O.
 	 *
-	 * @param privateKey - The encoded private key accepted by
-	 * `decodeSuiPrivateKey`.
+	 * @param privateKey - The Bech32 private key accepted by
+	 * `decodeSuiPrivateKey`, which starts with `suiprivkey`.
 	 * @returns A new keypair for signing.
 	 * @throws When the key is malformed, unsupported, or cannot be decoded by the
 	 * underlying cryptography library.
@@ -989,6 +990,8 @@ export class Helpers {
 				return Secp256k1Keypair.fromSecretKey(parsedKeypair.secretKey);
 			case "Secp256r1":
 				return Secp256r1Keypair.fromSecretKey(parsedKeypair.secretKey);
+			case "MLDSA65":
+				return MLDSA65Keypair.fromSecretKey(parsedKeypair.secretKey);
 			default:
 				throw new Error(`unsupported scheme \`${parsedKeypair.scheme}\``);
 		}

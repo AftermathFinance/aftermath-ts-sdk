@@ -1,3 +1,8 @@
+import { MLDSA65Keypair } from "@mysten/sui/keypairs/mldsa65";
+import {
+	verifyPersonalMessageSignature,
+	verifyTransactionSignature,
+} from "@mysten/sui/verify";
 import {
 	Ed25519Keypair,
 	Helpers,
@@ -698,6 +703,38 @@ describe("Helpers", () => {
 			expect(sec2.getPublicKey().toSuiAddress()).toBe(
 				kp2.getPublicKey().toSuiAddress()
 			);
+		});
+		it("constructs ML-DSA-65 and signs for its address", async () => {
+			const secret = MLDSA65Keypair.fromSecretKey(
+				new Uint8Array(32).fill(7)
+			).getSecretKey();
+			const keypair = Helpers.keypairFromPrivateKey(secret);
+			// Address from `sui keytool import` (sui 1.85.3) for the same key.
+			const address =
+				"0xc6f6316f7a29155b95e94372e0b64925dec8f515849a916a22af71d80ef0d9be";
+
+			expect(keypair.getKeyScheme()).toBe("MLDSA65");
+			expect(keypair.getSecretKey()).toBe(secret);
+			expect(keypair.toSuiAddress()).toBe(address);
+
+			const message = new TextEncoder().encode("aftermath");
+			const options = { address, offline: true } as const;
+			const personal = await keypair.signPersonalMessage(message);
+			const transaction = await keypair.signTransaction(message);
+
+			await expect(
+				verifyPersonalMessageSignature(message, personal.signature, options)
+			).resolves.toEqual(keypair.getPublicKey());
+			await expect(
+				verifyTransactionSignature(message, transaction.signature, options)
+			).resolves.toEqual(keypair.getPublicKey());
+			await expect(
+				verifyPersonalMessageSignature(
+					new TextEncoder().encode("other"),
+					personal.signature,
+					options
+				)
+			).rejects.toThrow("Signature is not valid");
 		});
 		it("throws on invalid private key", () => {
 			expect(() => Helpers.keypairFromPrivateKey("invalid")).toThrow();
