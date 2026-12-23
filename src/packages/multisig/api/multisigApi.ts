@@ -1,11 +1,18 @@
+import {
+	type PublicKey,
+	SIGNATURE_FLAG_TO_SCHEME,
+	type SignatureFlag,
+} from "@mysten/sui/cryptography";
 import { Ed25519PublicKey } from "@mysten/sui/keypairs/ed25519";
 import { MultiSigPublicKey } from "@mysten/sui/multisig";
+import { fromBase64 } from "@mysten/sui/utils";
+import { publicKeyFromSuiBytes } from "@mysten/sui/verify";
 import type { AftermathApi } from "../../../general/providers/aftermathApi";
 import type { SharedCustodyAddresses } from "../../../types";
 import type { ApiMultisigUserBody, MultisigData } from "../multisigTypes";
 
 /**
- * Derives the Aftermath shared-custody multisig key for a user's Ed25519 key.
+ * Derives the Aftermath shared-custody multisig key for a user's public key.
  *
  * The derivation is local. This class does not make network requests or sign
  * transactions.
@@ -15,7 +22,7 @@ export class MultisigApi {
 	//  Class Members
 	// =========================================================================
 
-	/** Shared-custody address and base64-encoded Ed25519 public key from the provider. */
+	/** Shared-custody address and base64-encoded, scheme-flagged public key from the provider. */
 	readonly sharedCustodyAddresses: SharedCustodyAddresses;
 
 	// =========================================================================
@@ -43,47 +50,73 @@ export class MultisigApi {
 
 	/**
 	 * Derives a deterministic 1-of-2 Sui multisig from the shared-custody key
-	 * and the user's Ed25519 public key.
+	 * and the user's public key.
 	 *
 	 * Each key has weight `1`, and either key can authorize the multisig because
-	 * the threshold is `1`. The user key may be 32 raw Ed25519 bytes or 33 bytes
-	 * with the leading Sui Ed25519 scheme flag. The configured shared-custody
-	 * key is base64 encoded and includes its scheme flag, which this method strips
-	 * before constructing the key.
+	 * the threshold is `1`. The scheme flag byte selects how each key is parsed,
+	 * so the user key can be an Ed25519, Secp256k1, Secp256r1, zkLogin, passkey or
+	 * ML-DSA-65 key. The user key may also be 32 raw Ed25519 bytes without a flag;
+	 * every other scheme needs its flag. ML-DSA-65 needs `@mysten/sui` 2.36.0 or
+	 * later; earlier versions reject its flag.
 	 *
-	 * @param inputs - User public key bytes in raw or Sui scheme-flagged format.
+	 * The returned address is the custody address, not the user's account address.
+	 * Do not authenticate a user by hashing `userPublicKey`: an account can sign
+	 * with an address-alias key that hashes to a different address, and can remove
+	 * its original key. Verify the account's signature on a node with address
+	 * aliases checked.
+	 *
+	 * @param inputs - User public key bytes with their Sui scheme flag, or 32 raw
+	 * Ed25519 bytes.
 	 * @returns The derived `MultiSigPublicKey` and its corresponding Sui address.
-	 * @throws `Error` when either public key is missing or has an invalid length.
+	 * @throws `Error` when either public key is missing, has an invalid length for
+	 * its scheme, or has a scheme flag that cannot be a multisig member. Throws
+	 * when both keys are the same.
 	 */
 	getMultisigForUser(inputs: ApiMultisigUserBody): MultisigData {
-		const afPublicKeyBuffer = Buffer.from(
-			this.sharedCustodyAddresses.publicKey || "",
-			"base64"
-		);
+		const userPublicKey = new Uint8Array(inputs.userPublicKey);
 
-		// MARK: Shifting the first byte (scheme flag)
-		const afPublicKeyArray = new Uint8Array(afPublicKeyBuffer).subarray(1);
-		const afPK = new Ed25519PublicKey(afPublicKeyArray);
-
-		// MARK: Strip the scheme flag byte from user key if present
-		const userPublicKeyArray = new Uint8Array(inputs.userPublicKey);
-		const userPK = new Ed25519PublicKey(
-			userPublicKeyArray.length === 33
-				? userPublicKeyArray.subarray(1)
-				: userPublicKeyArray
-		);
-
-		const newMultiSigPublicKey = MultiSigPublicKey.fromPublicKeys({
+		const publicKey = MultiSigPublicKey.fromPublicKeys({
 			threshold: 1,
 			publicKeys: [
-				{ publicKey: afPK, weight: 1 },
-				{ publicKey: userPK, weight: 1 },
+				{
+					publicKey: MultisigApi.memberPublicKeyFromSuiBytes(
+						fromBase64(this.sharedCustodyAddresses.publicKey)
+					),
+					weight: 1,
+				},
+				{
+					publicKey:
+						userPublicKey.length === Ed25519PublicKey.SIZE
+							? new Ed25519PublicKey(userPublicKey)
+							: MultisigApi.memberPublicKeyFromSuiBytes(userPublicKey),
+					weight: 1,
+				},
 			],
 		});
 
-		return {
-			publicKey: newMultiSigPublicKey,
-			address: newMultiSigPublicKey.toSuiAddress(),
-		};
+		return { publicKey, address: publicKey.toSuiAddress() };
+	}
+
+	// =========================================================================
+	//  Private Helpers
+	// =========================================================================
+
+	/** Parses a scheme-flagged public key that can be a member of a multisig. */
+	private static memberPublicKeyFromSuiBytes(suiBytes: Uint8Array): PublicKey {
+		const flag = suiBytes[0];
+		const scheme = SIGNATURE_FLAG_TO_SCHEME[flag as SignatureFlag];
+		if (!scheme || scheme === "MultiSig") {
+			throw new Error(
+				`unsupported scheme flag \`${flag}\` for a multisig member public key`
+			);
+		}
+
+		// @dev: zkLogin parsing pads or truncates a malformed identifier instead of
+		// throwing, which would derive a custody address the user cannot sign for.
+		const publicKey = publicKeyFromSuiBytes(suiBytes);
+		if (publicKey.toSuiBytes().length !== suiBytes.length) {
+			throw new Error(`malformed ${scheme} public key`);
+		}
+		return publicKey;
 	}
 }
