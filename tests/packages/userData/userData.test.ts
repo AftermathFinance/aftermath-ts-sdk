@@ -1,4 +1,4 @@
-import { jest } from "@jest/globals";
+import { beforeEach, jest } from "@jest/globals";
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
 import { fromBase64 } from "@mysten/sui/utils";
 import type { UserDataTermsScope } from "@sdk";
@@ -26,6 +26,7 @@ Scope: account
 Nonce: 3f6d0c1e-8b1a-4f3e-9d57-0a4f5b1c2d3e
 Issued At: 2026-12-23T20:00:00.000Z
 Expiration Time: 2026-12-24T20:00:00.000Z`;
+const NONCE = "3f6d0c1e-8b1a-4f3e-9d57-0a4f5b1c2d3e";
 const TERMS_RESPONSE = {
 	message: TERMS_TEXT,
 	issuedTimestampMs: NOW_MS,
@@ -33,6 +34,10 @@ const TERMS_RESPONSE = {
 };
 
 describe("UserData API and signing contract", () => {
+	beforeEach(() => {
+		jest.spyOn(Date, "now").mockReturnValue(NOW_MS);
+	});
+
 	it("posts wallet lookup and maps a missing key to undefined", async () => {
 		const calls = installJsonFetch(null);
 		await expect(
@@ -79,7 +84,6 @@ describe("UserData API and signing contract", () => {
 	});
 
 	it("signs the fetched terms message for an account whose key is an alias", async () => {
-		jest.spyOn(Date, "now").mockReturnValue(NOW_MS);
 		const calls = installJsonFetch(TERMS_RESPONSE);
 		const aliasKey = Ed25519Keypair.generate();
 		const { signal } = new AbortController();
@@ -168,6 +172,39 @@ describe("UserData API and signing contract", () => {
 		).resolves.toMatchObject({ signature: "sig" });
 	});
 
+	it("does not ask for a signature when the base URL is relative", async () => {
+		installJsonFetch(TERMS_RESPONSE);
+		const signMessageCallback = jest.fn(() =>
+			Promise.resolve({ signature: "sig" })
+		);
+
+		await expect(
+			new UserData({ baseUrl: "" }).signTermsMessage({
+				walletAddress: WALLET,
+				scopes: ["account"],
+				signMessageCallback,
+			})
+		).rejects.toThrow("Invalid URL");
+		expect(signMessageCallback).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		8, 64,
+	])("accepts a terms message whose nonce has %i characters", async (length) => {
+		installJsonFetch({
+			...TERMS_RESPONSE,
+			message: TERMS_TEXT.replace(NONCE, "a".repeat(length)),
+		});
+
+		await expect(
+			new UserData({ baseUrl: BASE_URL }).signTermsMessage({
+				walletAddress: WALLET,
+				scopes: ["account"],
+				signMessageCallback: () => Promise.resolve({ signature: "sig" }),
+			})
+		).resolves.toMatchObject({ signature: "sig" });
+	});
+
 	it("accepts the server's spelling of the account and the scopes", async () => {
 		installJsonFetch({
 			...TERMS_RESPONSE,
@@ -179,11 +216,11 @@ describe("UserData API and signing contract", () => {
 
 		await expect(
 			new UserData({ baseUrl: BASE_URL }).signTermsMessage({
-				walletAddress: "0xA1",
+				walletAddress: "0xa1",
 				scopes: ["gas-pool", "account", "gas-pool"],
 				signMessageCallback: () => Promise.resolve({ signature: "sig" }),
 			})
-		).resolves.toMatchObject({ walletAddress: "0xA1", signature: "sig" });
+		).resolves.toMatchObject({ walletAddress: "0xa1", signature: "sig" });
 	});
 
 	it("checks the scopes that it requested if the caller's array changes meanwhile", async () => {
@@ -232,7 +269,6 @@ describe("UserData API and signing contract", () => {
 		'line 10 is not "Expiration Time: 2026-12-24T20:00:00.000Z"';
 	const NONCE_REASON = "its nonce is not 8 to 64 letters, digits or hyphens";
 	const LAST_TIME = "2026-12-24T20:00:00.000Z";
-	const NONCE = "3f6d0c1e-8b1a-4f3e-9d57-0a4f5b1c2d3e";
 
 	it.each([
 		["nothing", TERMS_TEXT, "", HEADER_REASON],
@@ -332,8 +368,7 @@ describe("UserData API and signing contract", () => {
 
 	const DAY_REASON = "it must expire within 1 day(s) of its issue time";
 
-	it.each<[string, UserDataTermsScope[], number | null, string]>([
-		["no expiration time", ["account"], null, DAY_REASON],
+	it.each<[string, UserDataTermsScope[], number, string]>([
 		["no lifetime", ["account"], 0, DAY_REASON],
 		["a negative lifetime", ["account"], -1, DAY_REASON],
 		["more than a day for account", ["account"], DAY_MS + 1, DAY_REASON],
@@ -350,8 +385,7 @@ describe("UserData API and signing contract", () => {
 			"it must expire within 30 day(s) of its issue time",
 		],
 	])("does not ask for a signature when the terms message has %s", async (_, scopes, lifetimeMs, reason) => {
-		const expirationTimestampMs =
-			lifetimeMs === null ? null : NOW_MS + lifetimeMs;
+		const expirationTimestampMs = NOW_MS + lifetimeMs;
 		await expectRefusal(
 			{
 				...TERMS_RESPONSE,
@@ -360,9 +394,86 @@ describe("UserData API and signing contract", () => {
 					`Scope: ${scopes.join(" ")}`
 				).replace(
 					"2026-12-24T20:00:00.000Z",
-					new Date(expirationTimestampMs ?? NOW_MS).toISOString()
+					new Date(expirationTimestampMs).toISOString()
 				),
 				expirationTimestampMs,
+			},
+			scopes,
+			reason
+		);
+	});
+
+	const TIMES_REASON = "its times are not Unix times in whole milliseconds";
+	const datedTerms = (issued: unknown, expires: unknown) => ({
+		message: TERMS_TEXT.replace(
+			"2026-12-23T20:00:00.000Z",
+			new Date(issued as number).toISOString()
+		).replace(LAST_TIME, new Date(expires as number).toISOString()),
+		issuedTimestampMs: issued,
+		expirationTimestampMs: expires,
+	});
+
+	it.each([
+		["years as text", "2026", "9999"],
+		["an issue time as text", "2026", NOW_MS],
+		["an expiration time as text", NOW_MS, "9999"],
+		["a fraction in the issue time", NOW_MS + 0.5, NOW_MS + 1],
+		["a fraction in the expiration time", NOW_MS, NOW_MS + 1.5],
+		["a negative issue time", -62_167_219_200_001, -62_167_219_200_000],
+	])("does not ask for a signature when the terms times have %s", async (_, issued, expires) => {
+		await expectRefusal(datedTerms(issued, expires), ["account"], TIMES_REASON);
+	});
+
+	it.each([
+		["issuedTimestampMs", null],
+		["issuedTimestampMs", 2 ** 53],
+		["expirationTimestampMs", null],
+		["expirationTimestampMs", 2 ** 53],
+	])("does not ask for a signature when %s in the terms response is %j", async (field, value) => {
+		await expectRefusal(
+			{ ...TERMS_RESPONSE, [field]: value },
+			["account"],
+			TIMES_REASON
+		);
+	});
+
+	const EXPIRES_AHEAD = "it expires too far ahead of this device's clock";
+	const ISSUED_AHEAD = "it was issued too far ahead of this device's clock";
+
+	it.each<[string, UserDataTermsScope[], number, number, string]>([
+		[
+			"issued just past the clock allowance",
+			["account"],
+			3 * DAY_MS + 1,
+			1,
+			ISSUED_AHEAD,
+		],
+		["issued next year", ["account"], 365 * DAY_MS, DAY_MS, EXPIRES_AHEAD],
+		["expiring in 100 years", ["gas-pool"], 0, 36_525 * DAY_MS, EXPIRES_AHEAD],
+		[
+			"expiring just past the account allowance",
+			["account"],
+			0,
+			4 * DAY_MS + 1,
+			EXPIRES_AHEAD,
+		],
+		[
+			"expiring just past the gas-pool allowance",
+			["gas-pool"],
+			0,
+			33 * DAY_MS + 1,
+			EXPIRES_AHEAD,
+		],
+	])("does not ask for a signature when the terms message is %s", async (_, scopes, issuedInMs, lifetimeMs, reason) => {
+		const issued = NOW_MS + issuedInMs;
+		const response = datedTerms(issued, issued + lifetimeMs);
+		await expectRefusal(
+			{
+				...response,
+				message: response.message.replace(
+					"Scope: account",
+					`Scope: ${scopes.join(" ")}`
+				),
 			},
 			scopes,
 			reason

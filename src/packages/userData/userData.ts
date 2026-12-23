@@ -109,7 +109,8 @@ export class UserData extends Caller {
 	 * configured API base URL. If anything differs, it throws and does not call
 	 * `signMessageCallback`. That includes a relative base URL, and one whose
 	 * host is not the one the API names, such as a proxy: use
-	 * {@link getTermsMessage} there.
+	 * {@link getTermsMessage} there. It also refuses a message issued more than
+	 * three days ahead of this device's clock.
 	 *
 	 * @param inputs - The account, the scopes to authorize, and a callback that
 	 * signs the bytes as a Sui personal message.
@@ -146,6 +147,7 @@ export class UserData extends Caller {
 			response,
 			request,
 			apiBaseUrl: this.apiBaseUrl ?? "",
+			requestedAtMs,
 		});
 
 		const messageBytes = new TextEncoder().encode(response.message);
