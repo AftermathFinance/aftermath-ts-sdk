@@ -1,6 +1,7 @@
 import { toBase64 } from "@mysten/sui/utils";
 import { Caller } from "../../general/utils/caller";
 import type { CallerConfig, SignMessageCallback } from "../../types";
+import { assertTermsMessage } from "./termsMessage";
 import type {
 	ApiUserDataCreateUserBody,
 	ApiUserDataPublicKeyBody,
@@ -67,6 +68,9 @@ export class UserData extends Caller {
 	 * those bytes and the signature with each request that takes `walletAddress`,
 	 * `bytes` and `signature`. {@link signTermsMessage} does all of this.
 	 *
+	 * This method does not check the text that the API returns. Show it to the
+	 * user before signing, or use {@link signTermsMessage}, which does check it.
+	 *
 	 * @param inputs - The account and the scopes to authorize.
 	 * @param abortSignal - Optional caller-owned cancellation signal.
 	 * @returns The text to sign, with its issue and expiration times.
@@ -100,8 +104,12 @@ export class UserData extends Caller {
 	 * (error 2040). Whoever holds the result can make those requests as
 	 * `walletAddress` until then, so store it like a password.
 	 *
-	 * The API writes the text. If `signMessageCallback` signs without showing it
-	 * to the user, only call this with an API host that you trust.
+	 * The API supplies the text, so this method first checks that it is exactly
+	 * the documented message for `walletAddress`, `scopes` and the host of the
+	 * configured API base URL. If anything differs, it throws and does not call
+	 * `signMessageCallback`. That includes a relative base URL, and one whose
+	 * host is not the one the API names, such as a proxy: use
+	 * {@link getTermsMessage} there.
 	 *
 	 * @param inputs - The account, the scopes to authorize, and a callback that
 	 * signs the bytes as a Sui personal message.
@@ -109,8 +117,8 @@ export class UserData extends Caller {
 	 * for the message. It does not cancel `signMessageCallback`.
 	 * @returns The signed message and when to stop using it.
 	 * @throws `AftermathTransportError` when the API request or response fails,
-	 * an `Error` when the response has no message or no lifetime, or the error
-	 * that `signMessageCallback` throws.
+	 * an `Error` when the message is not the expected one, or the error that
+	 * `signMessageCallback` throws.
 	 *
 	 * @example
 	 * ```typescript
@@ -130,24 +138,27 @@ export class UserData extends Caller {
 		abortSignal?: AbortSignal
 	): Promise<UserDataSignedTerms> {
 		const { walletAddress, scopes, signMessageCallback } = inputs;
+		const request = { walletAddress, scopes: [...scopes] };
 
 		const requestedAtMs = Date.now();
-		const { message, issuedTimestampMs, expirationTimestampMs } =
-			await this.getTermsMessage({ walletAddress, scopes }, abortSignal);
+		const response = await this.getTermsMessage(request, abortSignal);
+		assertTermsMessage({
+			response,
+			request,
+			apiBaseUrl: this.apiBaseUrl ?? "",
+		});
 
-		const lifetimeMs = expirationTimestampMs - issuedTimestampMs;
-		if (!(typeof message === "string" && message && lifetimeMs > 0)) {
-			throw new Error("the terms message response is malformed");
-		}
-
-		const messageBytes = new TextEncoder().encode(message);
+		const messageBytes = new TextEncoder().encode(response.message);
 		const { signature } = await signMessageCallback({ message: messageBytes });
 
 		return {
 			walletAddress,
 			bytes: toBase64(messageBytes),
 			signature,
-			expiresAtMs: requestedAtMs + lifetimeMs,
+			expiresAtMs:
+				requestedAtMs +
+				response.expirationTimestampMs -
+				response.issuedTimestampMs,
 		};
 	}
 
