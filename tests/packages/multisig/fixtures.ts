@@ -88,6 +88,12 @@ const USER_SECRET_KEY = new Uint8Array(32).fill(7);
 const SECP256K1_USER = Secp256k1Keypair.fromSecretKey(USER_SECRET_KEY);
 const SECP256R1_USER = Secp256r1Keypair.fromSecretKey(USER_SECRET_KEY);
 
+const ZKLOGIN_USER_KEY = toZkLoginPublicIdentifier(
+	7n,
+	"https://accounts.google.com",
+	{ legacyAddress: false }
+).toSuiBytes();
+
 // Addresses from `sui keytool multi-sig-address --threshold 1 --weights 1 1`
 // (sui 1.85.3), with the shared-custody key first. The CLI takes no zkLogin
 // keys, so that address is the BLAKE2b-256 hash of the same multisig layout.
@@ -111,11 +117,7 @@ const FLAGGED_USER_KEYS = [
 	},
 	{
 		scheme: "zkLogin",
-		userPublicKey: toZkLoginPublicIdentifier(
-			7n,
-			"https://accounts.google.com",
-			{ legacyAddress: false }
-		).toSuiBytes(),
+		userPublicKey: ZKLOGIN_USER_KEY,
 		address:
 			"0x126befce42629b1a12032bcef19826abba17aa7f19cedb28f48131e4b97fe781",
 	},
@@ -194,4 +196,5 @@ export {
 	SECP256K1_USER,
 	SHARED_CUSTODY_PUBLIC_KEY,
 	USER_PUBLIC_KEY,
+	ZKLOGIN_USER_KEY,
 };

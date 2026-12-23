@@ -19,6 +19,7 @@ import {
 	SECP256K1_USER,
 	SHARED_CUSTODY_PUBLIC_KEY,
 	USER_PUBLIC_KEY,
+	ZKLOGIN_USER_KEY,
 } from "@test/packages/multisig/fixtures.js";
 
 const configuredApi = (
@@ -128,10 +129,11 @@ describe("Multisig API and facade", () => {
 		const fromPublicKeys = jest.spyOn(MultiSigPublicKey, "fromPublicKeys");
 
 		configuredApi(SHARED_CUSTODY_PUBLIC_KEY, client).getMultisigForUser({
-			userPublicKey: USER_PUBLIC_KEY,
+			userPublicKey: ZKLOGIN_USER_KEY,
 		});
 
-		expect(fromPublicKeys.mock.calls[0]?.[0]).toHaveProperty("client", client);
+		const options: object = fromPublicKeys.mock.calls[0]?.[0] ?? {};
+		expect(Reflect.get(options, "client")).toBe(client);
 	});
 
 	it.each([
