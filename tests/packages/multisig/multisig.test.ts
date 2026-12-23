@@ -8,24 +8,26 @@ import {
 	fakeApi,
 	it,
 	jest,
+	MISPARSED_USER_KEYS,
 	MLDSA65_USER,
 	Multisig,
 	MultisigApi,
 	RECIPIENT,
+	SECP256K1_CUSTODY,
 	SECP256K1_USER,
 	SHARED_CUSTODY_PUBLIC_KEY,
 	USER_PUBLIC_KEY,
+	ZKLOGIN_USER,
 } from "@test/packages/multisig/fixtures.js";
 
-const configuredApi = () =>
+const configuredApi = (
+	publicKey = SHARED_CUSTODY_PUBLIC_KEY,
+	client: Record<string, unknown> = {}
+) =>
 	new MultisigApi(
 		fakeApi({
-			addresses: {
-				sharedCustody: {
-					address: RECIPIENT,
-					publicKey: SHARED_CUSTODY_PUBLIC_KEY,
-				},
-			},
+			client,
+			addresses: { sharedCustody: { address: RECIPIENT, publicKey } },
 		})
 	);
 
@@ -76,6 +78,35 @@ describe("Multisig API and facade", () => {
 		expect(userMember?.weight).toBe(1);
 	});
 
+	it("parses the shared-custody key by its scheme flag", () => {
+		const result = configuredApi(
+			SECP256K1_CUSTODY.publicKey
+		).getMultisigForUser({ userPublicKey: USER_PUBLIC_KEY });
+		const [custodyMember] = result.publicKey.getPublicKeys();
+
+		expect(result.address).toBe(SECP256K1_CUSTODY.address);
+		expect(custodyMember?.publicKey.toSuiPublicKey()).toBe(
+			SECP256K1_CUSTODY.publicKey
+		);
+	});
+
+	it("rejects a shared-custody key with an unknown scheme flag", () => {
+		const publicKey = Buffer.from(new Uint8Array(33).fill(255)).toString(
+			"base64"
+		);
+		expect(() =>
+			configuredApi(publicKey).getMultisigForUser({
+				userPublicKey: USER_PUBLIC_KEY,
+			})
+		).toThrow("unsupported scheme flag `255`");
+	});
+
+	it.each(MISPARSED_USER_KEYS)("rejects $label", ({ userPublicKey }) => {
+		expect(() => configuredApi().getMultisigForUser({ userPublicKey })).toThrow(
+			"malformed"
+		);
+	});
+
 	it("lets an ML-DSA-65 user key sign for the custody multisig", async () => {
 		const { publicKey } = configuredApi().getMultisigForUser({
 			userPublicKey: MLDSA65_USER.getPublicKey().toSuiBytes(),
@@ -87,6 +118,27 @@ describe("Multisig API and facade", () => {
 		await expect(
 			publicKey.verifyPersonalMessage(message, combined)
 		).resolves.toBe(true);
+	});
+
+	it("verifies a zkLogin user's signature with the configured client", async () => {
+		const verifySignature = jest
+			.fn<(input: { address: string }) => Promise<{ valid: boolean }>>()
+			.mockResolvedValue({ valid: true });
+		const { publicKey } = configuredApi(SHARED_CUSTODY_PUBLIC_KEY, {
+			core: { verifySignature },
+		}).getMultisigForUser({
+			userPublicKey: ZKLOGIN_USER.publicKey.toSuiBytes(),
+		});
+		const combined = publicKey.combinePartialSignatures([
+			ZKLOGIN_USER.signature,
+		]);
+
+		await expect(
+			publicKey.verifyPersonalMessage(new Uint8Array([1]), combined)
+		).resolves.toBe(true);
+		expect(verifySignature.mock.calls[0]?.[0].address).toBe(
+			ZKLOGIN_USER.publicKey.toSuiAddress()
+		);
 	});
 
 	it.each([

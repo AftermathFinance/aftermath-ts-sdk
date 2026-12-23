@@ -11,7 +11,10 @@ import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
 import { MLDSA65Keypair } from "@mysten/sui/keypairs/mldsa65";
 import { Secp256k1Keypair } from "@mysten/sui/keypairs/secp256k1";
 import { Secp256r1Keypair } from "@mysten/sui/keypairs/secp256r1";
-import { toZkLoginPublicIdentifier } from "@mysten/sui/zklogin";
+import {
+	getZkLoginSignature,
+	toZkLoginPublicIdentifier,
+} from "@mysten/sui/zklogin";
 
 import type { AftermathApi } from "@sdk/general/providers";
 
@@ -90,9 +93,41 @@ const MLDSA65_USER = MLDSA65Keypair.fromSecretKey(USER_SECRET_KEY);
 const SECP256K1_USER = Secp256k1Keypair.fromSecretKey(USER_SECRET_KEY);
 const SECP256R1_USER = Secp256r1Keypair.fromSecretKey(USER_SECRET_KEY);
 
+const ZKLOGIN_USER = {
+	publicKey: toZkLoginPublicIdentifier(7n, "https://accounts.google.com", {
+		legacyAddress: false,
+	}),
+	signature: getZkLoginSignature({
+		inputs: {
+			proofPoints: {
+				a: ["1", "2", "3"],
+				b: [
+					["1", "2"],
+					["3", "4"],
+					["5", "6"],
+				],
+				c: ["1", "2", "3"],
+			},
+			issBase64Details: {
+				value: "yJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLC",
+				indexMod4: 1,
+			},
+			headerBase64: "eyJhbGciOiJSUzI1NiJ9",
+			addressSeed: "7",
+		},
+		maxEpoch: "1",
+		userSignature: new Uint8Array(97),
+	}),
+};
+
 // Addresses from `sui keytool multi-sig-address --threshold 1 --weights 1 1`
 // (sui 1.85.3), with the shared-custody key first. The CLI takes no zkLogin
 // keys, so that address is the BLAKE2b-256 hash of the same multisig layout.
+const SECP256K1_CUSTODY = {
+	publicKey: SECP256K1_USER.getPublicKey().toSuiPublicKey(),
+	address: "0x9ab975005e19d39bcd84e1dc162c4df2372603529f7fa58f1ed26d875709b32c",
+};
+
 const FLAGGED_USER_KEYS = [
 	{
 		scheme: "Secp256k1",
@@ -108,11 +143,7 @@ const FLAGGED_USER_KEYS = [
 	},
 	{
 		scheme: "zkLogin",
-		userPublicKey: toZkLoginPublicIdentifier(
-			7n,
-			"https://accounts.google.com",
-			{ legacyAddress: false }
-		).toSuiBytes(),
+		userPublicKey: ZKLOGIN_USER.publicKey.toSuiBytes(),
 		address:
 			"0x126befce42629b1a12032bcef19826abba17aa7f19cedb28f48131e4b97fe781",
 	},
@@ -133,6 +164,34 @@ const FLAGGED_USER_KEYS = [
 	},
 ];
 
+const UNNORMALIZED_ISSUER = new TextEncoder().encode("accounts.google.com");
+
+// Keys that the `@mysten/sui` constructors accept, or misread, without an error.
+const MISPARSED_USER_KEYS = [
+	{
+		label: "a Secp256k1 key that is not a compressed point",
+		userPublicKey: Uint8Array.from([1, ...new Uint8Array(33)]),
+	},
+	{
+		label: "a Secp256r1 key that is not a compressed point",
+		userPublicKey: Uint8Array.from([2, ...new Uint8Array(33)]),
+	},
+	{
+		label: "a passkey that is not a compressed point",
+		userPublicKey: Uint8Array.from([6, ...new Uint8Array(33)]),
+	},
+	{
+		label: "a zkLogin key with an unnormalized issuer",
+		userPublicKey: Uint8Array.from([
+			5,
+			UNNORMALIZED_ISSUER.length,
+			...UNNORMALIZED_ISSUER,
+			...new Uint8Array(31),
+			7,
+		]),
+	},
+];
+
 export {
 	describe,
 	Ed25519Keypair,
@@ -143,11 +202,14 @@ export {
 	fakeApi,
 	it,
 	jest,
+	MISPARSED_USER_KEYS,
 	MLDSA65_USER,
 	Multisig,
 	MultisigApi,
 	RECIPIENT,
+	SECP256K1_CUSTODY,
 	SECP256K1_USER,
 	SHARED_CUSTODY_PUBLIC_KEY,
 	USER_PUBLIC_KEY,
+	ZKLOGIN_USER,
 };
