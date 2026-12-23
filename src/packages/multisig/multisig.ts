@@ -48,18 +48,19 @@ export class Multisig extends Caller {
 	 *
 	 * @example
 	 * ```typescript
-	 * import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
+	 * import { fromBase64 } from "@mysten/sui/utils";
 	 * import { Aftermath } from "aftermath-ts-sdk";
 	 *
 	 * const afSdk = await Aftermath.create({ network: "MAINNET" });
 	 *
 	 * const multisig = afSdk.Multisig();
 	 *
-	 * const keypair = new Ed25519Keypair();
+	 * // The scheme flag byte, 0 for Ed25519, followed by the key bytes.
+	 * const userPublicKey = fromBase64(
+	 *   "AOpKbGPinFIKvvVQexMuxfmVR3auvr57kkIe6mkURtIs"
+	 * );
 	 *
-	 * const data = await multisig.getMultisigForUser({
-	 *   userPublicKey: keypair.getPublicKey().toSuiBytes()
-	 * });
+	 * const data = await multisig.getMultisigForUser({ userPublicKey });
 	 * console.log(data.address, data.publicKey);
 	 * ```
 	 */
