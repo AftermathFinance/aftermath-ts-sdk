@@ -1,6 +1,7 @@
 import { jest } from "@jest/globals";
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
 import { fromBase64 } from "@mysten/sui/utils";
+import type { UserDataTermsScope } from "@sdk";
 import {
 	BASE_URL,
 	describe,
@@ -14,8 +15,17 @@ import {
 import { installRecordedFetch } from "@test/support/http.js";
 
 const DAY_MS = 86_400_000;
-const NOW_MS = 1_800_000_000_000;
-const TERMS_TEXT = `aftermath.finance wants you to sign in with your Sui account:\n${WALLET}\n\n…`;
+const NOW_MS = Date.UTC(2026, 11, 23, 20);
+const TERMS_TEXT = `sdk.test wants you to sign in with your Sui account:
+${WALLET}
+
+By signing, you accept the Aftermath Terms and Conditions. This is not a transaction and costs no gas.
+
+Version: 1
+Scope: account
+Nonce: 3f6d0c1e-8b1a-4f3e-9d57-0a4f5b1c2d3e
+Issued At: 2026-12-23T20:00:00.000Z
+Expiration Time: 2026-12-24T20:00:00.000Z`;
 const TERMS_RESPONSE = {
 	message: TERMS_TEXT,
 	issuedTimestampMs: NOW_MS,
@@ -106,15 +116,18 @@ describe("UserData API and signing contract", () => {
 	});
 
 	it("counts a gas-pool lifetime from the request on this device's clock", async () => {
-		const serverNowMs = NOW_MS + 3 * DAY_MS;
-		let deviceNowMs = NOW_MS;
+		let deviceNowMs = NOW_MS - 3 * DAY_MS;
+		const requestedAtMs = deviceNowMs;
 		jest.spyOn(Date, "now").mockImplementation(() => deviceNowMs);
 		const calls = installRecordedFetch(() => {
 			deviceNowMs += 60_000;
 			return Response.json({
 				...TERMS_RESPONSE,
-				issuedTimestampMs: serverNowMs,
-				expirationTimestampMs: serverNowMs + 30 * DAY_MS,
+				message: TERMS_TEXT.replace("account\n", "gas-pool\n").replace(
+					"2026-12-24",
+					"2027-01-22"
+				),
+				expirationTimestampMs: NOW_MS + 30 * DAY_MS,
 			});
 		});
 
@@ -133,29 +146,227 @@ describe("UserData API and signing contract", () => {
 			walletAddress: WALLET,
 			scopes: ["gas-pool"],
 		});
-		expect(expiresAtMs).toBe(NOW_MS + 30 * DAY_MS);
+		expect(expiresAtMs).toBe(requestedAtMs + 30 * DAY_MS);
 	});
 
 	it.each([
-		["an empty message", { message: "" }],
-		["a message that is not text", { message: {} }],
-		["no message", { message: null }],
-		["no expiration time", { expirationTimestampMs: null }],
-		["no lifetime", { expirationTimestampMs: NOW_MS }],
-	])("does not ask for a signature when the terms response has %s", async (_, change) => {
-		installJsonFetch({ ...TERMS_RESPONSE, ...change });
-		const signMessageCallback = jest.fn(() =>
-			Promise.resolve({ signature: "sig" })
-		);
+		["mainnet", { network: "MAINNET" as const }, "aftermath.finance"],
+		["a port", { baseUrl: "http://localhost:8080/" }, "localhost:8080"],
+		["a default port", { baseUrl: "https://SDK.test:443" }, "sdk.test"],
+	])("expects the terms message to name the API host with %s", async (_, config, host) => {
+		installJsonFetch({
+			...TERMS_RESPONSE,
+			message: TERMS_TEXT.replace("sdk.test", host),
+		});
+
+		await expect(
+			new UserData(config).signTermsMessage({
+				walletAddress: WALLET,
+				scopes: ["account"],
+				signMessageCallback: () => Promise.resolve({ signature: "sig" }),
+			})
+		).resolves.toMatchObject({ signature: "sig" });
+	});
+
+	it("accepts the server's spelling of the account and the scopes", async () => {
+		installJsonFetch({
+			...TERMS_RESPONSE,
+			message: TERMS_TEXT.replace(WALLET, `0x${"0".repeat(62)}a1`).replace(
+				"Scope: account",
+				"Scope: account gas-pool"
+			),
+		});
+
+		await expect(
+			new UserData({ baseUrl: BASE_URL }).signTermsMessage({
+				walletAddress: "0xA1",
+				scopes: ["gas-pool", "account", "gas-pool"],
+				signMessageCallback: () => Promise.resolve({ signature: "sig" }),
+			})
+		).resolves.toMatchObject({ walletAddress: "0xA1", signature: "sig" });
+	});
+
+	it("checks the scopes that it requested if the caller's array changes meanwhile", async () => {
+		const scopes: UserDataTermsScope[] = ["account"];
+		installRecordedFetch(() => {
+			scopes.push("gas-pool");
+			return Response.json(TERMS_RESPONSE);
+		});
 
 		await expect(
 			new UserData({ baseUrl: BASE_URL }).signTermsMessage({
 				walletAddress: WALLET,
-				scopes: ["account"],
+				scopes,
+				signMessageCallback: () => Promise.resolve({ signature: "sig" }),
+			})
+		).resolves.toMatchObject({ signature: "sig" });
+	});
+
+	const expectRefusal = async (
+		response: unknown,
+		scopes: UserDataTermsScope[],
+		reason: string
+	) => {
+		installJsonFetch(response);
+		const signMessageCallback = jest.fn(() =>
+			Promise.resolve({ signature: "sig" })
+		);
+		await expect(
+			new UserData({ baseUrl: BASE_URL }).signTermsMessage({
+				walletAddress: WALLET,
+				scopes,
 				signMessageCallback,
 			})
-		).rejects.toThrow(new Error("the terms message response is malformed"));
+		).rejects.toThrow(
+			new Error(`refusing to sign the terms message: ${reason}`)
+		);
 		expect(signMessageCallback).not.toHaveBeenCalled();
+	};
+
+	const HEADER_REASON =
+		'line 1 is not "sdk.test wants you to sign in with your Sui account:"';
+	const STATEMENT_REASON =
+		'line 4 is not "By signing, you accept the Aftermath Terms and Conditions. This is not a transaction and costs no gas."';
+	const ISSUED_REASON = 'line 9 is not "Issued At: 2026-12-23T20:00:00.000Z"';
+	const EXPIRES_REASON =
+		'line 10 is not "Expiration Time: 2026-12-24T20:00:00.000Z"';
+	const NONCE_REASON = "its nonce is not 8 to 64 letters, digits or hyphens";
+	const LAST_TIME = "2026-12-24T20:00:00.000Z";
+	const NONCE = "3f6d0c1e-8b1a-4f3e-9d57-0a4f5b1c2d3e";
+
+	it.each([
+		["nothing", TERMS_TEXT, "", HEADER_REASON],
+		[
+			"the legacy constant",
+			TERMS_TEXT,
+			"Aftermath Terms and Conditions",
+			HEADER_REASON,
+		],
+		["another host", "sdk.test", "aftermath.finance", HEADER_REASON],
+		["a longer host", "sdk.test", "sdk.test.evil.com", HEADER_REASON],
+		["another port", "sdk.test", "sdk.test:8443", HEADER_REASON],
+		["another header", "sign in with", "log in with", HEADER_REASON],
+		["text before it", "sdk.test", "\nsdk.test", HEADER_REASON],
+		[
+			"another account",
+			WALLET,
+			`0x${"2".repeat(64)}`,
+			`line 2 is not "${WALLET}"`,
+		],
+		[
+			"a line after the account",
+			`${WALLET}\n`,
+			`${WALLET}\nURI: x`,
+			'line 3 is not ""',
+		],
+		["another statement", "costs no gas", "is free", STATEMENT_REASON],
+		[
+			"another version",
+			"Version: 1",
+			"Version: 2",
+			'line 6 is not "Version: 1"',
+		],
+		[
+			"a scope that was not asked for",
+			"Scope: account",
+			"Scope: account gas-pool",
+			'line 7 is not "Scope: account"',
+		],
+		[
+			"another scope",
+			"Scope: account",
+			"Scope: gas-pool",
+			'line 7 is not "Scope: account"',
+		],
+		[
+			"another nonce label",
+			"Nonce: ",
+			"Token: ",
+			`line 8 is not "Nonce: ${NONCE}"`,
+		],
+		["a short nonce", NONCE, "3f6d0c1", NONCE_REASON],
+		["a long nonce", NONCE, "a".repeat(65), NONCE_REASON],
+		["a nonce with a space", "3f6d0c1e-", "3f6d0c1e ", NONCE_REASON],
+		[
+			"another issue time",
+			"Issued At: 2026-12-23",
+			"Issued At: 2026-12-22",
+			ISSUED_REASON,
+		],
+		[
+			"another issue time format",
+			"23T20:00:00.000Z",
+			"23T20:00:00Z",
+			ISSUED_REASON,
+		],
+		["another expiration time", "2026-12-24", "2027-12-24", EXPIRES_REASON],
+		["other line endings", "account:\n", "account:\r\n", HEADER_REASON],
+		["a trailing newline", LAST_TIME, `${LAST_TIME}\n`, "it has extra lines"],
+		["text after it", LAST_TIME, `${LAST_TIME}\nURI: x`, "it has extra lines"],
+	])("does not ask for a signature when the terms message has %s", async (_, from, to, reason) => {
+		await expectRefusal(
+			{ ...TERMS_RESPONSE, message: TERMS_TEXT.replace(from, to) },
+			["account"],
+			reason
+		);
+	});
+
+	it("does not ask for a signature when the terms message lacks a scope", async () => {
+		await expectRefusal(
+			TERMS_RESPONSE,
+			["account", "gas-pool"],
+			'line 7 is not "Scope: account gas-pool"'
+		);
+	});
+
+	it.each([
+		null,
+		{},
+	])("does not ask for a signature when the terms message is %j", async (message) => {
+		await expectRefusal(
+			{ ...TERMS_RESPONSE, message },
+			["account"],
+			"the API returned no text"
+		);
+	});
+
+	const DAY_REASON = "it must expire within 1 day(s) of its issue time";
+
+	it.each<[string, UserDataTermsScope[], number | null, string]>([
+		["no expiration time", ["account"], null, DAY_REASON],
+		["no lifetime", ["account"], 0, DAY_REASON],
+		["a negative lifetime", ["account"], -1, DAY_REASON],
+		["more than a day for account", ["account"], DAY_MS + 1, DAY_REASON],
+		[
+			"more than a day for both scopes",
+			["account", "gas-pool"],
+			DAY_MS + 1,
+			DAY_REASON,
+		],
+		[
+			"more than 30 days for gas-pool",
+			["gas-pool"],
+			30 * DAY_MS + 1,
+			"it must expire within 30 day(s) of its issue time",
+		],
+	])("does not ask for a signature when the terms message has %s", async (_, scopes, lifetimeMs, reason) => {
+		const expirationTimestampMs =
+			lifetimeMs === null ? null : NOW_MS + lifetimeMs;
+		await expectRefusal(
+			{
+				...TERMS_RESPONSE,
+				message: TERMS_TEXT.replace(
+					"Scope: account",
+					`Scope: ${scopes.join(" ")}`
+				).replace(
+					"2026-12-24T20:00:00.000Z",
+					new Date(expirationTimestampMs ?? NOW_MS).toISOString()
+				),
+				expirationTimestampMs,
+			},
+			scopes,
+			reason
+		);
 	});
 
 	it("does not ask for a signature when the terms request is refused", async () => {
