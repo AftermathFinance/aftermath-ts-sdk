@@ -181,7 +181,7 @@ export class GasPools extends Caller {
 	 *
 	 * @param inputs.walletAddress - Wallet address requesting the sponsorship.
 	 * @param inputs.bytes - Base64 of the terms message, signed with the
-	 * `gas-pool` scope.
+	 * `gasPool` scope.
 	 * @param inputs.signature - Signature over `bytes`.
 	 * @param inputs.tx - Optional transaction to sponsor (appended as a tx kind).
 	 * @returns `ApiGasPoolSponsorResponse`.

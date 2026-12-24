@@ -29,8 +29,8 @@ Expiration Time: 2026-12-24T20:00:00.000Z`;
 const NONCE = "3f6d0c1e-8b1a-4f3e-9d57-0a4f5b1c2d3e";
 const TERMS_RESPONSE = {
 	message: TERMS_TEXT,
-	issuedTimestampMs: NOW_MS,
-	expirationTimestampMs: NOW_MS + DAY_MS,
+	issuedAt: NOW_MS,
+	expiresAt: NOW_MS + DAY_MS,
 };
 
 describe("UserData API and signing contract", () => {
@@ -70,7 +70,7 @@ describe("UserData API and signing contract", () => {
 
 		await expect(
 			new UserData({ baseUrl: BASE_URL }).getTermsMessage(
-				{ walletAddress: WALLET, scopes: ["account", "gas-pool"] },
+				{ walletAddress: WALLET, scopes: ["account", "gasPool"] },
 				signal
 			)
 		).resolves.toEqual(TERMS_RESPONSE);
@@ -79,7 +79,7 @@ describe("UserData API and signing contract", () => {
 		expect(calls[0]?.init?.signal).toBe(signal);
 		expect(requestBody(calls)).toEqual({
 			walletAddress: WALLET,
-			scopes: ["account", "gas-pool"],
+			scopes: ["account", "gasPool"],
 		});
 	});
 
@@ -127,11 +127,11 @@ describe("UserData API and signing contract", () => {
 			deviceNowMs += 60_000;
 			return Response.json({
 				...TERMS_RESPONSE,
-				message: TERMS_TEXT.replace("account\n", "gas-pool\n").replace(
+				message: TERMS_TEXT.replace("account\n", "gasPool\n").replace(
 					"2026-12-24",
 					"2027-01-22"
 				),
-				expirationTimestampMs: NOW_MS + 30 * DAY_MS,
+				expiresAt: NOW_MS + 30 * DAY_MS,
 			});
 		});
 
@@ -139,7 +139,7 @@ describe("UserData API and signing contract", () => {
 			baseUrl: BASE_URL,
 		}).signTermsMessage({
 			walletAddress: WALLET,
-			scopes: ["gas-pool"],
+			scopes: ["gasPool"],
 			signMessageCallback: () => {
 				deviceNowMs += 60_000;
 				return Promise.resolve({ signature: "sig" });
@@ -148,7 +148,7 @@ describe("UserData API and signing contract", () => {
 
 		expect(requestBody(calls)).toEqual({
 			walletAddress: WALLET,
-			scopes: ["gas-pool"],
+			scopes: ["gasPool"],
 		});
 		expect(expiresAtMs).toBe(requestedAtMs + 30 * DAY_MS);
 	});
@@ -210,14 +210,14 @@ describe("UserData API and signing contract", () => {
 			...TERMS_RESPONSE,
 			message: TERMS_TEXT.replace(WALLET, `0x${"0".repeat(62)}a1`).replace(
 				"Scope: account",
-				"Scope: account gas-pool"
+				"Scope: account gasPool"
 			),
 		});
 
 		await expect(
 			new UserData({ baseUrl: BASE_URL }).signTermsMessage({
 				walletAddress: "0xa1",
-				scopes: ["gas-pool", "account", "gas-pool"],
+				scopes: ["gasPool", "account", "gasPool"],
 				signMessageCallback: () => Promise.resolve({ signature: "sig" }),
 			})
 		).resolves.toMatchObject({ walletAddress: "0xa1", signature: "sig" });
@@ -226,7 +226,7 @@ describe("UserData API and signing contract", () => {
 	it("checks the scopes that it requested if the caller's array changes meanwhile", async () => {
 		const scopes: UserDataTermsScope[] = ["account"];
 		installRecordedFetch(() => {
-			scopes.push("gas-pool");
+			scopes.push("gasPool");
 			return Response.json(TERMS_RESPONSE);
 		});
 
@@ -305,13 +305,13 @@ describe("UserData API and signing contract", () => {
 		[
 			"a scope that was not asked for",
 			"Scope: account",
-			"Scope: account gas-pool",
+			"Scope: account gasPool",
 			'line 7 is not "Scope: account"',
 		],
 		[
 			"another scope",
 			"Scope: account",
-			"Scope: gas-pool",
+			"Scope: gasPool",
 			'line 7 is not "Scope: account"',
 		],
 		[
@@ -350,8 +350,8 @@ describe("UserData API and signing contract", () => {
 	it("does not ask for a signature when the terms message lacks a scope", async () => {
 		await expectRefusal(
 			TERMS_RESPONSE,
-			["account", "gas-pool"],
-			'line 7 is not "Scope: account gas-pool"'
+			["account", "gasPool"],
+			'line 7 is not "Scope: account gasPool"'
 		);
 	});
 
@@ -374,18 +374,18 @@ describe("UserData API and signing contract", () => {
 		["more than a day for account", ["account"], DAY_MS + 1, DAY_REASON],
 		[
 			"more than a day for both scopes",
-			["account", "gas-pool"],
+			["account", "gasPool"],
 			DAY_MS + 1,
 			DAY_REASON,
 		],
 		[
-			"more than 30 days for gas-pool",
-			["gas-pool"],
+			"more than 30 days for gasPool",
+			["gasPool"],
 			30 * DAY_MS + 1,
 			"it must expire within 30 day(s) of its issue time",
 		],
 	])("does not ask for a signature when the terms message has %s", async (_, scopes, lifetimeMs, reason) => {
-		const expirationTimestampMs = NOW_MS + lifetimeMs;
+		const expiresAt = NOW_MS + lifetimeMs;
 		await expectRefusal(
 			{
 				...TERMS_RESPONSE,
@@ -394,9 +394,9 @@ describe("UserData API and signing contract", () => {
 					`Scope: ${scopes.join(" ")}`
 				).replace(
 					"2026-12-24T20:00:00.000Z",
-					new Date(expirationTimestampMs).toISOString()
+					new Date(expiresAt).toISOString()
 				),
-				expirationTimestampMs,
+				expiresAt,
 			},
 			scopes,
 			reason
@@ -409,8 +409,8 @@ describe("UserData API and signing contract", () => {
 			"2026-12-23T20:00:00.000Z",
 			new Date(issued as number).toISOString()
 		).replace(LAST_TIME, new Date(expires as number).toISOString()),
-		issuedTimestampMs: issued,
-		expirationTimestampMs: expires,
+		issuedAt: issued,
+		expiresAt: expires,
 	});
 
 	it.each([
@@ -425,10 +425,10 @@ describe("UserData API and signing contract", () => {
 	});
 
 	it.each([
-		["issuedTimestampMs", null],
-		["issuedTimestampMs", 2 ** 53],
-		["expirationTimestampMs", null],
-		["expirationTimestampMs", 2 ** 53],
+		["issuedAt", null],
+		["issuedAt", 2 ** 53],
+		["expiresAt", null],
+		["expiresAt", 2 ** 53],
 	])("does not ask for a signature when %s in the terms response is %j", async (field, value) => {
 		await expectRefusal(
 			{ ...TERMS_RESPONSE, [field]: value },
@@ -449,7 +449,7 @@ describe("UserData API and signing contract", () => {
 			ISSUED_AHEAD,
 		],
 		["issued next year", ["account"], 365 * DAY_MS, DAY_MS, EXPIRES_AHEAD],
-		["expiring in 100 years", ["gas-pool"], 0, 36_525 * DAY_MS, EXPIRES_AHEAD],
+		["expiring in 100 years", ["gasPool"], 0, 36_525 * DAY_MS, EXPIRES_AHEAD],
 		[
 			"expiring just past the account allowance",
 			["account"],
@@ -459,7 +459,7 @@ describe("UserData API and signing contract", () => {
 		],
 		[
 			"expiring just past the gas-pool allowance",
-			["gas-pool"],
+			["gasPool"],
 			0,
 			33 * DAY_MS + 1,
 			EXPIRES_AHEAD,

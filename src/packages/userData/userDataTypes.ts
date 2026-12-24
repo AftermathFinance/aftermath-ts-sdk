@@ -5,11 +5,11 @@ import type { SuiAddress, Timestamp } from "../../types";
  *
  * - `"account"`: read the account's private data, cancel its DCA and limit
  *   orders, and manage its referrals. Lasts at most 24 hours.
- * - `"gas-pool"`: have a gas pool sponsor the account's transactions, and build
+ * - `"gasPool"`: have a gas pool sponsor the account's transactions, and build
  *   the ones that set up Gas Credit and one-click trading. Lasts at most 30 days
  *   on its own, or 24 hours together with `"account"`.
  */
-export type UserDataTermsScope = "account" | "gas-pool";
+export type UserDataTermsScope = "account" | "gasPool";
 
 /**
  * Request body for the message a wallet signs to authorize requests.
@@ -39,13 +39,13 @@ export interface ApiUserDataTermsMessageResponse {
 	/**
 	 * When the message was issued, in Unix milliseconds on the server's clock.
 	 */
-	issuedTimestampMs: Timestamp;
+	issuedAt: Timestamp;
 	/**
 	 * When the API stops accepting the message, in Unix milliseconds on the
-	 * server's clock. Subtract `issuedTimestampMs` for the lifetime when this
+	 * server's clock. Subtract `issuedAt` for the lifetime when this
 	 * device's clock may be wrong.
 	 */
-	expirationTimestampMs: Timestamp;
+	expiresAt: Timestamp;
 }
 
 /**

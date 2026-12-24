@@ -157,10 +157,7 @@ export class UserData extends Caller {
 			walletAddress,
 			bytes: toBase64(messageBytes),
 			signature,
-			expiresAtMs:
-				requestedAtMs +
-				response.expirationTimestampMs -
-				response.issuedTimestampMs,
+			expiresAtMs: requestedAtMs + response.expiresAt - response.issuedAt,
 		};
 	}
 
