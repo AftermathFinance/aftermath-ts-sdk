@@ -45,7 +45,7 @@ export interface PerpetualsSponsorConfig {
 	walletAddress: SuiAddress;
 	/**
 	 * Base64 UTF-8 bytes of the terms message that `walletAddress` signed. Get
-	 * them from `UserData.signTermsMessage` with the `gas-pool` scope, and reuse
+	 * them from `UserData.signTermsMessage` with the `gasPool` scope, and reuse
 	 * them until the message expires. The gas pool needs nothing else; this
 	 * replaces the old per-tx `SPONSOR_GAS` payload.
 	 */

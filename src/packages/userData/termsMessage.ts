@@ -41,7 +41,7 @@ export const assertTermsMessage = (inputs: {
 	apiBaseUrl: Url;
 	requestedAtMs: Timestamp;
 }): void => {
-	const { message, issuedTimestampMs, expirationTimestampMs } = inputs.response;
+	const { message, issuedAt, expiresAt } = inputs.response;
 	const { walletAddress } = inputs.request;
 	if (typeof message !== "string") {
 		throw refusal("the API returned no text");
@@ -49,24 +49,24 @@ export const assertTermsMessage = (inputs: {
 
 	if (
 		!(
-			Number.isSafeInteger(issuedTimestampMs) &&
-			Number.isSafeInteger(expirationTimestampMs) &&
-			issuedTimestampMs >= 0
+			Number.isSafeInteger(issuedAt) &&
+			Number.isSafeInteger(expiresAt) &&
+			issuedAt >= 0
 		)
 	) {
 		throw refusal("its times are not Unix times in whole milliseconds");
 	}
 
 	const scopes = [...new Set(inputs.request.scopes)].sort().join(" ");
-	const maxLifetimeMs = scopes === "gas-pool" ? 30 * DAY_MS : DAY_MS;
+	const maxLifetimeMs = scopes === "gasPool" ? 30 * DAY_MS : DAY_MS;
 	const latestIssueMs = inputs.requestedAtMs + MAX_CLOCK_AHEAD_MS;
-	if (expirationTimestampMs > latestIssueMs + maxLifetimeMs) {
+	if (expiresAt > latestIssueMs + maxLifetimeMs) {
 		throw refusal("it expires too far ahead of this device's clock");
 	}
-	if (issuedTimestampMs > latestIssueMs) {
+	if (issuedAt > latestIssueMs) {
 		throw refusal("it was issued too far ahead of this device's clock");
 	}
-	const lifetimeMs = expirationTimestampMs - issuedTimestampMs;
+	const lifetimeMs = expiresAt - issuedAt;
 	if (!(lifetimeMs > 0 && lifetimeMs <= maxLifetimeMs)) {
 		throw refusal(
 			`it must expire within ${maxLifetimeMs / DAY_MS} day(s) of its issue time`
@@ -84,8 +84,8 @@ export const assertTermsMessage = (inputs: {
 		"Version: 1",
 		`Scope: ${scopes}`,
 		`${NONCE_LABEL}${nonce}`,
-		`Issued At: ${new Date(issuedTimestampMs).toISOString()}`,
-		`Expiration Time: ${new Date(expirationTimestampMs).toISOString()}`,
+		`Issued At: ${new Date(issuedAt).toISOString()}`,
+		`Expiration Time: ${new Date(expiresAt).toISOString()}`,
 	];
 	const wrongLine = expectedLines.findIndex(
 		(line, index) => line !== lines[index]

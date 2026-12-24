@@ -143,7 +143,7 @@ export interface ApiGasPoolSponsorBody {
 	walletAddress: SuiAddress;
 	/**
 	 * Base64 UTF-8 bytes of the terms message that `walletAddress` signed. Get
-	 * them from `UserData.signTermsMessage` with the `gas-pool` scope. They prove
+	 * them from `UserData.signTermsMessage` with the `gasPool` scope. They prove
 	 * who is asking, not what for, so reuse them until the message expires.
 	 */
 	bytes: string;
