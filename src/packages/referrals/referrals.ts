@@ -188,15 +188,15 @@ export class Referrals extends Caller {
 	 * Builds the legacy per-action message for creating a referral link.
 	 *
 	 * The returned object is local data and does not make a network request. The
-	 * current API authenticates with the exact string from
-	 * `UserData.createTermsAndConditionsMessage()` and receives `refCode` in the
+	 * current API authenticates with the signed message from
+	 * `UserData.signTermsMessage` and receives `refCode` in the
 	 * `createReferralLink` body.
 	 *
 	 * @param inputs - Referral code to include in the legacy message.
 	 * @returns `{ action: "CREATE_REFERRAL", ref_code: inputs.refCode, date }`,
 	 * where `date` is the current Unix time in seconds.
-	 * @deprecated af-fe no longer accepts this per-action message. Sign
-	 * `UserData.createTermsAndConditionsMessage` and pass `refCode` in the
+	 * @deprecated af-fe no longer accepts this per-action message. Use
+	 * `UserData.signTermsMessage` and pass `refCode` in the
 	 * `createReferralLink` body instead.
 	 */
 	public createReferralLinkMessageToSign(inputs: { refCode: string }) {
@@ -211,15 +211,15 @@ export class Referrals extends Caller {
 	 * Builds the legacy per-action message for linking a referral code.
 	 *
 	 * The returned object is local data and does not make a network request. The
-	 * current API authenticates with the exact string from
-	 * `UserData.createTermsAndConditionsMessage()` and receives `refCode` in the
+	 * current API authenticates with the signed message from
+	 * `UserData.signTermsMessage` and receives `refCode` in the
 	 * `setReferrer` body.
 	 *
 	 * @param inputs - Referral code to include in the legacy message.
 	 * @returns `{ action: "LINK_REFERRAL", ref_code: inputs.refCode, date }`,
 	 * where `date` is the current Unix time in seconds.
-	 * @deprecated af-fe no longer accepts this per-action message. Sign
-	 * `UserData.createTermsAndConditionsMessage` and pass `refCode` in the
+	 * @deprecated af-fe no longer accepts this per-action message. Use
+	 * `UserData.signTermsMessage` and pass `refCode` in the
 	 * `setReferrer` body instead.
 	 */
 	public setReferrerMessageToSign(inputs: { refCode: string }) {

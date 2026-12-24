@@ -32,7 +32,11 @@ export class Multisig extends Caller {
 
 	/**
 	 * Derives a multisig address and public key for a user from the configured
-	 * shared-custody key and the user's Ed25519 public key.
+	 * shared-custody key and the user's public key.
+	 *
+	 * The user key can use any single-key scheme that Sui allows in a multisig,
+	 * including ML-DSA-65. Pass it with its Sui scheme flag byte, as
+	 * `PublicKey.toSuiBytes()` returns it, or as 32 raw Ed25519 bytes.
 	 *
 	 * The operation is local after the `AftermathApi` provider is configured. It
 	 * does not make a network request or sign a transaction.
@@ -44,14 +48,19 @@ export class Multisig extends Caller {
 	 *
 	 * @example
 	 * ```typescript
+	 * import { fromBase64 } from "@mysten/sui/utils";
+	 * import { Aftermath } from "aftermath-ts-sdk";
 	 *
 	 * const afSdk = await Aftermath.create({ network: "MAINNET" });
 	 *
 	 * const multisig = afSdk.Multisig();
 	 *
-	 * const data = await multisig.getMultisigForUser({
-	 *   userPublicKey: myPublicKeyBytes
-	 * });
+	 * // The scheme flag byte, 0 for Ed25519, followed by the key bytes.
+	 * const userPublicKey = fromBase64(
+	 *   "AOpKbGPinFIKvvVQexMuxfmVR3auvr57kkIe6mkURtIs"
+	 * );
+	 *
+	 * const data = await multisig.getMultisigForUser({ userPublicKey });
 	 * console.log(data.address, data.publicKey);
 	 * ```
 	 */
