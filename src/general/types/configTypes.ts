@@ -368,7 +368,7 @@ export interface LimitAddresses {
 export interface SharedCustodyAddresses {
 	/** Configured shared-custody Sui address or object ID. */
 	address: ObjectId;
-	/** Base64-encoded Ed25519 public key, including its Sui scheme flag byte. */
+	/** Base64-encoded public key, including its Sui scheme flag byte. */
 	publicKey: ObjectId;
 }
 

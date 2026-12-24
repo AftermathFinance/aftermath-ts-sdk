@@ -972,14 +972,19 @@ export class Helpers {
 	 * supports `ED25519`, `Secp256k1`, and `Secp256r1` and returns the matching
 	 * keypair implementation. It performs no network I/O.
 	 *
-	 * @param privateKey - The encoded private key accepted by
-	 * `decodeSuiPrivateKey`.
+	 * ML-DSA-65 is not supported in 6.x, because `@mysten/sui` versions before
+	 * 2.36.0 are in the peer range and have no ML-DSA-65 keypair to import. Pass
+	 * the key to `MLDSA65Keypair.fromSecretKey` from
+	 * `@mysten/sui/keypairs/mldsa65` instead.
+	 *
+	 * @param privateKey - The Bech32 private key accepted by
+	 * `decodeSuiPrivateKey`, which starts with `suiprivkey`.
 	 * @returns A new keypair for signing.
-	 * @throws When the key is malformed, unsupported, or cannot be decoded by the
-	 * underlying cryptography library.
+	 * @throws When the key is malformed or unsupported. The error never contains
+	 * the key.
 	 */
 	static keypairFromPrivateKey = (privateKey: string): Keypair => {
-		const parsedKeypair = decodeSuiPrivateKey(privateKey);
+		const parsedKeypair = Helpers.decodePrivateKey(privateKey);
 		switch (parsedKeypair.scheme) {
 			case "ED25519":
 				return Ed25519Keypair.fromSecretKey(parsedKeypair.secretKey);
@@ -988,7 +993,21 @@ export class Helpers {
 			case "Secp256r1":
 				return Secp256r1Keypair.fromSecretKey(parsedKeypair.secretKey);
 			default:
-				throw new Error(`unsupported scheme \`${parsedKeypair.scheme}\``);
+				throw new Error(
+					`unsupported scheme \`${parsedKeypair.scheme ?? "unknown"}\`. ` +
+						"For an ML-DSA-65 key, use `MLDSA65Keypair.fromSecretKey` from " +
+						"`@mysten/sui/keypairs/mldsa65` (`@mysten/sui` 2.36.0 or later)."
+				);
 		}
 	};
+
+	/** Decodes a Bech32 private key without repeating it in an error. */
+	private static decodePrivateKey(privateKey: string) {
+		try {
+			return decodeSuiPrivateKey(privateKey);
+		} catch {
+			// @dev: the decoder's message can quote the whole key, so it is dropped.
+			throw new Error("invalid private key");
+		}
+	}
 }

@@ -8,6 +8,9 @@ import {
 } from "@jest/globals";
 
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
+import { Secp256k1Keypair } from "@mysten/sui/keypairs/secp256k1";
+import { Secp256r1Keypair } from "@mysten/sui/keypairs/secp256r1";
+import { toZkLoginPublicIdentifier } from "@mysten/sui/zklogin";
 
 import type { AftermathApi } from "@sdk/general/providers";
 
@@ -80,18 +83,118 @@ const EXPECTED_MULTISIG_RAW_BYTES = Uint8Array.from([
 	1, 0,
 ]);
 
+const USER_SECRET_KEY = new Uint8Array(32).fill(7);
+
+const SECP256K1_USER = Secp256k1Keypair.fromSecretKey(USER_SECRET_KEY);
+const SECP256R1_USER = Secp256r1Keypair.fromSecretKey(USER_SECRET_KEY);
+
+const ZKLOGIN_USER_KEY = toZkLoginPublicIdentifier(
+	7n,
+	"https://accounts.google.com",
+	{ legacyAddress: false }
+).toSuiBytes();
+
+// Addresses from `sui keytool multi-sig-address --threshold 1 --weights 1 1`
+// (sui 1.85.3), with the shared-custody key first. The CLI takes no zkLogin
+// keys, so that address is the BLAKE2b-256 hash of the same multisig layout.
+const SECP256K1_CUSTODY = {
+	publicKey: SECP256K1_USER.getPublicKey().toSuiPublicKey(),
+	address: "0x9ab975005e19d39bcd84e1dc162c4df2372603529f7fa58f1ed26d875709b32c",
+};
+
+const FLAGGED_USER_KEYS = [
+	{
+		scheme: "Secp256k1",
+		userPublicKey: SECP256K1_USER.getPublicKey().toSuiBytes(),
+		address:
+			"0xe83c26b74b47f28170efe771f1530a1394b194ef3ecbacf1cc367ffb5955ec30",
+	},
+	{
+		scheme: "Secp256r1",
+		userPublicKey: SECP256R1_USER.getPublicKey().toSuiBytes(),
+		address:
+			"0xb551a1d280cb855845425beb5cb8c64e2bcaf539acc5b495eb15e989da25df1e",
+	},
+	{
+		scheme: "zkLogin",
+		userPublicKey: ZKLOGIN_USER_KEY,
+		address:
+			"0x126befce42629b1a12032bcef19826abba17aa7f19cedb28f48131e4b97fe781",
+	},
+	{
+		scheme: "Passkey",
+		userPublicKey: Uint8Array.from([
+			6,
+			...SECP256R1_USER.getPublicKey().toRawBytes(),
+		]),
+		address:
+			"0x0f2954a1ceb1f073a73daf1b10bb33c428fdaa81ff601f6f2ba1d1a37bc1d2a2",
+	},
+];
+
+const MLDSA65_USER_KEY = {
+	userPublicKey: Uint8Array.from([7, ...new Uint8Array(1952).fill(9)]),
+	address: "0xe27bb8222d4f9c6b530fa5e29e86a89a9acba973de722abe919dbf205bd4b4f5",
+};
+
+const zkLoginKey = (issuer: string, seedLength = 32) =>
+	Uint8Array.from([
+		5,
+		issuer.length,
+		...new TextEncoder().encode(issuer),
+		...new Uint8Array(seedLength).fill(7),
+	]);
+
+// Keys that the `@mysten/sui` constructors accept, or misread, without an error.
+const MISPARSED_USER_KEYS = [
+	{
+		label: "a Secp256k1 key that is not a compressed point",
+		userPublicKey: Uint8Array.from([1, ...new Uint8Array(33)]),
+	},
+	{
+		label: "a Secp256r1 key that is not a compressed point",
+		userPublicKey: Uint8Array.from([2, ...new Uint8Array(33)]),
+	},
+	{
+		label: "a passkey that is not a compressed point",
+		userPublicKey: Uint8Array.from([6, ...new Uint8Array(33)]),
+	},
+	{
+		label: "a zkLogin key with an unnormalized issuer",
+		userPublicKey: zkLoginKey("accounts.google.com"),
+	},
+	{
+		label: "a zkLogin key without an issuer",
+		userPublicKey: zkLoginKey(""),
+	},
+	{
+		label: "a zkLogin key with a short address seed",
+		userPublicKey: zkLoginKey("https://accounts.google.com", 31),
+	},
+	{
+		label: "a zkLogin key with a long address seed",
+		userPublicKey: zkLoginKey("https://accounts.google.com", 33),
+	},
+];
+
 export {
 	describe,
 	Ed25519Keypair,
 	EXPECTED_MULTISIG_ADDRESS,
 	EXPECTED_MULTISIG_RAW_BYTES,
 	expect,
+	FLAGGED_USER_KEYS,
 	fakeApi,
 	it,
 	jest,
+	MISPARSED_USER_KEYS,
+	MLDSA65_USER_KEY,
 	Multisig,
 	MultisigApi,
 	RECIPIENT,
+	SECP256K1_CUSTODY,
+	SECP256K1_USER,
 	SHARED_CUSTODY_PUBLIC_KEY,
 	USER_PUBLIC_KEY,
+	ZKLOGIN_USER_KEY,
 };

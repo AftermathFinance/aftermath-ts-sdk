@@ -1,3 +1,4 @@
+import { SIGNATURE_FLAG_TO_SCHEME } from "@mysten/sui/cryptography";
 import {
 	Ed25519Keypair,
 	Helpers,
@@ -697,6 +698,30 @@ describe("Helpers", () => {
 			const sec2 = Helpers.keypairFromPrivateKey(kp2.getSecretKey());
 			expect(sec2.getPublicKey().toSuiAddress()).toBe(
 				kp2.getPublicKey().toSuiAddress()
+			);
+		});
+		it("names the replacement for an ML-DSA-65 key", () => {
+			// `MLDSA65Keypair.fromSecretKey(new Uint8Array(32).fill(7)).getSecretKey()`
+			const secret =
+				"suiprivkey1qurswpc8qurswpc8qurswpc8qurswpc8qurswpc8qurswpc8qurswjdqd3t";
+			const scheme = 7 in SIGNATURE_FLAG_TO_SCHEME ? "MLDSA65" : "unknown";
+
+			expect(() => Helpers.keypairFromPrivateKey(secret)).toThrow(
+				new Error(
+					`unsupported scheme \`${scheme}\`. ` +
+						"For an ML-DSA-65 key, use `MLDSA65Keypair.fromSecretKey` from " +
+						"`@mysten/sui/keypairs/mldsa65` (`@mysten/sui` 2.36.0 or later)."
+				)
+			);
+		});
+		it("does not repeat a mistyped private key in the error", () => {
+			const secret = Ed25519Keypair.fromSecretKey(
+				new Uint8Array(32).fill(7)
+			).getSecretKey();
+			const mistyped = `${secret.slice(0, -1)}${secret.endsWith("q") ? "p" : "q"}`;
+
+			expect(() => Helpers.keypairFromPrivateKey(mistyped)).toThrow(
+				new Error("invalid private key")
 			);
 		});
 		it("throws on invalid private key", () => {

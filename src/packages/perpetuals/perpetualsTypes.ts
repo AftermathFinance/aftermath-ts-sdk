@@ -44,13 +44,13 @@ export interface PerpetualsSponsorConfig {
 	 */
 	walletAddress: SuiAddress;
 	/**
-	 * Base64 UTF-8 bytes of the Terms and Conditions message (see
-	 * `UserData.createTermsAndConditionsMessage`), signed once by `walletAddress`
-	 * and cached for the session. Sending this cached signature is all the gas
-	 * pool needs; it replaces the old per-tx `SPONSOR_GAS` payload.
+	 * Base64 UTF-8 bytes of the terms message that `walletAddress` signed. Get
+	 * them from `UserData.signTermsMessage` with the `gasPool` scope, and reuse
+	 * them until the message expires. The gas pool needs nothing else; this
+	 * replaces the old per-tx `SPONSOR_GAS` payload.
 	 */
 	bytes?: string;
-	/** `walletAddress`'s signature over `bytes` (the cached T&C signature). */
+	/** `walletAddress`'s signature over `bytes`. */
 	signature?: string;
 }
 

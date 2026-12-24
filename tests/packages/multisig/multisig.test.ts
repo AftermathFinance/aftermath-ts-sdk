@@ -1,18 +1,37 @@
+import { SIGNATURE_FLAG_TO_SCHEME } from "@mysten/sui/cryptography";
+import { MultiSigPublicKey } from "@mysten/sui/multisig";
 import {
 	describe,
 	Ed25519Keypair,
 	EXPECTED_MULTISIG_ADDRESS,
 	EXPECTED_MULTISIG_RAW_BYTES,
 	expect,
+	FLAGGED_USER_KEYS,
 	fakeApi,
 	it,
 	jest,
+	MISPARSED_USER_KEYS,
+	MLDSA65_USER_KEY,
 	Multisig,
 	MultisigApi,
 	RECIPIENT,
+	SECP256K1_CUSTODY,
+	SECP256K1_USER,
 	SHARED_CUSTODY_PUBLIC_KEY,
 	USER_PUBLIC_KEY,
+	ZKLOGIN_USER_KEY,
 } from "@test/packages/multisig/fixtures.js";
+
+const configuredApi = (
+	publicKey = SHARED_CUSTODY_PUBLIC_KEY,
+	client: Record<string, unknown> = {}
+) =>
+	new MultisigApi(
+		fakeApi({
+			client,
+			addresses: { sharedCustody: { address: RECIPIENT, publicKey } },
+		})
+	);
 
 describe("Multisig API and facade", () => {
 	it("requires shared-custody addresses", () => {
@@ -45,6 +64,93 @@ describe("Multisig API and facade", () => {
 		expect(flaggedResult.publicKey.toRawBytes()).toEqual(
 			EXPECTED_MULTISIG_RAW_BYTES
 		);
+	});
+
+	it.each(
+		FLAGGED_USER_KEYS
+	)("derives the custody address for a $scheme user key", ({
+		userPublicKey,
+		address,
+	}) => {
+		const result = configuredApi().getMultisigForUser({ userPublicKey });
+		const [, userMember] = result.publicKey.getPublicKeys();
+
+		expect(result.address).toBe(address);
+		expect(userMember?.publicKey.toSuiBytes()).toEqual(userPublicKey);
+		expect(userMember?.weight).toBe(1);
+	});
+
+	it("parses the shared-custody key by its scheme flag", () => {
+		const result = configuredApi(
+			SECP256K1_CUSTODY.publicKey
+		).getMultisigForUser({ userPublicKey: USER_PUBLIC_KEY });
+		const [custodyMember] = result.publicKey.getPublicKeys();
+
+		expect(result.address).toBe(SECP256K1_CUSTODY.address);
+		expect(custodyMember?.publicKey.toSuiPublicKey()).toBe(
+			SECP256K1_CUSTODY.publicKey
+		);
+	});
+
+	it("rejects a shared-custody key with an unknown scheme flag", () => {
+		const publicKey = Buffer.from(new Uint8Array(33).fill(255)).toString(
+			"base64"
+		);
+		expect(() =>
+			configuredApi(publicKey).getMultisigForUser({
+				userPublicKey: USER_PUBLIC_KEY,
+			})
+		).toThrow("unsupported scheme flag `255`");
+	});
+
+	it.each(MISPARSED_USER_KEYS)("rejects $label", ({ userPublicKey }) => {
+		expect(() => configuredApi().getMultisigForUser({ userPublicKey })).toThrow(
+			"malformed"
+		);
+	});
+
+	it("derives the custody address for an ML-DSA-65 user key from @mysten/sui 2.36.0", () => {
+		const { userPublicKey, address } = MLDSA65_USER_KEY;
+		const derive = () => configuredApi().getMultisigForUser({ userPublicKey });
+
+		if (!(7 in SIGNATURE_FLAG_TO_SCHEME)) {
+			expect(derive).toThrow("unsupported scheme flag `7`");
+			return;
+		}
+		const { address: custodyAddress, publicKey } = derive();
+		const [, userMember] = publicKey.getPublicKeys();
+
+		expect(custodyAddress).toBe(address);
+		expect(userMember?.publicKey.toSuiBytes()).toEqual(userPublicKey);
+	});
+
+	it("gives the multisig the configured client for zkLogin members", () => {
+		const client = { core: {} };
+		const fromPublicKeys = jest.spyOn(MultiSigPublicKey, "fromPublicKeys");
+
+		configuredApi(SHARED_CUSTODY_PUBLIC_KEY, client).getMultisigForUser({
+			userPublicKey: ZKLOGIN_USER_KEY,
+		});
+
+		const options: object = fromPublicKeys.mock.calls[0]?.[0] ?? {};
+		expect(Reflect.get(options, "client")).toBe(client);
+	});
+
+	it.each([
+		["an unflagged ML-DSA-65 key", MLDSA65_USER_KEY.userPublicKey.subarray(1)],
+		["an unflagged Secp256k1 key", SECP256K1_USER.getPublicKey().toRawBytes()],
+		["a truncated ML-DSA-65 key", new Uint8Array(1952).fill(7)],
+		[
+			"an unflagged ML-DSA-65 key that starts with the zkLogin flag",
+			Uint8Array.from([5, ...MLDSA65_USER_KEY.userPublicKey.subarray(2)]),
+		],
+		["a multisig key", Uint8Array.from([3, ...EXPECTED_MULTISIG_RAW_BYTES])],
+		["an unknown scheme flag", new Uint8Array(33).fill(255)],
+		["an empty key", new Uint8Array()],
+	])("rejects %s", (_label, userPublicKey) => {
+		expect(() =>
+			configuredApi().getMultisigForUser({ userPublicKey })
+		).toThrow();
 	});
 
 	it("rejects malformed user public keys", () => {

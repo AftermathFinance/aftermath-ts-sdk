@@ -25,8 +25,8 @@ export interface ApiRewardsGetPointsBody {
 	 */
 	walletAddress: SuiAddress;
 	/**
-	 * The message bytes (base64 encoded) that the user previously signed.
-	 * Can be reused from other signed messages (e.g., Terms and Conditions).
+	 * The message bytes (base64 encoded) that the user previously signed. Get
+	 * them from `UserData.signTermsMessage` with the `account` scope.
 	 */
 	bytes: string;
 	/**
@@ -59,8 +59,8 @@ export interface ApiRewardsGetHistoryBody {
 	 */
 	walletAddress: SuiAddress;
 	/**
-	 * The message bytes (base64 encoded) that the user previously signed.
-	 * Can be reused from other signed messages (e.g., Terms and Conditions).
+	 * The message bytes (base64 encoded) that the user previously signed. Get
+	 * them from `UserData.signTermsMessage` with the `account` scope.
 	 */
 	bytes: string;
 	/**
