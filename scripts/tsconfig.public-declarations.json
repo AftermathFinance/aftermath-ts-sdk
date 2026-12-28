@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["publicDeclarationConsumer.ts"],
+  "exclude": [],
+  "compilerOptions": {
+    "baseUrl": "..",
+    "rootDir": "..",
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "../node_modules/.cache/public-declarations"
+  }
+}

@@ -1,5 +1,4 @@
 import type { SuiClientTypes } from "@mysten/sui/client";
-import type { CoinStruct } from "@mysten/sui/jsonRpc";
 import {
 	coinWithBalance,
 	type Transaction,
@@ -7,6 +6,7 @@ import {
 } from "@mysten/sui/transactions";
 import { TransactionsApiHelpers } from "../../../general/apiHelpers/transactionsApiHelpers";
 import type { AftermathApi } from "../../../general/providers/aftermathApi";
+import type { SuiJsonRpcTypes } from "../../../general/types/suiJsonRpcTypes";
 import { GrpcCasting } from "../../../general/utils/grpcCasting";
 import { Helpers } from "../../../general/utils/helpers";
 import type { Balance, CoinType, ObjectId, SuiAddress } from "../../../types";
@@ -121,6 +121,7 @@ export class CoinApi {
 	 *
 	 * The method selects the largest balances found across pages and stops after
 	 * 50 pages to avoid creating an oversized transaction for a dust-heavy wallet.
+	 * A coin returned on more than one page is counted once.
 	 *
 	 * @param inputs.walletAddress - Address whose coin objects to query.
 	 * @param inputs.coinType - Coin type to query.
@@ -132,8 +133,8 @@ export class CoinApi {
 		walletAddress: SuiAddress;
 		coinType: CoinType;
 		coinAmount: Balance;
-	}): Promise<CoinStruct[]> => {
-		const coinsById = new Map<ObjectId, CoinStruct>();
+	}): Promise<SuiJsonRpcTypes.CoinStruct[]> => {
+		const coinsById = new Map<string, SuiJsonRpcTypes.CoinStruct>();
 		let cursor: string | null | undefined;
 
 		for (let page = 0; page < MAX_COIN_FETCH_PAGES; page++) {
@@ -148,12 +149,7 @@ export class CoinApi {
 				});
 
 			for (const coin of paginatedCoins.objects) {
-				if (!coinsById.has(coin.objectId)) {
-					coinsById.set(
-						coin.objectId,
-						GrpcCasting.coinStructFromGrpcCoin(coin)
-					);
-				}
+				coinsById.set(coin.objectId, GrpcCasting.coinStructFromGrpcCoin(coin));
 			}
 			const allCoinData = [...coinsById.values()];
 
@@ -162,7 +158,7 @@ export class CoinApi {
 			// to the amount needed, not to the wallet's total coin count.
 			allCoinData.sort((b, a) => Number(BigInt(a.balance) - BigInt(b.balance)));
 
-			const selectedCoins: CoinStruct[] = [];
+			const selectedCoins: SuiJsonRpcTypes.CoinStruct[] = [];
 			let sum = BigInt(0);
 			for (const coinData of allCoinData) {
 				selectedCoins.push(coinData);
@@ -192,7 +188,7 @@ export class CoinApi {
 	 * Fetches every owned coin object for a coin type.
 	 *
 	 * The method follows all available pages and returns the objects sorted by
-	 * numeric coin object ID in ascending order.
+	 * numeric coin object ID in ascending order, with each coin object once.
 	 *
 	 * @param inputs.walletAddress - Address whose coin objects to query.
 	 * @param inputs.coinType - Coin type to query.
@@ -201,8 +197,8 @@ export class CoinApi {
 	public fetchAllCoins = async (inputs: {
 		walletAddress: SuiAddress;
 		coinType: CoinType;
-	}): Promise<CoinStruct[]> => {
-		const coinsById = new Map<ObjectId, CoinStruct>();
+	}): Promise<SuiJsonRpcTypes.CoinStruct[]> => {
+		const coinsById = new Map<string, SuiJsonRpcTypes.CoinStruct>();
 		let cursor: string | undefined;
 
 		do {
@@ -214,12 +210,7 @@ export class CoinApi {
 				});
 
 			for (const coin of paginatedCoins.objects) {
-				if (!coinsById.has(coin.objectId)) {
-					coinsById.set(
-						coin.objectId,
-						GrpcCasting.coinStructFromGrpcCoin(coin)
-					);
-				}
+				coinsById.set(coin.objectId, GrpcCasting.coinStructFromGrpcCoin(coin));
 			}
 
 			cursor =
@@ -273,7 +264,7 @@ export class CoinApi {
 	 */
 	private static sponsoredCoinWithAmountTx = (inputs: {
 		tx: Transaction;
-		coinData: CoinStruct[];
+		coinData: SuiJsonRpcTypes.CoinStruct[];
 		coinAmount: Balance;
 		coinType: CoinType;
 	}): TransactionObjectArgument => {

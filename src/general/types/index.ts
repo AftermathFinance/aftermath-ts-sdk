@@ -4,4 +4,5 @@ export * from "../prices/coinGeckoTypes";
 export * from "./configTypes";
 export * from "./generalTypes";
 export * from "./moveErrorsInterface";
+export type { SuiJsonRpcTypes } from "./suiJsonRpcTypes";
 export * from "./suiTypes";

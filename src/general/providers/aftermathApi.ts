@@ -1,5 +1,4 @@
 import type { SuiGrpcClient } from "@mysten/sui/grpc";
-import type { SuiJsonRpcClient } from "@mysten/sui/jsonRpc";
 import { CoinApi } from "../../packages/coin/api/coinApi";
 import { DcaApi } from "../../packages/dca/api/dcaApi";
 import { FarmsApi } from "../../packages/farms/api/farmsApi";
@@ -12,8 +11,6 @@ import { PoolsApi } from "../../packages/pools/api/poolsApi";
 import { ReferralVaultApi } from "../../packages/referralVault/api/referralVaultApi";
 import { RouterApi } from "../../packages/router/api/routerApi";
 import { StakingApi } from "../../packages/staking/api/stakingApi";
-import { SuiApi } from "../../packages/sui/api/suiApi";
-import { SuiFrensApi } from "../../packages/suiFrens/api/suiFrensApi";
 import { DynamicFieldsApiHelpers } from "../apiHelpers/dynamicFieldsApiHelpers";
 import { EventsApiHelpers } from "../apiHelpers/eventsApiHelpers";
 import { InspectionsApiHelpers } from "../apiHelpers/inspectionsApiHelpers";
@@ -54,31 +51,6 @@ import { WalletApi } from "../wallet/walletApi";
  * const afApi = new AftermathApi(client, addresses);
  * const coinApi = afApi.Coin();
  * ```
- *
- * Only the three deprecated helpers listed on
- * {@link AftermathApi.jsonRpcClient} use JSON-RPC, which Sui fullnodes no
- * longer serve. Passing a client keeps them running only against a node that
- * still does:
- *
- * @example
- * ```typescript
- * import { AftermathApi, type ConfigAddresses } from "aftermath-ts-sdk";
- * import { SuiGrpcClient } from "@mysten/sui/grpc";
- * import { SuiJsonRpcClient } from "@mysten/sui/jsonRpc";
- *
- * const addresses: ConfigAddresses = {};
- * const fullnodeUrl = "https://fullnode.mainnet.sui.io";
- * const client = new SuiGrpcClient({
- *   network: "mainnet",
- *   baseUrl: fullnodeUrl,
- * });
- * const jsonRpcClient = new SuiJsonRpcClient({
- *   url: fullnodeUrl,
- *   network: "mainnet",
- * });
- *
- * const afApi = new AftermathApi(client, addresses, jsonRpcClient);
- * ```
  */
 export class AftermathApi {
 	// =========================================================================
@@ -117,14 +89,6 @@ export class AftermathApi {
 
 		/** Low-level direct coin operations, separate from the higher-level `Coin` class. */
 		coin: CoinApi,
-		/**
-		 * Low-level Sui chain data ops, separate from the higher-level `Sui` class.
-		 *
-		 * @deprecated Removed in 7.0 with `SuiApi`. Use
-		 * `client.core.getCurrentSystemState()`. See the
-		 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
-		 */
-		sui: SuiApi,
 	};
 
 	// =========================================================================
@@ -137,95 +101,13 @@ export class AftermathApi {
 	 *
 	 * @param client - A `SuiGrpcClient` for on-chain queries and transactions.
 	 * @param addresses - The config addresses (object IDs, package IDs, etc.) for the Aftermath protocol.
-	 * @param jsonRpcClient - **Optional.** A `SuiJsonRpcClient` pointed at the same
-	 * fullnode. Only used by the three deprecated helpers listed on
-	 * {@link AftermathApi.jsonRpcClient}; every other call goes over gRPC via
-	 * `client`. Without it those helpers throw a descriptive error. See
-	 * {@link AftermathApi.requireJsonRpcClient}.
 	 */
 	public constructor(
 		/** Sui gRPC client used for low-level on-chain reads and transaction calls. */
 		public readonly client: SuiGrpcClient,
 		/** Package and object addresses for the same Sui network as `client`. */
-		public readonly addresses: ConfigAddresses,
-		/**
-		 * The **remaining JSON-RPC surface** of this SDK, and an **optional**
-		 * legacy add-on rather than a structural dependency — pass it only if you
-		 * call one of the three helpers below. When it is absent they throw (see
-		 * {@link AftermathApi.requireJsonRpcClient}); nothing else in the SDK
-		 * reads it.
-		 *
-		 * Sui fullnodes no longer serve JSON-RPC, so these helpers fail against
-		 * public nodes. All three are deprecated, and their notes name the gRPC
-		 * replacements, whose return shapes differ:
-		 *
-		 * - `Events().fetchCastEventsWithCursor` — `suix_queryEvents`; use
-		 *   `client.core.listEvents` (`@mysten/sui` 2.23.1 and later).
-		 * - `Transactions().fetchTransactionsWithCursor` —
-		 *   `suix_queryTransactionBlocks`; use `client.core.listTransactions`
-		 *   (`@mysten/sui` 2.23.1 and later).
-		 * - `Sui().fetchSystemState` — `suix_getLatestSuiSystemState`; use
-		 *   `client.core.getCurrentSystemState()`, or `ledgerService.getEpoch`
-		 *   for validators.
-		 *
-		 * `grep -rn "jsonRpcClient\." src/` returns exactly these three call
-		 * sites.
-		 *
-		 * The object readers that used to be on this list — `Objects().fetchObject`
-		 * / `fetchObjectGeneral` / `fetchObjectBatch` / `fetchOwnedObjects` and
-		 * `DynamicFields().fetchDynamicFieldObject` — are **on gRPC as of plan
-		 * 251**. gRPC's `json` view does differ in shape from JSON-RPC's
-		 * `content.fields` (UIDs flattened, nested structs unwrapped,
-		 * `vector<u8>` base64-encoded), but that is decidable per read site from
-		 * the `*FieldsOnChain` interface already declared there, so no Move type
-		 * layouts are needed — see `GrpcCasting`'s field-shape primitives.
-		 *
-		 * @deprecated Removed in 7.0, with the constructor's third argument.
-		 * Sui fullnodes no longer serve JSON-RPC, and every helper that reads
-		 * this client is deprecated. Use the gRPC `client` and its `core`
-		 * methods instead. See the
-		 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
-		 */
-		public readonly jsonRpcClient?: SuiJsonRpcClient
+		public readonly addresses: ConfigAddresses
 	) {}
-
-	// =========================================================================
-	//  Legacy JSON-RPC Access
-	// =========================================================================
-
-	/**
-	 * Returns the optional {@link AftermathApi.jsonRpcClient}, throwing a
-	 * descriptive error when it was not supplied.
-	 *
-	 * Used by the three deprecated helpers that still call JSON-RPC. The throw
-	 * is deliberate: these helpers cannot degrade to an empty result without
-	 * silently lying to their callers. Sui fullnodes no longer serve JSON-RPC,
-	 * so prefer the gRPC replacements named in each helper's deprecation note.
-	 *
-	 * @param methodName - The public helper the caller invoked, e.g.
-	 * `"Events().fetchCastEventsWithCursor"`. Named in the error message.
-	 * @returns The configured JSON-RPC client.
-	 * @throws If no `jsonRpcClient` was passed to the constructor.
-	 *
-	 * @deprecated Removed in 7.0. Sui fullnodes no longer serve JSON-RPC, and
-	 * every helper that calls this method is deprecated. Use the gRPC `client`
-	 * and its `core` methods instead. See the
-	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
-	 */
-	public requireJsonRpcClient = (methodName: string): SuiJsonRpcClient => {
-		if (!this.jsonRpcClient) {
-			throw new Error(
-				`${methodName} requires a \`SuiJsonRpcClient\`, which was not ` +
-					"provided to `AftermathApi`. It is one of three deprecated helpers " +
-					"that still call JSON-RPC (with " +
-					"`Events().fetchCastEventsWithCursor`, " +
-					"`Transactions().fetchTransactionsWithCursor` and " +
-					"`Sui().fetchSystemState`), which Sui fullnodes no longer serve. " +
-					"Use the gRPC replacement named in the method's deprecation note."
-			);
-		}
-		return this.jsonRpcClient;
-	};
 
 	// =========================================================================
 	//  Class Object Creation
@@ -291,17 +173,6 @@ export class AftermathApi {
 	 */
 	public Coin = () => new CoinApi(this);
 
-	/**
-	 * Creates a new `SuiApi` instance for lower-level Sui chain interactions.
-	 * @returns A helper bound to this `AftermathApi` instance.
-	 *
-	 * @deprecated Removed in 7.0, with its only method, `fetchSystemState`,
-	 * which calls JSON-RPC that Sui fullnodes no longer serve. Use
-	 * `client.core.getCurrentSystemState()`. See the
-	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
-	 */
-	public Sui = () => new SuiApi(this);
-
 	// =========================================================================
 	//  Aftermath Packages
 	// =========================================================================
@@ -313,20 +184,10 @@ export class AftermathApi {
 	public Pools = () => new PoolsApi(this);
 
 	/**
-	 * Creates a new `FaucetApi` instance for dispensing tokens on supported dev/test networks.
+	 * Creates a new `FaucetApi` instance for the Sui testnet faucet. Throws `FaucetNetworkError` unless `client.network` is `testnet`.
 	 * @returns A helper bound to this `AftermathApi` instance.
 	 */
 	public Faucet = () => new FaucetApi(this);
-
-	/**
-	 * Creates a new `SuiFrensApi` instance for special social or token gating utilities on Sui.
-	 * @returns A helper bound to this `AftermathApi` instance.
-	 *
-	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
-	 * no replacement. See the
-	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
-	 */
-	public SuiFrens = () => new SuiFrensApi(this);
 
 	/**
 	 * Creates a new `StakingApi` instance for advanced or direct staking operations on Sui.

@@ -53,6 +53,19 @@ describe("Caller-backed general services", () => {
 		});
 	});
 
+	it("Wallet history returns a null cursor on the last page", async () => {
+		installFetch({
+			transactions: [{ digest: "tx-1", balanceChanges: [] }],
+			nextCursor: null,
+		});
+		const wallet = new Wallet("0xwallet", { baseUrl: "https://sdk.test" });
+
+		await expect(wallet.getPastTransactions({})).resolves.toEqual({
+			transactions: [{ digest: "tx-1", balanceChanges: [] }],
+			nextCursor: null,
+		});
+	});
+
 	it("Wallet single-balance lookup returns the first requested balance", async () => {
 		const calls = installFetch(["42n"]);
 		const wallet = new Wallet("0xwallet", { baseUrl: "https://sdk.test" });

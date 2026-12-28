@@ -1,5 +1,4 @@
 import type {
-	AnyObjectType,
 	Balance,
 	Event,
 	SuiAddress,
@@ -41,39 +40,5 @@ export interface ApiFaucetRequestBody {
 	/** Coin type to mint. */
 	coinType: CoinType;
 	/** Wallet that receives the minted coin and signs the transaction. */
-	walletAddress: SuiAddress;
-}
-
-/**
- * Inputs for building a transaction that mints a SuiFren.
- *
- * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
- * replacement. See the
- * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
- */
-export interface ApiFaucetMintSuiFrenBody {
-	/**
-	 * SUI amount used to pay the SuiFren mint fee, as a bigint.
-	 *
-	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
-	 * no replacement. See the
-	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
-	 */
-	mintFee: Balance;
-	/**
-	 * SuiFren object type to mint.
-	 *
-	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
-	 * no replacement. See the
-	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
-	 */
-	suiFrenType: AnyObjectType;
-	/**
-	 * Wallet that pays the fee and signs the transaction.
-	 *
-	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
-	 * no replacement. See the
-	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
-	 */
 	walletAddress: SuiAddress;
 }

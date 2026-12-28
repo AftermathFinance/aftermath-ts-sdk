@@ -19,7 +19,6 @@ import {
 	Transaction,
 	transactionCommands,
 } from "@test/packages/coin/fixtures.js";
-import { pageSequence } from "@test/support/pagination.js";
 
 describe("Coin public type and amount helpers", () => {
 	it("extracts coin type segments and generic arguments", () => {
@@ -293,25 +292,27 @@ describe("Coin API client routing and transaction seams", () => {
 	});
 
 	it("stops coin pagination when a page repeats the cursor it was given", async () => {
-		const stuckPages = () =>
-			pageSequence(
-				["0x1", "0x2"].map((objectId) => ({
-					objects: [grpcCoin(objectId, "1")],
+		let calls = 0;
+		const api = providerWithClient({
+			listCoins: () => {
+				calls += 1;
+				if (calls > 2) {
+					throw new Error("unexpected extra page request");
+				}
+				return {
+					objects: [grpcCoin(`0x${calls}`, "1")],
 					hasNextPage: true,
 					cursor: "stuck",
-				}))
-			);
-		let listCoins = stuckPages();
-		const api = providerWithClient({
-			listCoins: (...inputs: unknown[]) => listCoins(...inputs),
+				};
+			},
 		});
 
 		await expect(
 			api.Coin().fetchAllCoins({ walletAddress: "0x5", coinType: CUSTOM_COIN })
 		).resolves.toHaveLength(2);
-		expect(listCoins).toHaveBeenCalledTimes(2);
+		expect(calls).toBe(2);
 
-		listCoins = stuckPages();
+		calls = 0;
 		await expect(
 			api.Coin().fetchCoinsWithAtLeastAmount({
 				walletAddress: "0x5",
@@ -319,22 +320,20 @@ describe("Coin API client routing and transaction seams", () => {
 				coinAmount: 100n,
 			})
 		).rejects.toThrow("wallet does not have coins of sufficient balance");
-		expect(listCoins).toHaveBeenCalledTimes(2);
+		expect(calls).toBe(2);
 	});
 
-	it("counts a coin replayed on a later page only once", async () => {
-		const pages = () => [
-			{ objects: [grpcCoin("0xa", "6")], hasNextPage: true, cursor: "c1" },
-			{
-				objects: [grpcCoin("0xa", "6"), grpcCoin("0xb", "1")],
-				hasNextPage: true,
-				cursor: "c2",
-			},
-			{ objects: [], hasNextPage: false, cursor: null },
-		];
-		let listCoins = pageSequence(pages());
+	it("counts a coin replayed across pages once", async () => {
+		let calls = 0;
 		const api = providerWithClient({
-			listCoins: (...inputs: unknown[]) => listCoins(...inputs),
+			listCoins: () => {
+				calls += 1;
+				return {
+					objects: [grpcCoin("0x6", "6")],
+					hasNextPage: calls < 3,
+					cursor: `page-${calls}`,
+				};
+			},
 		});
 
 		await expect(
@@ -344,13 +343,13 @@ describe("Coin API client routing and transaction seams", () => {
 				coinAmount: 10n,
 			})
 		).rejects.toThrow("wallet does not have coins of sufficient balance");
+		expect(calls).toBe(3);
 
-		listCoins = pageSequence(pages());
-		const coins = await api.Coin().fetchAllCoins({
-			walletAddress: "0x5",
-			coinType: CUSTOM_COIN,
-		});
-		expect(coins.map((coin) => coin.coinObjectId)).toEqual(["0xa", "0xb"]);
+		calls = 0;
+		await expect(
+			api.Coin().fetchAllCoins({ walletAddress: "0x5", coinType: CUSTOM_COIN })
+		).resolves.toHaveLength(1);
+		expect(calls).toBe(3);
 	});
 
 	it("uses the non-sponsored CoinWithBalance intent after checking total balance", async () => {

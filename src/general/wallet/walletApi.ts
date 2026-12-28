@@ -1,15 +1,14 @@
 import type { SuiClientTypes } from "@mysten/sui/client";
 import type { CoinsToBalance, CoinType } from "../../packages/coin/coinTypes";
 import type { AftermathApi } from "../providers/aftermathApi";
-import type { SuiAddress, TransactionDigest } from "../types";
+import type { SuiAddress } from "../types";
 import { Helpers } from "../utils/helpers";
 
 /**
  * Provides low-level wallet queries through a configured `AftermathApi`.
  *
  * Balance methods call the configured `SuiGrpcClient` and return on-chain
- * balances as `bigint`s in smallest units. Transaction history uses the
- * optional JSON-RPC client because the Sui gRPC client has no equivalent query.
+ * balances as `bigint`s in smallest units.
  * None of these methods accepts an `AbortSignal`.
  *
  * Prefer {@link AftermathApi.Wallet} when the caller already has an
@@ -24,7 +23,7 @@ export class WalletApi {
 	 * Creates a low-level wallet query helper.
 	 *
 	 * @param api - Configured `AftermathApi` whose gRPC client supplies balance
-	 * data and whose optional JSON-RPC client supplies transaction history.
+	 * data.
 	 *
 	 * @example
 	 * ```typescript
@@ -133,69 +132,5 @@ export class WalletApi {
 		} while (cursor !== undefined);
 
 		return coinsToBalance;
-	};
-
-	// =========================================================================
-	//  Transactions
-	// =========================================================================
-
-	// TODO: make this only look at aftermath relevant addresses in to address
-	// TODO: restrict all filtering for events, etc. similarly using updated sdk filters
-	/**
-	 * Fetches a page of transactions whose sender is the supplied wallet address.
-	 *
-	 * This method calls `Transactions().fetchTransactionsWithCursor` with a
-	 * `FromAddress` filter. It requests events, balance changes, effects, object
-	 * changes, and transaction input in each result. The optional cursor and limit
-	 * control pagination, and the returned `nextCursor` is `null` when no page
-	 * remains.
-	 *
-	 * This method does not accept an `AbortSignal`.
-	 *
-	 * @param inputs - The sender filter and pagination options.
-	 * @param inputs.walletAddress - The Sui address string used as the `FromAddress`
-	 * filter. This method does not include transactions where the address only
-	 * appears as a recipient or another participant.
-	 * @param inputs.cursor - An optional transaction digest from the previous page.
-	 * @param inputs.limit - An optional maximum number of transactions to request.
-	 * @returns The transaction page and its next transaction digest, if another
-	 * page exists.
-	 * @remarks This method uses the remaining Sui JSON-RPC transaction-query
-	 * surface.
-	 * @throws `Error` if the `AftermathApi` has no JSON-RPC client.
-	 * @throws Errors from the configured JSON-RPC client when the query fails.
-	 *
-	 * @deprecated Removed in 7.0: it relies on
-	 * `Transactions().fetchTransactionsWithCursor`, which calls JSON-RPC that
-	 * Sui fullnodes no longer serve. Use
-	 * `client.core.listTransactions({ filter: { sender: walletAddress } })`,
-	 * available in `@mysten/sui` 2.23.1 and later. Fullnodes keep only recent
-	 * history. Use the default ascending order and pass each page's `endCursor`
-	 * as `after` while `hasNextPage` is true; the scan starts at the oldest
-	 * retained checkpoint and ends cleanly. With an older `@mysten/sui` 2.x
-	 * there is no replacement on 6.x; it is available after upgrading to 7.x /
-	 * `@mysten/sui` 3. See the
-	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
-	 */
-	public fetchPastTransactions = async (inputs: {
-		walletAddress: SuiAddress;
-		cursor?: TransactionDigest;
-		limit?: number;
-	}) => {
-		const { walletAddress, cursor, limit } = inputs;
-
-		const transactionsWithCursor = await this.api
-			.Transactions()
-			.fetchTransactionsWithCursor({
-				query: {
-					filter: {
-						FromAddress: walletAddress,
-					},
-				},
-				cursor,
-				limit,
-			});
-
-		return transactionsWithCursor;
 	};
 }

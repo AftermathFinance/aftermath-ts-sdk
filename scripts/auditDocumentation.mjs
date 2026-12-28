@@ -120,6 +120,9 @@ function kindOf(node) {
 	if (ts.isEnumDeclaration(node)) {
 		return "enum";
 	}
+	if (ts.isModuleDeclaration(node)) {
+		return "namespace";
+	}
 	if (ts.isEnumMember(node)) {
 		return "enum member";
 	}

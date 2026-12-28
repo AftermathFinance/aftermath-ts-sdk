@@ -57,6 +57,15 @@ type, interface, enum, enum member, constant, and interface field. Use the real
 symbol name and the units from the implementation. Do not guess backend behavior
 from a method name.
 
+One exception: the Sui JSON-RPC response types in
+`src/general/types/suiJsonRpcTypes.ts`. `@mysten/sui` 2.x supplied these
+concrete types; 3.x removed them (its `@mysten/sui/jsonRpc` types are now
+`any`), so the SDK copies the ones its public API uses from 2.16.0 and keeps
+only the upstream JSDoc. They live in the `SuiJsonRpcTypes` namespace, and the
+documentation audit does not descend into namespace members. The namespace
+itself must be documented, and any SDK-owned declaration belongs outside the
+namespace, where the audit requires full documentation.
+
 ## Examples
 
 Examples must compile against the current package shape. Prefer a complete

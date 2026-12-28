@@ -30,32 +30,11 @@ Install the SDK and its `@mysten/sui` peer dependency in the application that
 imports them:
 
 ```bash
-npm install aftermath-ts-sdk@^6 @mysten/sui@^2
+npm install aftermath-ts-sdk @mysten/sui@^3
 ```
 
-The 6.x peer range is `@mysten/sui` `>=2.0.0 <3.0.0`. Use `@mysten/sui`
-2.14.0 or later, the lowest version the SDK is tested against:
-
-| `@mysten/sui` | Result |
-| --- | --- |
-| 2.0.0 – 2.11.x | The SDK source has type errors against these versions: 5 on 2.0–2.4, 4 on 2.5–2.6 and 1 on 2.7–2.11. |
-| 2.12.x – 2.13.x | The SDK source compiles, but parts of its test suite fail. |
-| 2.14.0 and later | Type checks, build and tests pass. |
-
-The `client.core.listEvents` and `client.core.listTransactions` replacements
-named in the deprecation notes need `@mysten/sui` 2.23.1 or later.
-
-### aftermath-ts-sdk 7.x requires @mysten/sui 3
-
-aftermath-ts-sdk 7.x requires `@mysten/sui` 3. To upgrade, follow the
-[7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
-The guide is published with 7.0.0; until then the link returns 404. The same
-link appears in each `@deprecated` note in this release.
-
-The 6.x line gets security and critical fixes only, published under a
-non-`latest` npm tag, for 90 days after 7.0.0 ships. The window is reviewed at
-day 60 and extended only while Suilend, Pyth or Bluefin still cap
-`@mysten/sui` below 3. Support ends on 2027-06-30 at the latest.
+The SDK supports `@mysten/sui` versions `>=3.0.0` and `<4.0.0`. Upgrading
+from 6.x? Read the [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 
 ## Create the high-level provider
 
@@ -85,8 +64,28 @@ const sdk = await Aftermath.create({ network: "TESTNET" });
 ```
 
 Use `baseUrl` for the Aftermath API host. Use `fullnodeUrl` for the Sui fullnode
-host. When the factory creates the clients, it passes `fullnodeUrl` to
-`SuiGrpcClient` as `baseUrl` and to `SuiJsonRpcClient` as `url`.
+host. When the factory creates its client, it passes `fullnodeUrl` to
+`SuiGrpcClient` as `baseUrl`. `@mysten/sui` 3 rejects a `baseUrl` that is
+neither an absolute http(s) URL nor a path starting with `/`.
+
+`@mysten/sui` 3 also changed the gRPC-web wire format that `SuiGrpcClient` uses
+by default from base64 text (`application/grpc-web-text`) to binary. If a proxy
+in front of your fullnode only supports the text format, build the client
+yourself with `format: "text"` and pass it in through `api`:
+
+```ts
+import { Aftermath, AftermathApi } from "aftermath-ts-sdk";
+import { SuiGrpcClient } from "@mysten/sui/grpc";
+
+const bootstrap = await Aftermath.create({ network: "MAINNET" });
+const client = new SuiGrpcClient({
+	network: "mainnet",
+	baseUrl: "https://fullnode.example.test",
+	format: "text",
+});
+const api = new AftermathApi(client, await bootstrap.getAddresses());
+const sdk = await Aftermath.create({ network: "MAINNET", api });
+```
 
 ```ts
 const sdk = await Aftermath.create({
@@ -124,8 +123,7 @@ package method.
 | `sdk.LimitOrders()` | Limit-order reads and transaction builders. |
 | `sdk.Perpetuals()` | Perpetual markets, accounts, orders, previews, and vaults. |
 | `sdk.NftAmm()` | NFT AMM markets, NFT reads, and NFT transactions. |
-| `sdk.SuiFrens()` | SuiFren objects, accessories, staking, and related events. Deprecated: SuiFrens is retired and removed in 7.0. |
-| `sdk.Faucet()` | Faucet reads and mint transactions on supported networks. |
+| `sdk.Faucet()` | Testnet faucet reads and mint transactions. Throws `FaucetNetworkError` on other networks. |
 | `sdk.GasPools()` | Shared gas-pool reads and sponsored transactions. |
 | `sdk.Multisig()` | Multisig address data and transaction-related requests. |
 | `sdk.Referrals()` | Referral-program reads and transactions. |
@@ -177,8 +175,7 @@ for sender, exact-amount, and sponsored-transaction guidance.
 
 ## Use the low-level API provider
 
-`AftermathApi` accepts a `SuiGrpcClient`, the resolved `ConfigAddresses`, and an
-optional `SuiJsonRpcClient`:
+`AftermathApi` accepts a `SuiGrpcClient` and the resolved `ConfigAddresses`:
 
 ```ts
 import { Aftermath, AftermathApi } from "aftermath-ts-sdk";
@@ -198,8 +195,8 @@ const poolsApi = api.Pools();
 ```
 
 The low-level provider exposes `DynamicFields()`, `Events()`, `Inspections()`,
-`Objects()`, `Transactions()`, `Wallet()`, `Nfts()`, `Coin()`, `Sui()`,
-`Pools()`, `Faucet()`, `SuiFrens()`, `Staking()`, `NftAmm()`,
+`Objects()`, `Transactions()`, `Wallet()`, `Nfts()`, `Coin()`,
+`Pools()`, `Faucet()`, `Staking()`, `NftAmm()`,
 `ReferralVault()`, `Perpetuals()`, `Farms()`, `Dca()`, `Multisig()`,
 `LimitOrders()`, and `Router()`.
 
@@ -207,41 +204,17 @@ These accessors are low-level helpers. They use the configured Sui client,
 build Move transactions, or run local conversions. They are not the same
 surface as the high-level HTTP accessors on `Aftermath`.
 
-## Understand the remaining JSON-RPC calls
+## Read JSON-RPC-shaped types
 
-Most `AftermathApi` fullnode operations use `SuiGrpcClient`. These direct
-helpers require the optional `SuiJsonRpcClient` in the current source:
+The SDK talks to Sui fullnodes only over gRPC. Some SDK return types and
+Aftermath API responses still use the Sui JSON-RPC shapes, which `@mysten/sui`
+3 no longer ships. The SDK exports them under the `SuiJsonRpcTypes` namespace:
+`import type { SuiJsonRpcTypes } from "aftermath-ts-sdk"`, then
+`SuiJsonRpcTypes.SuiEvent` or `SuiJsonRpcTypes.SuiTransactionBlockResponse`.
 
-| Helper | Reason |
-| --- | --- |
-| `api.Events().fetchCastEventsWithCursor` | `suix_queryEvents` has no equivalent on `SuiGrpcClient`. |
-| `api.Transactions().fetchTransactionsWithCursor` | `suix_queryTransactionBlocks` has no equivalent on `SuiGrpcClient`. |
-| `api.Sui().fetchSystemState` | The gRPC API does not return `SuiSystemStateSummary`. This compatibility method is deprecated. |
-
-Construct `AftermathApi` with a `SuiJsonRpcClient` only when your application
-uses one of those helpers or a low-level wrapper that delegates to one. The
-following wrappers also need the optional client:
-
-- `api.Wallet().fetchPastTransactions`
-- `api.Faucet().fetchMintCoinEvents`, `api.Faucet().fetchAddCoinEvents`, and
-  `api.Faucet().fetchSupportedCoins`
-- `api.SuiFrens().fetchHarvestSuiFrenFeesEvents`,
-  `api.SuiFrens().fetchMixSuiFrensEvents`,
-  `api.SuiFrens().fetchStakeSuiFrenEvents`,
-  `api.SuiFrens().fetchUnstakeSuiFrenEvents`, and
-  `api.SuiFrens().fetchSuiFrenStats`
-
-Sui fullnodes no longer serve JSON-RPC, so these methods fail against public
-nodes. The helpers in the table, `fetchPastTransactions`, and the event and
-stat wrappers above are deprecated and removed in 7.0; each one's JSDoc names
-its replacement, if any. Without that third constructor argument, these methods
-throw a configuration `Error`. The factory creates both clients when it performs its own bootstrap.
-If you pass a pre-built `api`, the factory uses the clients already present in
-that instance.
-
-The high-level `sdk.Sui().getSystemState()` method is a different HTTP API
-call. Do not confuse it with the low-level `api.Sui().fetchSystemState`
-compatibility method.
+For raw event or transaction history from a fullnode, call
+`client.core.listEvents` or `client.core.listTransactions` on your
+`SuiGrpcClient`.
 
 ## Cancel requests and handle transport errors
 
@@ -284,8 +257,7 @@ try {
 - `cause` contains the original thrown value, when one exists.
 - `abortSource` distinguishes caller cancellation from timeout cancellation.
 
-The gRPC and optional JSON-RPC clients used by `AftermathApi` do not normalize
-their errors to `AftermathTransportError`. Sui Move execution errors and errors
+The gRPC client used by `AftermathApi` does not normalize its errors to `AftermathTransportError`. Sui Move execution errors and errors
 from a wallet or signer also remain outside this HTTP error boundary.
 
 See [Handle cancellation and transport errors](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/guides/handle-cancellation-and-errors.md)
@@ -294,9 +266,17 @@ for the error-handling flow.
 ## Work with pagination and typed values
 
 Cursor-returning methods expose a page and a cursor. Pass `nextCursor` to the
-next request while it is not `null`. Cursor shapes differ by API. Event pages
-use `EventId`, transaction pages use a transaction digest, and dynamic-field
-pages use a field object ID.
+next request while `nextCursor != null`, which covers both `null` and
+`undefined`. The last page reports its cursor in one of two ways:
+
+- Event, transaction and dynamic-field pages return `null`. Their cursors are
+  an `EventId`, a transaction digest or a field object ID.
+- Indexer pages, such as `Router().getInteractionEvents()`, return
+  `undefined`. Their cursors are numeric offsets that the SDK derives from the
+  page length.
+
+A page fetcher that you pass to an SDK pager, such as
+`Events().fetchAllEvents`, may return `null` or `undefined` to end paging.
 
 `Balance` is `bigint` and usually represents the coin's smallest unit. Check
 the method or field documentation when a value uses another unit. `Timestamp`

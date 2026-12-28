@@ -1,36 +1,28 @@
 import type {
-	EventId,
-	SuiEvent,
-	SuiEventFilter,
-	SuiTransactionBlockResponse,
-} from "@mysten/sui/jsonRpc";
-import type {
 	AnyObjectType,
 	Event,
 	EventsInputs,
 	EventsWithCursor,
-	SuiAddress,
 } from "../../types";
 import type { AftermathApi } from "../providers/aftermathApi";
+import type { SuiJsonRpcTypes } from "../types/suiJsonRpcTypes";
 
 const cursorKey = (cursor: unknown): string | undefined => {
 	if (cursor === undefined || cursor === null) {
 		return undefined;
 	}
 	if (typeof cursor === "object") {
-		const { txDigest, eventSeq } = cursor as Partial<EventId>;
+		const { txDigest, eventSeq } = cursor as Partial<SuiJsonRpcTypes.EventId>;
 		return `event:${String(txDigest)}:${String(eventSeq)}`;
 	}
 	return `${typeof cursor}:${String(cursor)}`;
 };
 
 /**
- * Queries, paginates, and locally casts Sui events.
+ * Paginates and locally casts Sui events.
  *
- * Most methods coordinate a caller-provided page fetcher and do not choose a
- * transport. `fetchCastEventsWithCursor` is the exception: it performs network
- * I/O through the optional JSON-RPC client because the gRPC client has no
- * equivalent for `suix_queryEvents`.
+ * The pagination methods coordinate a caller-provided page fetcher and do not
+ * choose a transport. The static methods match and cast events locally.
  */
 export class EventsApiHelpers {
 	// =========================================================================
@@ -49,9 +41,9 @@ export class EventsApiHelpers {
 	/**
 	 * Creates an event helper for a configured `AftermathApi`.
 	 *
-	 * @param api - The API instance used by the JSON-RPC event query method.
+	 * @param api - The configured API instance.
 	 */
-	constructor(private readonly api: AftermathApi) {}
+	constructor(protected readonly api: AftermathApi) {}
 
 	// =========================================================================
 	//  Public Methods
@@ -60,101 +52,6 @@ export class EventsApiHelpers {
 	// =========================================================================
 	//  Fetching
 	// =========================================================================
-
-	// TODO: make this filter by looking ONLY at all relevant AF packages
-	// TODO: move to wallet package ?
-	/**
-	 * Always throws because event subscriptions are not implemented by this
-	 * helper.
-	 *
-	 * @deprecated Not implemented, and removed in 7.0. To follow a wallet's
-	 * events, poll `client.core.listEvents({ filter: { sender: address } })`,
-	 * available in `@mysten/sui` 2.23.1 and later. Fullnodes keep only recent
-	 * history. Use the default ascending order and pass each page's `endCursor`
-	 * as `after` while `hasNextPage` is true; the scan starts at the oldest
-	 * retained checkpoint and ends cleanly. With an older `@mysten/sui` 2.x
-	 * there is no replacement on 6.x; it is available after upgrading to 7.x /
-	 * `@mysten/sui` 3. See the
-	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
-	 *
-	 * @param _inputs - The wallet address and event callback that the removed
-	 * subscription API would have used. Neither value is read.
-	 * @throws `Error` on every call because this method is not implemented.
-	 */
-	public fetchSubscribeToUserEvents = async (_inputs: {
-		address: SuiAddress;
-		onEvent: (event: SuiEvent) => void;
-	}): Promise<never> => {
-		throw new Error(
-			"fetchSubscribeToUserEvents is not implemented. Poll " +
-				"`client.core.listEvents({ filter: { sender } })` on " +
-				"@mysten/sui 2.23.1 or later instead. Fullnodes keep only recent " +
-				"events."
-		);
-	};
-
-	/**
-	 * Fetches and casts one page of events with the legacy JSON-RPC client.
-	 *
-	 * @remarks **Remaining JSON-RPC surface** — see
-	 * {@link AftermathApi.jsonRpcClient}. This helper still calls
-	 * `suix_queryEvents`. Sui fullnodes no longer serve JSON-RPC, so it fails
-	 * against public nodes. The gRPC replacement in the deprecation note
-	 * returns events with a different shape and cursor: BCS bytes plus `json`,
-	 * not the `parsedJson` that `eventFromEventOnChain` casters read.
-	 *
-	 * @throws If no `jsonRpcClient` was passed to {@link AftermathApi}, since it
-	 * is optional there.
-	 * @param inputs - A JSON-RPC event filter, an optional `EventId` cursor and
-	 * page limit, and a caster for the raw event shape. The cursor's `eventSeq`
-	 * value is sent as a string, as required by JSON-RPC.
-	 * @returns The cast events from this page and `nextCursor`. The cursor is
-	 * `null` when JSON-RPC reports no later page, including a final page that
-	 * still echoes a cursor with `hasNextPage: false`.
-	 * @throws If the optional JSON-RPC client is absent, the request fails, or
-	 * the caster throws.
-	 *
-	 * @deprecated Removed in 7.0: it calls JSON-RPC `suix_queryEvents`, which
-	 * Sui fullnodes no longer serve. Use `client.core.listEvents` with an
-	 * `eventType`, `emitModule` or `sender` filter; its event and cursor shapes
-	 * differ. It is available in `@mysten/sui` 2.23.1 and later. Fullnodes keep
-	 * only recent history. Use the default ascending order and pass each page's
-	 * `endCursor` as `after` while `hasNextPage` is true; the scan starts at
-	 * the oldest retained checkpoint and ends cleanly. With an older
-	 * `@mysten/sui` 2.x there is no replacement on 6.x; it is available after
-	 * upgrading to 7.x / `@mysten/sui` 3. See the
-	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
-	 */
-	public fetchCastEventsWithCursor = async <EventOnChainType, EventType>(
-		inputs: {
-			query: SuiEventFilter;
-			eventFromEventOnChain: (eventOnChain: EventOnChainType) => EventType;
-		} & EventsInputs
-	): Promise<EventsWithCursor<EventType>> => {
-		const { query, eventFromEventOnChain, cursor, limit } = inputs;
-
-		const jsonRpcClient = this.api.requireJsonRpcClient(
-			"Events().fetchCastEventsWithCursor"
-		);
-
-		const fetchedEvents = await jsonRpcClient.queryEvents({
-			query,
-			cursor: cursor
-				? { ...cursor, eventSeq: cursor.eventSeq.toString() }
-				: undefined,
-			limit,
-		});
-		const events = (fetchedEvents.data as unknown as EventOnChainType[]).map(
-			eventFromEventOnChain
-		);
-
-		return {
-			events,
-			nextCursor: fetchedEvents.hasNextPage
-				? (fetchedEvents.nextCursor ?? null)
-				: null,
-		};
-	};
 
 	// TODO: make this function use timestamp passing as one of event filter args
 	/**
@@ -165,8 +62,8 @@ export class EventsApiHelpers {
 	 * and query. It keeps events in page order, stops before the first event whose
 	 * timestamp is more than `timeMs` milliseconds older than `Date.now()`, and
 	 * stops at an empty page, a `null` or `undefined` cursor, or a cursor equal
-	 * to the one it just requested, and stops after
-	 * 20 pages even when the callback keeps returning a cursor.
+	 * to the one it just requested, and stops after 20 pages even when the
+	 * callback keeps returning a cursor.
 	 * Events without a timestamp are not treated as stale.
 	 *
 	 * @param inputs - The page fetcher, time window in milliseconds, and optional
@@ -175,10 +72,11 @@ export class EventsApiHelpers {
 	 * @throws Errors from `fetchEventsFunc` or its event caster.
 	 */
 	public fetchEventsWithinTime = async <T extends Event>(inputs: {
-		fetchEventsFunc: (eventsInputs: EventsInputs) => Promise<{
-			events: T[];
-			nextCursor?: EventId | null | undefined;
-		}>;
+		fetchEventsFunc: (eventsInputs: EventsInputs) => Promise<
+			Omit<EventsWithCursor<T>, "nextCursor"> & {
+				nextCursor?: EventsWithCursor<T>["nextCursor"] | undefined;
+			}
+		>;
 		timeMs: number;
 		limitStepSize?: number;
 	}) => {
@@ -187,7 +85,7 @@ export class EventsApiHelpers {
 			limitStepSize ?? EventsApiHelpers.constants.defaultLimitStepSize;
 
 		const eventsWithinTime: T[] = [];
-		let cursor: EventId | undefined;
+		let cursor: SuiJsonRpcTypes.EventId | undefined;
 
 		for (
 			let loopCount = 0;
@@ -237,10 +135,11 @@ export class EventsApiHelpers {
 	 * @throws Errors from `fetchEventsFunc` or its event caster.
 	 */
 	public fetchAllEvents = async <T /* extends Event */>(inputs: {
-		fetchEventsFunc: (eventsInputs: EventsInputs) => Promise<{
-			events: T[];
-			nextCursor?: EventId | null | undefined;
-		}>;
+		fetchEventsFunc: (eventsInputs: EventsInputs) => Promise<
+			Omit<EventsWithCursor<T>, "nextCursor"> & {
+				nextCursor?: EventsWithCursor<T>["nextCursor"] | undefined;
+			}
+		>;
 		limitStepSize?: number;
 	}) => {
 		const { fetchEventsFunc, limitStepSize } = inputs;
@@ -248,7 +147,7 @@ export class EventsApiHelpers {
 			limitStepSize ?? EventsApiHelpers.constants.defaultLimitStepSize;
 
 		const allEvents: T[] = [];
-		let cursor: EventId | undefined;
+		let cursor: SuiJsonRpcTypes.EventId | undefined;
 		let done = false;
 
 		while (!done) {
@@ -297,9 +196,9 @@ export class EventsApiHelpers {
 	 * @returns The original event when it matches, otherwise `undefined`.
 	 */
 	public static suiEventOfTypeOrUndefined = (
-		event: SuiEvent,
+		event: SuiJsonRpcTypes.SuiEvent,
 		eventType: AnyObjectType | (() => AnyObjectType)
-	): SuiEvent | undefined =>
+	): SuiJsonRpcTypes.SuiEvent | undefined =>
 		event.type.includes(EventsApiHelpers.resolveEventType(eventType))
 			? event
 			: undefined;
@@ -320,7 +219,7 @@ export class EventsApiHelpers {
 	 * @throws Errors from `castFunction`.
 	 */
 	public static castEventOfTypeOrUndefined = <EventTypeOnChain, EventType>(
-		event: SuiEvent,
+		event: SuiJsonRpcTypes.SuiEvent,
 		eventType: AnyObjectType | (() => AnyObjectType),
 		castFunction: (eventOnChain: EventTypeOnChain) => EventType,
 		exactMatch?: boolean
@@ -350,7 +249,7 @@ export class EventsApiHelpers {
 		EventTypeOnChain,
 		EventType,
 	>(inputs: {
-		events: SuiEvent[];
+		events: SuiJsonRpcTypes.SuiEvent[];
 		eventType: AnyObjectType | (() => AnyObjectType);
 		castFunction: (eventOnChain: EventTypeOnChain) => EventType;
 	}) => {
@@ -376,7 +275,7 @@ export class EventsApiHelpers {
 		EventTypeOnChain,
 		EventType,
 	>(inputs: {
-		events: SuiEvent[];
+		events: SuiJsonRpcTypes.SuiEvent[];
 		eventType: AnyObjectType | (() => AnyObjectType);
 		castFunction: (eventOnChain: EventTypeOnChain) => EventType;
 	}): EventType | undefined => {
@@ -400,7 +299,7 @@ export class EventsApiHelpers {
 		EventTypeOnChain,
 		EventType,
 	>(
-		transaction: SuiTransactionBlockResponse,
+		transaction: SuiJsonRpcTypes.SuiTransactionBlockResponse,
 		eventType: AnyObjectType | (() => AnyObjectType),
 		castFunction: (eventOnChain: EventTypeOnChain) => EventType
 	): EventType | undefined => {
@@ -428,7 +327,7 @@ export class EventsApiHelpers {
 		EventTypeOnChain,
 		EventType,
 	>(
-		transactions: SuiTransactionBlockResponse[],
+		transactions: SuiJsonRpcTypes.SuiTransactionBlockResponse[],
 		eventType: AnyObjectType | (() => AnyObjectType),
 		castFunction: (eventOnChain: EventTypeOnChain) => EventType
 	): EventType | undefined => {

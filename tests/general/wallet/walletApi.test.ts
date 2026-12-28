@@ -1,11 +1,9 @@
 import {
-	type AftermathApiType,
 	jest,
 	makeApi,
 	OWNER,
 	WalletApi,
 } from "@test/general/fixtures/services.js";
-import { pageSequence } from "@test/support/pagination.js";
 
 describe("WalletApi", () => {
 	it("normalizes coin types and returns exact bigint balances", async () => {
@@ -60,42 +58,20 @@ describe("WalletApi", () => {
 	});
 
 	it("stops paging balances when a page repeats the cursor it was given", async () => {
-		const stuckPage = () => ({
+		const stuckPage = {
 			balances: [{ coinType: "0x2::sui::SUI", balance: "1" }],
 			cursor: "stuck",
 			hasNextPage: true,
-		});
-		const listBalances = pageSequence([stuckPage(), stuckPage()]);
+		};
+		const listBalances = jest
+			.fn()
+			.mockResolvedValueOnce(stuckPage)
+			.mockResolvedValueOnce(stuckPage)
+			.mockRejectedValue(new Error("unexpected extra page request"));
 
 		await new WalletApi(makeApi({ listBalances })).fetchAllCoinBalances({
 			walletAddress: OWNER,
 		});
 		expect(listBalances).toHaveBeenCalledTimes(2);
-	});
-
-	it("routes wallet transaction history through Transactions with the wallet filter", async () => {
-		const fetchTransactionsWithCursor = jest.fn().mockResolvedValue({
-			transactions: [{ digest: "tx-1" }],
-			nextCursor: null,
-		});
-		const api = {
-			Transactions: () => ({ fetchTransactionsWithCursor }),
-		} as unknown as AftermathApiType;
-
-		await expect(
-			new WalletApi(api).fetchPastTransactions({
-				walletAddress: OWNER,
-				cursor: "cursor-1",
-				limit: 8,
-			})
-		).resolves.toEqual({
-			transactions: [{ digest: "tx-1" }],
-			nextCursor: null,
-		});
-		expect(fetchTransactionsWithCursor).toHaveBeenCalledWith({
-			query: { filter: { FromAddress: OWNER } },
-			cursor: "cursor-1",
-			limit: 8,
-		});
 	});
 });

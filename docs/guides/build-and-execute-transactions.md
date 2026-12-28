@@ -5,7 +5,7 @@ SDK does not sign or execute that transaction. Your wallet or signer must
 authorize and submit it.
 
 This guide assumes that you installed `aftermath-ts-sdk` and its
-`@mysten/sui` 2.x peer dependency. It also assumes that you have a wallet
+`@mysten/sui` 3.x peer dependency. It also assumes that you have a wallet
 address, a signer for that address, and any package-specific on-chain objects
 that the builder requires.
 
@@ -84,8 +84,19 @@ Follow the package method's input type and keep the wallet address, transaction
 representation, and sponsor data in one signing flow.
 
 `sdk.DynamicGas().getUseDynamicGasForTx` is a separate HTTP service. It
-serializes a `Transaction` with `Transaction.toJSON()` and sends the serialized
-transaction, `walletAddress`, and `gasCoinType` to Aftermath. It returns
+serializes a `Transaction` with `Transaction.toJSON()`, using the
+`restrictedMoveCalls` of the `SuiGrpcClient` that `sdk` was bootstrapped with,
+and sends the serialized transaction, `walletAddress`, and `gasCoinType` to
+Aftermath. To change those restrictions, build the client with
+`restrictedMoveCalls`, wrap it in `new AftermathApi(client, addresses)`, and
+pass it as `Aftermath.create({ network, api })`. A transaction that calls a restricted
+function, such as `0x2::address_alias` under the `@mysten/sui` defaults, is
+rejected locally during serialization, before the dynamic-gas request is sent.
+Serialization gets no Sui client. Intents that need a client to resolve, such
+as a non-zero `coinWithBalance`, and MVR named packages must already be
+resolved, for example by building the transaction against a client first; if
+they are not, serialization rejects before the request. Intents that resolve
+locally are serialized as usual. `getUseDynamicGasForTx` returns
 `txBytes` and `sponsoredSignature`. It does not return a `Transaction`, sign the
 transaction, or execute it.
 

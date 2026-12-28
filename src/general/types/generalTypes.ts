@@ -1,9 +1,5 @@
-import type {
-	DynamicFieldInfo,
-	EventId,
-	SuiTransactionBlockResponse,
-} from "@mysten/sui/jsonRpc";
 import type { Transaction } from "@mysten/sui/transactions";
+import type { SuiJsonRpcTypes } from "./suiJsonRpcTypes";
 import type { SuiNetwork } from "./suiTypes";
 
 /**
@@ -248,10 +244,10 @@ export interface EventsWithCursor<EventType> {
 	events: EventType[];
 	/**
 	 * The next cursor position. If null, no more events are available.
-	 * Responses decoded from the Aftermath HTTP API carry
-	 * `undefined` instead of `null`; treat both as the last page.
+	 * SDK methods return `null`. A page fetcher passed to an SDK pager may
+	 * also return `undefined`, which the pager treats as the last page.
 	 */
-	nextCursor: EventId | null;
+	nextCursor: SuiJsonRpcTypes.EventId | null;
 }
 
 /**
@@ -279,7 +275,7 @@ export interface EventsInputs {
 	/**
 	 * Cursor for pagination, often an EventId or numeric index.
 	 */
-	cursor?: EventId;
+	cursor?: SuiJsonRpcTypes.EventId;
 	/**
 	 * Limit for pagination, specifying the maximum number of events.
 	 */
@@ -316,11 +312,11 @@ export interface DynamicFieldsWithCursor {
 	/**
 	 * An array of dynamic field information objects.
 	 */
-	dynamicFields: DynamicFieldInfo[];
+	dynamicFields: SuiJsonRpcTypes.DynamicFieldInfo[];
 	/**
 	 * The next cursor for pagination. If null, no more fields are available.
-	 * Responses decoded from the Aftermath HTTP API carry
-	 * `undefined` instead of `null`; treat both as the last page.
+	 * SDK methods return `null`. A page fetcher passed to an SDK pager may
+	 * also return `undefined`, which the pager treats as the last page.
 	 */
 	nextCursor: ObjectId | null;
 }
@@ -335,8 +331,8 @@ export interface DynamicFieldObjectsWithCursor<ObjectType> {
 	dynamicFieldObjects: ObjectType[];
 	/**
 	 * The next cursor for pagination. If null, no more fields are available.
-	 * Responses decoded from the Aftermath HTTP API carry
-	 * `undefined` instead of `null`; treat both as the last page.
+	 * SDK methods return `null`. A page fetcher passed to an SDK pager may
+	 * also return `undefined`, which the pager treats as the last page.
 	 */
 	nextCursor: ObjectId | null;
 }
@@ -358,11 +354,11 @@ export interface TransactionsWithCursor {
 	/**
 	 * An array of Sui transactions.
 	 */
-	transactions: SuiTransactionBlockResponse[];
+	transactions: SuiJsonRpcTypes.SuiTransactionBlockResponse[];
 	/**
 	 * The next cursor for pagination. If null, no more transactions are available.
-	 * Responses decoded from the Aftermath HTTP API carry
-	 * `undefined` instead of `null`; treat both as the last page.
+	 * SDK methods return `null`. A page fetcher passed to an SDK pager may
+	 * also return `undefined`, which the pager treats as the last page.
 	 */
 	nextCursor: TransactionDigest | null;
 }
@@ -384,7 +380,7 @@ export interface ApiDataWithCursorBody<CursorType> {
 /**
  * Specifies the shape for API calls involving events.
  */
-export type ApiEventsBody = ApiDataWithCursorBody<EventId>;
+export type ApiEventsBody = ApiDataWithCursorBody<SuiJsonRpcTypes.EventId>;
 
 /**
  * Specifies the shape for API calls involving dynamic fields.

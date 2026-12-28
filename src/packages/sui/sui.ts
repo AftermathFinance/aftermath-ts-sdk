@@ -1,4 +1,4 @@
-import type { SuiSystemStateSummary } from "@mysten/sui/jsonRpc";
+import type { SuiJsonRpcTypes } from "../../general/types/suiJsonRpcTypes";
 import { Caller } from "../../general/utils/caller";
 import { CallerConfig, CoinType, SuiNetwork, Url } from "../../types";
 import { AftermathApi } from "../../general/providers";
@@ -69,7 +69,7 @@ export class Sui extends Caller {
 	 * console.log(systemState.epoch, systemState.validators);
 	 * ```
 	 */
-	public async getSystemState(): Promise<SuiSystemStateSummary> {
+	public async getSystemState(): Promise<SuiJsonRpcTypes.SuiSystemStateSummary> {
 		return this.fetchApi("system-state");
 	}
 }

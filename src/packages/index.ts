@@ -10,4 +10,3 @@ export * from "./referralVault";
 export * from "./router";
 export * from "./staking";
 export * from "./sui";
-export * from "./suiFrens";

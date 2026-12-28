@@ -3,16 +3,11 @@ import { jest as jestApi } from "@jest/globals";
 import type { BcsType } from "@mysten/sui/bcs";
 
 import type { SuiGrpcClient } from "@mysten/sui/grpc";
-
-import type { SuiEvent, SuiJsonRpcClient } from "@mysten/sui/jsonRpc";
-
 import type { Transaction } from "@mysten/sui/transactions";
-
 import type { AftermathApi as AftermathApiType } from "@sdk/general/providers/aftermathApi";
-
 import type { Event } from "@sdk/general/types";
-
 import type { ConfigAddresses } from "@sdk/general/types/configTypes";
+import type { SuiJsonRpcTypes } from "@sdk/general/types/suiJsonRpcTypes";
 
 import type { SuiObjectView } from "@sdk/general/utils/grpcCasting";
 
@@ -24,7 +19,7 @@ const jest = jestApi as unknown as {
 
 await import("@sdk/general/utils/helpers");
 
-const { Transaction: TransactionClass } = await import(
+const { Transaction: TransactionClass, coinWithBalance } = await import(
 	"@mysten/sui/transactions"
 );
 
@@ -141,15 +136,17 @@ function requestBody(calls: FetchCall[]): Record<string, unknown> {
 	return JSON.parse(body) as Record<string, unknown>;
 }
 
+type SuiEvent = SuiJsonRpcTypes.SuiEvent;
+
 function makeApi(
 	client: Record<string, unknown>,
-	addresses: ConfigAddresses = {},
-	jsonRpcClient?: Record<string, unknown>
+	addresses: ConfigAddresses = {}
 ): AftermathApiType {
 	return new AftermathApi(
-		client as unknown as SuiGrpcClient,
-		addresses,
-		jsonRpcClient as unknown as SuiJsonRpcClient
+		Object.assign(client, {
+			core: client.core ?? {},
+		}) as unknown as SuiGrpcClient,
+		addresses
 	);
 }
 
@@ -209,6 +206,7 @@ export {
 	PriceFeeds,
 	PriceFeedsApi,
 	Prices,
+	coinWithBalance,
 	TransactionClass,
 	TransactionsApiHelpers,
 	Wallet,
@@ -233,7 +231,6 @@ export type {
 	FetchHandler,
 	SuiEvent,
 	SuiGrpcClient,
-	SuiJsonRpcClient,
 	SuiObjectView,
 	Transaction,
 };

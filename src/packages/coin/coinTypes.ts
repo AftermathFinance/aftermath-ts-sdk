@@ -1,9 +1,9 @@
-import type { CoinMetadata } from "@mysten/sui/jsonRpc";
 import type {
 	Balance,
 	ObjectId,
 	Percentage,
 } from "../../general/types/generalTypes";
+import type { SuiJsonRpcTypes } from "../../general/types/suiJsonRpcTypes";
 import type { CoinGeckoCoinApiId } from "../../types";
 
 /**
@@ -121,7 +121,7 @@ export interface CoinPriceInfo {
  * Extends the Sui `CoinMetadata` with optional properties relevant to external data
  * sources (e.g., CoinGecko).
  */
-export type CoinMetadaWithInfo = CoinMetadata & {
+export type CoinMetadaWithInfo = SuiJsonRpcTypes.CoinMetadata & {
 	/**
 	 * Indicates whether this coin's metadata was generated automatically.
 	 */
