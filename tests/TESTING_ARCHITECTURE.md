@@ -38,6 +38,8 @@ is intentionally small:
 - `support/http.ts` records fetch calls and decodes JSON request bodies.
 - `support/transactions.ts` exposes stable inspection of transaction commands.
 - `support/grpc.ts` builds the minimal coin shape used by gRPC tests.
+- `support/pagination.ts` scripts a fixed page sequence and rejects any extra
+  page request, so a broken pager guard fails instead of looping.
 
 These helpers do not encode package behavior or hide assertions. Package
 fixtures may still provide protocol-specific mocks, constants, and dynamic

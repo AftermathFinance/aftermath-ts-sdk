@@ -8,7 +8,13 @@ import {
 //  Objects
 // =========================================================================
 
-/** Raw CapyLabs application fields from a Sui object response. */
+/**
+ * Raw CapyLabs application fields from a Sui object response.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface CapyLabsAppFieldsOnChain {
 	/** Object ID field from the response. */
 	id: ObjectId;
@@ -24,7 +30,13 @@ export interface CapyLabsAppFieldsOnChain {
 	profits: BigIntAsString;
 }
 
-/** Raw SuiFren object fields from a Sui object response. */
+/**
+ * Raw SuiFren object fields from a Sui object response.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface SuiFrenFieldsOnChain {
 	/** Object ID field from the response. */
 	id: ObjectId;
@@ -42,7 +54,13 @@ export interface SuiFrenFieldsOnChain {
 	birth_location: string;
 }
 
-/** Raw display fields for a SuiFren object. */
+/**
+ * Raw display fields for a SuiFren object.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface SuiFrenDisplayOnChain {
 	/** Object description. */
 	description: string;
@@ -54,7 +72,13 @@ export interface SuiFrenDisplayOnChain {
 	project_url: string;
 }
 
-/** Raw accessory object fields. */
+/**
+ * Raw accessory object fields.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface SuiFrenAccessoryFieldsOnChain {
 	/** Accessory display name. */
 	name: string;
@@ -62,13 +86,25 @@ export interface SuiFrenAccessoryFieldsOnChain {
 	type: string;
 }
 
-/** Raw accessory display fields. */
+/**
+ * Raw accessory display fields.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface SuiFrenAccessoryDisplayOnChain {
 	/** Accessory image URL. */
 	image_url: string;
 }
 
-/** Raw vault metadata fields for one staked SuiFren. */
+/**
+ * Raw vault metadata fields for one staked SuiFren.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface StakedSuiFrenMetadataV1FieldsOnChain {
 	/** ID of the associated SuiFren. */
 	suifren_id: ObjectId;
@@ -100,7 +136,13 @@ export interface StakedSuiFrenMetadataV1FieldsOnChain {
 	attributes: string[];
 }
 
-/** Raw SuiFrens vault-state fields. */
+/**
+ * Raw SuiFrens vault-state fields.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface SuiFrenVaultStateV1FieldsOnChain {
 	/** Nested table of staked-SuiFren metadata. */
 	suifrens_metadata: TableOnChain;
@@ -110,7 +152,13 @@ export interface SuiFrenVaultStateV1FieldsOnChain {
 	mixed: BigIntAsString;
 }
 
-/** Raw staked-position fields. */
+/**
+ * Raw staked-position fields.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface StakedSuiFrenPositionFieldsOnChain {
 	/** ID of the SuiFren represented by the position. */
 	suifren_id: ObjectId;
@@ -120,7 +168,13 @@ export interface StakedSuiFrenPositionFieldsOnChain {
 //  Events
 // =========================================================================
 
-/** Raw harvested-fees event fields wrapped by `EventOnChain`. */
+/**
+ * Raw harvested-fees event fields wrapped by `EventOnChain`.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export type HarvestSuiFrenFeesEventOnChain = EventOnChain<{
 	/** Issuer address in the raw event payload. */
 	issuer: SuiAddress;
@@ -128,7 +182,13 @@ export type HarvestSuiFrenFeesEventOnChain = EventOnChain<{
 	fees: BigIntAsString;
 }>;
 
-/** Raw stake event fields wrapped by `EventOnChain`. */
+/**
+ * Raw stake event fields wrapped by `EventOnChain`.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export type StakeSuiFrenEventOnChain = EventOnChain<{
 	/** Issuer address in the raw event payload. */
 	issuer: SuiAddress;
@@ -136,7 +196,13 @@ export type StakeSuiFrenEventOnChain = EventOnChain<{
 	suifren_id: ObjectId;
 }>;
 
-/** Raw unstake event fields wrapped by `EventOnChain`. */
+/**
+ * Raw unstake event fields wrapped by `EventOnChain`.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export type UnstakeSuiFrenEventOnChain = EventOnChain<{
 	/** Issuer address in the raw event payload. */
 	issuer: SuiAddress;
@@ -146,7 +212,13 @@ export type UnstakeSuiFrenEventOnChain = EventOnChain<{
 	fees: BigIntAsString;
 }>;
 
-/** Raw mix event fields wrapped by `EventOnChain`. */
+/**
+ * Raw mix event fields wrapped by `EventOnChain`.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export type MixSuiFrensEventOnChain = EventOnChain<{
 	/** Issuer address in the raw event payload. */
 	issuer: SuiAddress;

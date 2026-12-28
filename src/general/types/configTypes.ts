@@ -29,7 +29,13 @@ export interface ConfigAddresses {
 	pools?: PoolsAddresses;
 	/** Addresses required by DAO fee-pool operations. */
 	daoFeePools?: DaoFeePoolsAddresses;
-	/** Addresses required by the SuiFrens provider. */
+	/**
+	 * Addresses required by the SuiFrens provider.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+	 */
 	suiFrens?: SuiFrensAddresses;
 	/** Addresses required by the NFT AMM provider. */
 	nftAmm?: NftAmmAddresses;
@@ -68,7 +74,13 @@ export interface FaucetAddresses {
 	packages: {
 		/** Faucet package ID that exposes coin minting and administration calls. */
 		faucet: SuiAddress;
-		/** SuiFrens genesis-wrapper package ID used by SuiFren faucet calls. */
+		/**
+		 * SuiFrens genesis-wrapper package ID used by SuiFren faucet calls.
+		 *
+		 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0,
+		 * with no replacement. See the
+		 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+		 */
 		suiFrensGenesisWrapper: SuiAddress;
 	};
 	/** Shared object IDs consumed by faucet transactions. */
@@ -77,7 +89,13 @@ export interface FaucetAddresses {
 		faucet: ObjectId;
 		/** Faucet configuration shared object. */
 		config: ObjectId;
-		/** SuiFrens mint object used by SuiFren faucet calls. */
+		/**
+		 * SuiFrens mint object used by SuiFren faucet calls.
+		 *
+		 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0,
+		 * with no replacement. See the
+		 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+		 */
 		suiFrensMint: ObjectId;
 	};
 }
@@ -161,9 +179,21 @@ export interface DaoFeePoolsAddresses {
 	};
 }
 
-/** Package and object addresses used by SuiFrens operations. */
+/**
+ * Package and object addresses used by SuiFrens operations.
+ *
+ * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with no
+ * replacement. See the
+ * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+ */
 export interface SuiFrensAddresses {
-	/** Published Move package IDs used by SuiFrens contracts. */
+	/**
+	 * Published Move package IDs used by SuiFrens contracts.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+	 */
 	packages: {
 		/** SuiFrens package ID that defines the base SuiFren type. */
 		suiFrens: SuiAddress;
@@ -176,7 +206,13 @@ export interface SuiFrensAddresses {
 		/** CapyLabs extension package ID for SuiFrens vault operations. */
 		suiFrensVaultCapyLabsExtension: SuiAddress;
 	};
-	/** Shared object IDs consumed by SuiFrens transactions and queries. */
+	/**
+	 * Shared object IDs consumed by SuiFrens transactions and queries.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+	 */
 	objects: {
 		/** CapyLabs application object. */
 		capyLabsApp: ObjectId;

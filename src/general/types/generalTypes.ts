@@ -248,6 +248,8 @@ export interface EventsWithCursor<EventType> {
 	events: EventType[];
 	/**
 	 * The next cursor position. If null, no more events are available.
+	 * Responses decoded from the Aftermath HTTP API carry
+	 * `undefined` instead of `null`; treat both as the last page.
 	 */
 	nextCursor: EventId | null;
 }
@@ -317,6 +319,8 @@ export interface DynamicFieldsWithCursor {
 	dynamicFields: DynamicFieldInfo[];
 	/**
 	 * The next cursor for pagination. If null, no more fields are available.
+	 * Responses decoded from the Aftermath HTTP API carry
+	 * `undefined` instead of `null`; treat both as the last page.
 	 */
 	nextCursor: ObjectId | null;
 }
@@ -331,6 +335,8 @@ export interface DynamicFieldObjectsWithCursor<ObjectType> {
 	dynamicFieldObjects: ObjectType[];
 	/**
 	 * The next cursor for pagination. If null, no more fields are available.
+	 * Responses decoded from the Aftermath HTTP API carry
+	 * `undefined` instead of `null`; treat both as the last page.
 	 */
 	nextCursor: ObjectId | null;
 }
@@ -355,6 +361,8 @@ export interface TransactionsWithCursor {
 	transactions: SuiTransactionBlockResponse[];
 	/**
 	 * The next cursor for pagination. If null, no more transactions are available.
+	 * Responses decoded from the Aftermath HTTP API carry
+	 * `undefined` instead of `null`; treat both as the last page.
 	 */
 	nextCursor: TransactionDigest | null;
 }

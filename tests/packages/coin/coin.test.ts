@@ -19,6 +19,7 @@ import {
 	Transaction,
 	transactionCommands,
 } from "@test/packages/coin/fixtures.js";
+import { pageSequence } from "@test/support/pagination.js";
 
 describe("Coin public type and amount helpers", () => {
 	it("extracts coin type segments and generic arguments", () => {
@@ -289,6 +290,67 @@ describe("Coin API client routing and transaction seams", () => {
 			"0x2::sui::SUI",
 			"0x2::sui::SUI",
 		]);
+	});
+
+	it("stops coin pagination when a page repeats the cursor it was given", async () => {
+		const stuckPages = () =>
+			pageSequence(
+				["0x1", "0x2"].map((objectId) => ({
+					objects: [grpcCoin(objectId, "1")],
+					hasNextPage: true,
+					cursor: "stuck",
+				}))
+			);
+		let listCoins = stuckPages();
+		const api = providerWithClient({
+			listCoins: (...inputs: unknown[]) => listCoins(...inputs),
+		});
+
+		await expect(
+			api.Coin().fetchAllCoins({ walletAddress: "0x5", coinType: CUSTOM_COIN })
+		).resolves.toHaveLength(2);
+		expect(listCoins).toHaveBeenCalledTimes(2);
+
+		listCoins = stuckPages();
+		await expect(
+			api.Coin().fetchCoinsWithAtLeastAmount({
+				walletAddress: "0x5",
+				coinType: CUSTOM_COIN,
+				coinAmount: 100n,
+			})
+		).rejects.toThrow("wallet does not have coins of sufficient balance");
+		expect(listCoins).toHaveBeenCalledTimes(2);
+	});
+
+	it("counts a coin replayed on a later page only once", async () => {
+		const pages = () => [
+			{ objects: [grpcCoin("0xa", "6")], hasNextPage: true, cursor: "c1" },
+			{
+				objects: [grpcCoin("0xa", "6"), grpcCoin("0xb", "1")],
+				hasNextPage: true,
+				cursor: "c2",
+			},
+			{ objects: [], hasNextPage: false, cursor: null },
+		];
+		let listCoins = pageSequence(pages());
+		const api = providerWithClient({
+			listCoins: (...inputs: unknown[]) => listCoins(...inputs),
+		});
+
+		await expect(
+			api.Coin().fetchCoinsWithAtLeastAmount({
+				walletAddress: "0x5",
+				coinType: CUSTOM_COIN,
+				coinAmount: 10n,
+			})
+		).rejects.toThrow("wallet does not have coins of sufficient balance");
+
+		listCoins = pageSequence(pages());
+		const coins = await api.Coin().fetchAllCoins({
+			walletAddress: "0x5",
+			coinType: CUSTOM_COIN,
+		});
+		expect(coins.map((coin) => coin.coinObjectId)).toEqual(["0xa", "0xb"]);
 	});
 
 	it("uses the non-sponsored CoinWithBalance intent after checking total balance", async () => {

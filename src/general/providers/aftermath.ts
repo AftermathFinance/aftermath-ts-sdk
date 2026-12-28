@@ -258,6 +258,10 @@ export class Aftermath extends Caller {
 	/**
 	 * Creates the SuiFrens provider.
 	 * @returns A new `SuiFrens` provider configured with this instance's network and addresses.
+	 *
+	 * @deprecated SuiFrens is retired and removed in aftermath-ts-sdk 7.0, with
+	 * no replacement. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	SuiFrens = () => new SuiFrens(this.config, this.api);
 

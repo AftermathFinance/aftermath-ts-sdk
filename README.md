@@ -30,10 +30,32 @@ Install the SDK and its `@mysten/sui` peer dependency in the application that
 imports them:
 
 ```bash
-npm install aftermath-ts-sdk @mysten/sui@^2
+npm install aftermath-ts-sdk@^6 @mysten/sui@^2
 ```
 
-The SDK supports `@mysten/sui` versions `>=2.0.0` and `<3.0.0`.
+The 6.x peer range is `@mysten/sui` `>=2.0.0 <3.0.0`. Use `@mysten/sui`
+2.14.0 or later, the lowest version the SDK is tested against:
+
+| `@mysten/sui` | Result |
+| --- | --- |
+| 2.0.0 – 2.11.x | The SDK source has type errors against these versions: 5 on 2.0–2.4, 4 on 2.5–2.6 and 1 on 2.7–2.11. |
+| 2.12.x – 2.13.x | The SDK source compiles, but parts of its test suite fail. |
+| 2.14.0 and later | Type checks, build and tests pass. |
+
+The `client.core.listEvents` and `client.core.listTransactions` replacements
+named in the deprecation notes need `@mysten/sui` 2.23.1 or later.
+
+### aftermath-ts-sdk 7.x requires @mysten/sui 3
+
+aftermath-ts-sdk 7.x requires `@mysten/sui` 3. To upgrade, follow the
+[7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
+The guide is published with 7.0.0; until then the link returns 404. The same
+link appears in each `@deprecated` note in this release.
+
+The 6.x line gets security and critical fixes only, published under a
+non-`latest` npm tag, for 90 days after 7.0.0 ships. The window is reviewed at
+day 60 and extended only while Suilend, Pyth or Bluefin still cap
+`@mysten/sui` below 3. Support ends on 2027-06-30 at the latest.
 
 ## Create the high-level provider
 
@@ -102,7 +124,7 @@ package method.
 | `sdk.LimitOrders()` | Limit-order reads and transaction builders. |
 | `sdk.Perpetuals()` | Perpetual markets, accounts, orders, previews, and vaults. |
 | `sdk.NftAmm()` | NFT AMM markets, NFT reads, and NFT transactions. |
-| `sdk.SuiFrens()` | SuiFren objects, accessories, staking, and related events. |
+| `sdk.SuiFrens()` | SuiFren objects, accessories, staking, and related events. Deprecated: SuiFrens is retired and removed in 7.0. |
 | `sdk.Faucet()` | Faucet reads and mint transactions on supported networks. |
 | `sdk.GasPools()` | Shared gas-pool reads and sponsored transactions. |
 | `sdk.Multisig()` | Multisig address data and transaction-related requests. |
@@ -209,8 +231,11 @@ following wrappers also need the optional client:
   `api.SuiFrens().fetchUnstakeSuiFrenEvents`, and
   `api.SuiFrens().fetchSuiFrenStats`
 
-Without that third constructor argument, these methods throw a configuration
-`Error`. The factory creates both clients when it performs its own bootstrap.
+Sui fullnodes no longer serve JSON-RPC, so these methods fail against public
+nodes. The helpers in the table, `fetchPastTransactions`, and the event and
+stat wrappers above are deprecated and removed in 7.0; each one's JSDoc names
+its replacement, if any. Without that third constructor argument, these methods
+throw a configuration `Error`. The factory creates both clients when it performs its own bootstrap.
 If you pass a pre-built `api`, the factory uses the clients already present in
 that instance.
 

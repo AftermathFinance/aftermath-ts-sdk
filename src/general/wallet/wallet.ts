@@ -168,8 +168,9 @@ export class Wallet extends Caller {
 	 *
 	 * This method sends `{ ...inputs, walletAddress: address }` as a JSON POST body
 	 * to the wallet transaction-history endpoint. The `cursor` and `limit` values
-	 * control pagination. The returned `nextCursor` is `null` when the response has
-	 * no more transactions.
+	 * control pagination. The returned `nextCursor` is `undefined` when the
+	 * response has no more transactions, because the SDK decodes the API's JSON
+	 * `null` as `undefined`. Treat both `null` and `undefined` as the last page.
 	 *
 	 * This method does not accept an `AbortSignal`.
 	 *

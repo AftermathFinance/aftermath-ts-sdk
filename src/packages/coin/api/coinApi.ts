@@ -133,7 +133,7 @@ export class CoinApi {
 		coinType: CoinType;
 		coinAmount: Balance;
 	}): Promise<CoinStruct[]> => {
-		const allCoinData: CoinStruct[] = [];
+		const coinsById = new Map<ObjectId, CoinStruct>();
 		let cursor: string | null | undefined;
 
 		for (let page = 0; page < MAX_COIN_FETCH_PAGES; page++) {
@@ -147,9 +147,15 @@ export class CoinApi {
 					cursor,
 				});
 
-			allCoinData.push(
-				...paginatedCoins.objects.map(GrpcCasting.coinStructFromGrpcCoin)
-			);
+			for (const coin of paginatedCoins.objects) {
+				if (!coinsById.has(coin.objectId)) {
+					coinsById.set(
+						coin.objectId,
+						GrpcCasting.coinStructFromGrpcCoin(coin)
+					);
+				}
+			}
+			const allCoinData = [...coinsById.values()];
 
 			// Return the fewest (largest) coins fetched so far that cover the
 			// amount. Exiting as soon as they do keeps pagination proportional
@@ -170,7 +176,8 @@ export class CoinApi {
 			if (
 				paginatedCoins.objects.length === 0 ||
 				!paginatedCoins.hasNextPage ||
-				!paginatedCoins.cursor
+				!paginatedCoins.cursor ||
+				paginatedCoins.cursor === cursor
 			) {
 				throw new Error("wallet does not have coins of sufficient balance");
 			}
@@ -195,7 +202,7 @@ export class CoinApi {
 		walletAddress: SuiAddress;
 		coinType: CoinType;
 	}): Promise<CoinStruct[]> => {
-		const allCoinData: CoinStruct[] = [];
+		const coinsById = new Map<ObjectId, CoinStruct>();
 		let cursor: string | undefined;
 
 		do {
@@ -206,19 +213,25 @@ export class CoinApi {
 					cursor,
 				});
 
-			allCoinData.push(
-				...paginatedCoins.objects.map(GrpcCasting.coinStructFromGrpcCoin)
-			);
+			for (const coin of paginatedCoins.objects) {
+				if (!coinsById.has(coin.objectId)) {
+					coinsById.set(
+						coin.objectId,
+						GrpcCasting.coinStructFromGrpcCoin(coin)
+					);
+				}
+			}
 
 			cursor =
 				paginatedCoins.objects.length > 0 &&
 				paginatedCoins.hasNextPage &&
-				paginatedCoins.cursor
+				paginatedCoins.cursor &&
+				paginatedCoins.cursor !== cursor
 					? paginatedCoins.cursor
 					: undefined;
 		} while (cursor !== undefined);
 
-		return allCoinData.sort((b, a) =>
+		return [...coinsById.values()].sort((b, a) =>
 			Number(BigInt(b.coinObjectId) - BigInt(a.coinObjectId))
 		);
 	};

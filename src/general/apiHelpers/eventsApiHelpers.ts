@@ -13,6 +13,17 @@ import type {
 } from "../../types";
 import type { AftermathApi } from "../providers/aftermathApi";
 
+const cursorKey = (cursor: unknown): string | undefined => {
+	if (cursor === undefined || cursor === null) {
+		return undefined;
+	}
+	if (typeof cursor === "object") {
+		const { txDigest, eventSeq } = cursor as Partial<EventId>;
+		return `event:${String(txDigest)}:${String(eventSeq)}`;
+	}
+	return `${typeof cursor}:${String(cursor)}`;
+};
+
 /**
  * Queries, paginates, and locally casts Sui events.
  *
@@ -56,10 +67,15 @@ export class EventsApiHelpers {
 	 * Always throws because event subscriptions are not implemented by this
 	 * helper.
 	 *
-	 * @deprecated Not implemented. gRPC's
-	 * `SubscriptionService.SubscribeEvents` is the replacement — reach it via
-	 * `AftermathApi["client"].subscriptionService` — or poll
-	 * {@link EventsApiHelpers.fetchCastEventsWithCursor}.
+	 * @deprecated Not implemented, and removed in 7.0. To follow a wallet's
+	 * events, poll `client.core.listEvents({ filter: { sender: address } })`,
+	 * available in `@mysten/sui` 2.23.1 and later. Fullnodes keep only recent
+	 * history. Use the default ascending order and pass each page's `endCursor`
+	 * as `after` while `hasNextPage` is true; the scan starts at the oldest
+	 * retained checkpoint and ends cleanly. With an older `@mysten/sui` 2.x
+	 * there is no replacement on 6.x; it is available after upgrading to 7.x /
+	 * `@mysten/sui` 3. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 *
 	 * @param _inputs - The wallet address and event callback that the removed
 	 * subscription API would have used. Neither value is read.
@@ -70,10 +86,10 @@ export class EventsApiHelpers {
 		onEvent: (event: SuiEvent) => void;
 	}): Promise<never> => {
 		throw new Error(
-			"fetchSubscribeToUserEvents is not implemented. Use gRPC's " +
-				"SubscriptionService.SubscribeEvents (available on " +
-				"`AftermathApi.client.subscriptionService`), or poll " +
-				"fetchCastEventsWithCursor."
+			"fetchSubscribeToUserEvents is not implemented. Poll " +
+				"`client.core.listEvents({ filter: { sender } })` on " +
+				"@mysten/sui 2.23.1 or later instead. Fullnodes keep only recent " +
+				"events."
 		);
 	};
 
@@ -81,14 +97,11 @@ export class EventsApiHelpers {
 	 * Fetches and casts one page of events with the legacy JSON-RPC client.
 	 *
 	 * @remarks **Remaining JSON-RPC surface** — see
-	 * {@link AftermathApi.jsonRpcClient}. `suix_queryEvents` has no
-	 * `SuiGrpcClient` equivalent: the only gRPC path is the raw
-	 * `ledgerService.ListEvents`, whose filter model and cursor differ from
-	 * `SuiEventFilter` / `EventId`, and whose events carry BCS bytes instead of
-	 * the `parsedJson` that every `eventFromEventOnChain` caster reads. Porting
-	 * it would change this helper's semantics, so it still goes through
-	 * JSON-RPC and will stop working when that is removed from fullnodes
-	 * (scheduled for mid-October 2026).
+	 * {@link AftermathApi.jsonRpcClient}. This helper still calls
+	 * `suix_queryEvents`. Sui fullnodes no longer serve JSON-RPC, so it fails
+	 * against public nodes. The gRPC replacement in the deprecation note
+	 * returns events with a different shape and cursor: BCS bytes plus `json`,
+	 * not the `parsedJson` that `eventFromEventOnChain` casters read.
 	 *
 	 * @throws If no `jsonRpcClient` was passed to {@link AftermathApi}, since it
 	 * is optional there.
@@ -96,9 +109,21 @@ export class EventsApiHelpers {
 	 * page limit, and a caster for the raw event shape. The cursor's `eventSeq`
 	 * value is sent as a string, as required by JSON-RPC.
 	 * @returns The cast events from this page and `nextCursor`. The cursor is
-	 * `null` when JSON-RPC reports no later page.
+	 * `null` when JSON-RPC reports no later page, including a final page that
+	 * still echoes a cursor with `hasNextPage: false`.
 	 * @throws If the optional JSON-RPC client is absent, the request fails, or
 	 * the caster throws.
+	 *
+	 * @deprecated Removed in 7.0: it calls JSON-RPC `suix_queryEvents`, which
+	 * Sui fullnodes no longer serve. Use `client.core.listEvents` with an
+	 * `eventType`, `emitModule` or `sender` filter; its event and cursor shapes
+	 * differ. It is available in `@mysten/sui` 2.23.1 and later. Fullnodes keep
+	 * only recent history. Use the default ascending order and pass each page's
+	 * `endCursor` as `after` while `hasNextPage` is true; the scan starts at
+	 * the oldest retained checkpoint and ends cleanly. With an older
+	 * `@mysten/sui` 2.x there is no replacement on 6.x; it is available after
+	 * upgrading to 7.x / `@mysten/sui` 3. See the
+	 * [7.0 migration guide](https://github.com/AftermathFinance/aftermath-ts-sdk/blob/main/docs/migrations/v7.md).
 	 */
 	public fetchCastEventsWithCursor = async <EventOnChainType, EventType>(
 		inputs: {
@@ -123,7 +148,12 @@ export class EventsApiHelpers {
 			eventFromEventOnChain
 		);
 
-		return { events, nextCursor: fetchedEvents.nextCursor ?? null };
+		return {
+			events,
+			nextCursor: fetchedEvents.hasNextPage
+				? (fetchedEvents.nextCursor ?? null)
+				: null,
+		};
 	};
 
 	// TODO: make this function use timestamp passing as one of event filter args
@@ -134,7 +164,9 @@ export class EventsApiHelpers {
 	 * `EventId` cursor and a page limit, so the callback determines the transport
 	 * and query. It keeps events in page order, stops before the first event whose
 	 * timestamp is more than `timeMs` milliseconds older than `Date.now()`, and
-	 * stops after 20 pages even when the callback keeps returning a cursor.
+	 * stops at an empty page, a `null` or `undefined` cursor, or a cursor equal
+	 * to the one it just requested, and stops after
+	 * 20 pages even when the callback keeps returning a cursor.
 	 * Events without a timestamp are not treated as stale.
 	 *
 	 * @param inputs - The page fetcher, time window in milliseconds, and optional
@@ -143,9 +175,10 @@ export class EventsApiHelpers {
 	 * @throws Errors from `fetchEventsFunc` or its event caster.
 	 */
 	public fetchEventsWithinTime = async <T extends Event>(inputs: {
-		fetchEventsFunc: (
-			eventsInputs: EventsInputs
-		) => Promise<EventsWithCursor<T>>;
+		fetchEventsFunc: (eventsInputs: EventsInputs) => Promise<{
+			events: T[];
+			nextCursor?: EventId | null | undefined;
+		}>;
 		timeMs: number;
 		limitStepSize?: number;
 	}) => {
@@ -161,6 +194,7 @@ export class EventsApiHelpers {
 			loopCount < EventsApiHelpers.constants.maxLoops;
 			loopCount++
 		) {
+			const requestedCursorKey = cursorKey(cursor);
 			const { events, nextCursor } = await fetchEventsFunc({
 				cursor,
 				limit,
@@ -175,7 +209,13 @@ export class EventsApiHelpers {
 				...(endIndex < 0 ? events : events.slice(0, endIndex))
 			);
 
-			if (events.length === 0 || nextCursor === null || endIndex >= 0) {
+			if (
+				events.length === 0 ||
+				nextCursor === null ||
+				nextCursor === undefined ||
+				cursorKey(nextCursor) === requestedCursorKey ||
+				endIndex >= 0
+			) {
 				return eventsWithinTime;
 			}
 			cursor = nextCursor;
@@ -184,8 +224,8 @@ export class EventsApiHelpers {
 	};
 
 	/**
-	 * Fetches every event page until the callback returns an empty page or a
-	 * `null` cursor.
+	 * Fetches every event page until the callback returns an empty page, a
+	 * `null` or `undefined` cursor, or the cursor it was just given.
 	 *
 	 * This method does not perform I/O itself. `fetchEventsFunc` receives the
 	 * current `EventId` cursor and a page limit and may use any supported source.
@@ -197,9 +237,10 @@ export class EventsApiHelpers {
 	 * @throws Errors from `fetchEventsFunc` or its event caster.
 	 */
 	public fetchAllEvents = async <T /* extends Event */>(inputs: {
-		fetchEventsFunc: (
-			eventsInputs: EventsInputs
-		) => Promise<EventsWithCursor<T>>;
+		fetchEventsFunc: (eventsInputs: EventsInputs) => Promise<{
+			events: T[];
+			nextCursor?: EventId | null | undefined;
+		}>;
 		limitStepSize?: number;
 	}) => {
 		const { fetchEventsFunc, limitStepSize } = inputs;
@@ -211,13 +252,19 @@ export class EventsApiHelpers {
 		let done = false;
 
 		while (!done) {
+			const requestedCursorKey = cursorKey(cursor);
 			const { events, nextCursor } = await fetchEventsFunc({
 				cursor,
 				limit,
 			});
 			allEvents.push(...events);
 
-			if (events.length === 0 || nextCursor === null) {
+			if (
+				events.length === 0 ||
+				nextCursor === null ||
+				nextCursor === undefined ||
+				cursorKey(nextCursor) === requestedCursorKey
+			) {
 				done = true;
 			} else {
 				cursor = nextCursor;
