@@ -239,8 +239,9 @@ export type ApiRouterPartialCompleteTradeRouteBody = {
 	 */
 	referrer?: SuiAddress;
 	/**
-	 * Optional third-party fee details. The router rejects values above
-	 * `Router.constants.maxExternalFeePercentage`. An exact-output quote does not
+	 * Optional third-party fee details. The recommended maximum is
+	 * `Router.constants.maxExternalFeePercentage`; the API accepts any fraction
+	 * from 0 up to, but not including, 1. An exact-output quote does not
 	 * include the fee, but the swap still pays it, so `feePercentage` must be
 	 * smaller than `slippage` or the swap fails.
 	 */

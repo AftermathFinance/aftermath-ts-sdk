@@ -82,11 +82,12 @@ export class Router extends Caller {
 	// =========================================================================
 
 	/**
-	 * Static safety limits used by router requests.
+	 * Recommended limits for router requests. The SDK does not enforce them.
 	 */
 	public static readonly constants = {
 		/**
-		 * The maximum external fee fraction accepted in a route request. `0.5` is 50%.
+		 * The recommended maximum external fee fraction. `0.5` is 50%. The API accepts
+		 * any fraction from 0 up to, but not including, 1.
 		 */
 		maxExternalFeePercentage: 0.5,
 	};
