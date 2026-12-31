@@ -487,6 +487,44 @@ describe("Router public HTTP seam", () => {
 		expect(result.routes[0]?.paths[1]?.protocolName).toBe("DeepBookV3");
 	});
 
+	it("forwards the external fee of an amount-out route and of its swap", async () => {
+		const router = new Router({ baseUrl: BASE_URL });
+		const externalFee = { recipient: FEE_RECIPIENT, feePercentage: 0.01 };
+		const { feeBreakdown: _, ...routeWithoutBreakdown } = routeResponseWire;
+		const quoteCalls = installJsonResponse({
+			...routeWithoutBreakdown,
+			externalFee,
+			slippage: 0.02,
+		});
+
+		const quote = await router.getCompleteTradeRouteGivenAmountOut({
+			coinInType: SUI,
+			coinOutType: USDC,
+			coinOutAmount: 1n,
+			slippage: 0.02,
+			externalFee,
+		});
+
+		expect(requestBody(quoteCalls)).toEqual({
+			coinInType: SUI,
+			coinOutType: USDC,
+			amount: "1n",
+			exactOut: true,
+			slippage: 0.02,
+			externalFee,
+		});
+		expect(quote.externalFee).toEqual(externalFee);
+		expect(quote.feeBreakdown).toBeUndefined();
+
+		const swapCalls = installJsonResponse({ txKind: EMPTY_TX_KIND });
+		await router.getTransactionForCompleteTradeRoute({
+			walletAddress: WALLET,
+			completeRoute: quote,
+			slippage: 0.02,
+		});
+		expect(requestBody(swapCalls).completeRoute).toMatchObject({ externalFee });
+	});
+
 	it("builds a transaction request with bigint route fields and binds the wallet sender", async () => {
 		const router = new Router({ baseUrl: BASE_URL });
 		const calls = installJsonResponse({ txKind: EMPTY_TX_KIND });

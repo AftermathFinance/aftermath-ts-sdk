@@ -238,7 +238,11 @@ export class Router extends Caller {
 	 * `slippage` is required because the router must protect the input needed to
 	 * reach the target. The API may split the trade across routes and chain paths
 	 * across protocols. Amounts are smallest-unit `bigint` values. The API rejects
-	 * a zero amount, and rejects `externalFee`, which only exact-input routes support.
+	 * a zero amount.
+	 *
+	 * The quote does not include `externalFee`, and the route has no `feeBreakdown`.
+	 * The swap still pays the fee out of its input, so `feePercentage` must be
+	 * smaller than `slippage` or the swap fails.
 	 *
 	 * @param inputs - Input and output types, target output in smallest units, slippage, and optional constraints.
 	 * @param abortSignal - Optional caller-owned cancellation signal.
