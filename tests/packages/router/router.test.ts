@@ -1,4 +1,5 @@
 import { Transaction } from "@mysten/sui/transactions";
+import { toBase64 } from "@mysten/sui/utils";
 
 import type { AftermathApi } from "@sdk/general/providers/aftermathApi";
 import { isAftermathTransportError } from "@sdk/general/utils/transportError";
@@ -31,18 +32,27 @@ const EMPTY_SERIALIZED_TRANSACTION =
 	'{"version":1,"expiration":null,"gasConfig":{},"inputs":[],"transactions":[]}';
 /** Base64 `TransactionKind` for an empty transaction — what the API now returns. */
 const EMPTY_TX_KIND = "AAAA";
-/** Base64 kind the stubbed provider hands back for the caller's transaction. */
-const INPUT_TX_KIND = "AQID";
 /**
  * Stub of the provider `Router` uses to turn the caller's transaction into a
- * kind. Building one for real needs a client to resolve object refs, which is
- * @mysten's concern, not this seam's.
+ * kind. The transactions here have no object inputs to resolve, so they build
+ * without a client.
  */
 const txKindApi = {
 	Transactions: () => ({
-		fetchBase64TxKindFromTx: async () => INPUT_TX_KIND,
+		fetchBase64TxKindFromTx: ({ tx }: { tx: Transaction }) => txKindOf(tx),
 	}),
 } as unknown as ConstructorParameters<typeof Router>[1];
+
+async function txKindOf(tx: Transaction): Promise<string> {
+	return toBase64(await tx.build({ onlyTransactionKind: true }));
+}
+
+/** A caller's transaction whose one command yields the coin to swap. */
+function transactionWithCoin() {
+	const tx = new Transaction();
+	const [coin] = tx.splitCoins(tx.gas, [1_000n]);
+	return { tx, coin };
+}
 const PADDED_WALLET =
 	"0x0000000000000000000000000000000000000000000000000000000000000123";
 
@@ -76,7 +86,7 @@ const routeResponseWire = {
 				{
 					protocolName: "Cetus" as RouterProtocolName,
 					poolId: CETUS_POOL,
-					poolMetadata: { protocol: "Cetus", feeTier: 2000 },
+					poolMetadata: { protocol: "Cetus", tbData: { feeTier: 2000 } },
 					coinIn: {
 						type: SUI,
 						amount: "4503599627370496n",
@@ -92,7 +102,7 @@ const routeResponseWire = {
 				{
 					protocolName: "DeepBookV3" as RouterProtocolName,
 					poolId: DEEPBOOK_POOL,
-					poolMetadata: { protocol: "DeepBookV3", takerFeeBps: 4 },
+					poolMetadata: { protocol: "DeepBookV3", tbData: { takerFeeBps: 4 } },
 					coinIn: {
 						type: SUI,
 						amount: "4503599627370497n",
@@ -112,6 +122,14 @@ const routeResponseWire = {
 	referrer: REFERRER,
 	externalFee: { recipient: FEE_RECIPIENT, feePercentage: 0.005 },
 	slippage: 0.0125,
+	feeBreakdown: [
+		{
+			recipient: FEE_RECIPIENT,
+			coinType: SUI,
+			amount: "45035996273704n",
+			feePercentage: 0.005,
+		},
+	],
 };
 
 const completeRoute: RouterCompleteTradeRoute = {
@@ -144,7 +162,7 @@ const completeRoute: RouterCompleteTradeRoute = {
 				{
 					protocolName: "Cetus",
 					poolId: CETUS_POOL,
-					poolMetadata: { protocol: "Cetus", feeTier: 2000 },
+					poolMetadata: { protocol: "Cetus", tbData: { feeTier: 2000 } },
 					coinIn: {
 						type: SUI,
 						amount: 4503599627370496n,
@@ -160,7 +178,7 @@ const completeRoute: RouterCompleteTradeRoute = {
 				{
 					protocolName: "DeepBookV3",
 					poolId: DEEPBOOK_POOL,
-					poolMetadata: { protocol: "DeepBookV3", takerFeeBps: 4 },
+					poolMetadata: { protocol: "DeepBookV3", tbData: { takerFeeBps: 4 } },
 					coinIn: {
 						type: SUI,
 						amount: 4503599627370497n,
@@ -260,9 +278,11 @@ describe("Router public HTTP seam", () => {
 		const volumeCalls = installResponse("1234567.89");
 		expect(await router.getVolume24hrs()).toBe(1_234_567.89);
 		expect(volumeCalls[0]?.input).toBe(
-			"https://sdk.test/api/router/volume-24hrs"
+			"https://sdk.test/api/router/v1/stats/volume"
 		);
-		expect(volumeCalls[0]?.init).toEqual({
+		expect(requestBody(volumeCalls)).toEqual({ durationMs: 86_400_000 });
+		expect(volumeCalls[0]?.init).toMatchObject({
+			method: "POST",
 			headers: {
 				"Content-Type": "application/json",
 				Authorization: "Bearer test-token",
@@ -271,32 +291,34 @@ describe("Router public HTTP seam", () => {
 		});
 
 		const supportedCoins = [SUI, USDC];
-		const coinCalls = installJsonResponse(supportedCoins);
+		const coinCalls = installJsonResponse({ supportedCoins });
 		expect(await router.getSupportedCoins()).toEqual(supportedCoins);
 		expect(coinCalls[0]?.input).toBe(
-			"https://sdk.test/api/router/supported-coins"
+			"https://sdk.test/api/router/v1/supported-coins"
 		);
-		expect(coinCalls[0]?.init?.method).toBeUndefined();
-		expect(coinCalls[0]?.init?.body).toBeUndefined();
+		expect(coinCalls[0]?.init?.method).toBe("POST");
+		expect(requestBody(coinCalls)).toEqual({});
 	});
 
-	it("searches supported coins with the literal filter path and abort signal", async () => {
+	it("filters the supported coins locally, ignoring case, and forwards the abort signal", async () => {
 		const router = new Router({ baseUrl: BASE_URL });
 		const signal = new AbortController().signal;
-		const calls = installJsonResponse([SUI]);
+		const calls = installJsonResponse({ supportedCoins: [SUI, USDC] });
 
 		expect(
-			await router.searchSupportedCoins({ filter: "0x2::sui::SUI" }, signal)
-		).toEqual([SUI]);
+			await router.searchSupportedCoins({ filter: "usdc" }, signal)
+		).toEqual([USDC]);
 		expect(calls[0]?.input).toBe(
-			"https://sdk.test/api/router/supported-coins/0x2::sui::SUI"
+			"https://sdk.test/api/router/v1/supported-coins"
 		);
 		expect(calls[0]?.init).toMatchObject({
 			headers: { "Content-Type": "application/json" },
 			signal,
 		});
-		expect(calls[0]?.init?.method).toBeUndefined();
-		expect(calls[0]?.init?.body).toBeUndefined();
+		expect(calls[0]?.init?.method).toBe("POST");
+
+		installJsonResponse({ supportedCoins: [SUI, USDC] });
+		expect(await router.searchSupportedCoins({ filter: "nope" })).toEqual([]);
 	});
 
 	it("maps an amount-in route and round-trips protocol, fee, and bigint fields", async () => {
@@ -321,13 +343,13 @@ describe("Router public HTTP seam", () => {
 		expect(requestBody(calls)).toEqual({
 			coinInType: SUI,
 			coinOutType: USDC,
-			coinInAmount: "9223372036854775807n",
+			amount: "9223372036854775807n",
 			referrer: REFERRER,
 			externalFee: { recipient: FEE_RECIPIENT, feePercentage: 0.5 },
 			protocolBlacklist: ["Cetus", "DeepBookV3"],
 			poolBlacklist: [CETUS_POOL],
 		});
-		expect(calls[0]?.input).toBe("https://sdk.test/api/router/trade-route");
+		expect(calls[0]?.input).toBe("https://sdk.test/api/router/v1/trade-route");
 		expect(calls[0]?.init?.method).toBe("POST");
 		expect(calls[0]?.init?.signal).toBe(signal);
 
@@ -344,12 +366,99 @@ describe("Router public HTTP seam", () => {
 		]);
 		expect(result.routes[0]?.paths[0]?.poolMetadata).toEqual({
 			protocol: "Cetus",
-			feeTier: 2000,
+			tbData: { feeTier: 2000 },
 		});
+		expect(result.feeBreakdown).toEqual([
+			{
+				recipient: FEE_RECIPIENT,
+				coinType: SUI,
+				amount: 45035996273704n,
+				feePercentage: 0.005,
+			},
+		]);
 		expect(result.externalFee).toEqual({
 			recipient: FEE_RECIPIENT,
 			feePercentage: 0.005,
 		});
+	});
+
+	it("sends only the fields of the method that was called", async () => {
+		const router = new Router({ baseUrl: BASE_URL });
+		const shared = {
+			coinInType: SUI,
+			coinOutType: USDC,
+			exactOut: true,
+			amount: 5n,
+			txKind: "AAAA",
+		};
+
+		const amountInCalls = installJsonResponse(routeResponseWire);
+		await router.getCompleteTradeRouteGivenAmountIn({
+			...shared,
+			coinInAmount: 1n,
+			slippage: 0.01,
+		} as Parameters<Router["getCompleteTradeRouteGivenAmountIn"]>[0]);
+		expect(requestBody(amountInCalls)).toEqual({
+			coinInType: SUI,
+			coinOutType: USDC,
+			amount: "1n",
+		});
+
+		const amountOutCalls = installJsonResponse(routeResponseWire);
+		await router.getCompleteTradeRouteGivenAmountOut({
+			...shared,
+			exactOut: false,
+			coinOutAmount: 2n,
+			slippage: 0.01,
+		} as Parameters<Router["getCompleteTradeRouteGivenAmountOut"]>[0]);
+		expect(requestBody(amountOutCalls)).toEqual({
+			coinInType: SUI,
+			coinOutType: USDC,
+			amount: "2n",
+			exactOut: true,
+			slippage: 0.01,
+		});
+	});
+
+	it("passes a decoded quote back to the swap endpoint unchanged", async () => {
+		const router = new Router({ baseUrl: BASE_URL });
+		installJsonResponse(routeResponseWire);
+		const quote = await router.getCompleteTradeRouteGivenAmountIn({
+			coinInType: SUI,
+			coinOutType: USDC,
+			coinInAmount: 9007199254740993n,
+		});
+
+		const calls = installJsonResponse({ txKind: EMPTY_TX_KIND });
+		await router.getTransactionForCompleteTradeRoute({
+			walletAddress: WALLET,
+			completeRoute: quote,
+			slippage: 0.01,
+		});
+
+		expect(requestBody(calls)).toEqual({
+			walletAddress: WALLET,
+			customRecipient: WALLET,
+			completeRoute: routeResponseWire,
+			slippage: 0.01,
+		});
+	});
+
+	it("does not compose a standalone transaction onto another one", async () => {
+		const router = new Router({ baseUrl: BASE_URL });
+		const calls = installJsonResponse({ txKind: EMPTY_TX_KIND });
+		const appendInputs = {
+			walletAddress: WALLET,
+			completeRoute,
+			slippage: 0.01,
+			txKind: "AQID",
+			coinInId: { NestedResult: [0, 0] as [number, number] },
+		};
+
+		await router.getTransactionForCompleteTradeRoute(appendInputs);
+
+		expect(requestBody(calls)).not.toHaveProperty("txKind");
+		expect(requestBody(calls)).not.toHaveProperty("coinInId");
 	});
 
 	it("maps an amount-out route without dropping zero slippage or whitelist filters", async () => {
@@ -359,7 +468,7 @@ describe("Router public HTTP seam", () => {
 		const result = await router.getCompleteTradeRouteGivenAmountOut({
 			coinInType: SUI,
 			coinOutType: USDC,
-			coinOutAmount: 0n,
+			coinOutAmount: 1n,
 			slippage: 0,
 			protocolWhitelist: ["Aftermath", "Cetus"],
 			poolWhitelist: [DEEPBOOK_POOL],
@@ -368,13 +477,52 @@ describe("Router public HTTP seam", () => {
 		expect(requestBody(calls)).toEqual({
 			coinInType: SUI,
 			coinOutType: USDC,
-			coinOutAmount: "0n",
+			amount: "1n",
+			exactOut: true,
 			slippage: 0,
 			protocolWhitelist: ["Aftermath", "Cetus"],
 			poolWhitelist: [DEEPBOOK_POOL],
 		});
 		expect(result.slippage).toBe(0);
 		expect(result.routes[0]?.paths[1]?.protocolName).toBe("DeepBookV3");
+	});
+
+	it("forwards the external fee of an amount-out route and of its swap", async () => {
+		const router = new Router({ baseUrl: BASE_URL });
+		const externalFee = { recipient: FEE_RECIPIENT, feePercentage: 0.01 };
+		const { feeBreakdown: _, ...routeWithoutBreakdown } = routeResponseWire;
+		const quoteCalls = installJsonResponse({
+			...routeWithoutBreakdown,
+			externalFee,
+			slippage: 0.02,
+		});
+
+		const quote = await router.getCompleteTradeRouteGivenAmountOut({
+			coinInType: SUI,
+			coinOutType: USDC,
+			coinOutAmount: 1n,
+			slippage: 0.02,
+			externalFee,
+		});
+
+		expect(requestBody(quoteCalls)).toEqual({
+			coinInType: SUI,
+			coinOutType: USDC,
+			amount: "1n",
+			exactOut: true,
+			slippage: 0.02,
+			externalFee,
+		});
+		expect(quote.externalFee).toEqual(externalFee);
+		expect(quote.feeBreakdown).toBeUndefined();
+
+		const swapCalls = installJsonResponse({ txKind: EMPTY_TX_KIND });
+		await router.getTransactionForCompleteTradeRoute({
+			walletAddress: WALLET,
+			completeRoute: quote,
+			slippage: 0.02,
+		});
+		expect(requestBody(swapCalls).completeRoute).toMatchObject({ externalFee });
 	});
 
 	it("builds a transaction request with bigint route fields and binds the wallet sender", async () => {
@@ -390,7 +538,7 @@ describe("Router public HTTP seam", () => {
 		});
 
 		expect(calls[0]?.input).toBe(
-			"https://sdk.test/api/router/v1/transactions/trade"
+			"https://sdk.test/api/router/v1/transactions/swap"
 		);
 		expect(requestBody(calls)).toMatchObject({
 			walletAddress: WALLET,
@@ -427,54 +575,65 @@ describe("Router public HTTP seam", () => {
 		});
 	});
 
-	it("serializes an existing transaction and preserves the returned coin argument", async () => {
-		const router = new Router({ baseUrl: BASE_URL }, txKindApi);
-		const inputTx = new Transaction();
-		const coinInId = inputTx.object("0x2");
-		const serializedInputTx = inputTx.serialize();
-		const calls = installJsonResponse({
-			txKind: EMPTY_TX_KIND,
-			coinOutId: { NestedResult: [2, 1] },
+	it("sends the output coin to the wallet unless another recipient is given", async () => {
+		const router = new Router({ baseUrl: BASE_URL });
+		const calls = installJsonResponse({ txKind: EMPTY_TX_KIND });
+
+		await router.getTransactionForCompleteTradeRoute({
+			walletAddress: WALLET,
+			completeRoute,
+			slippage: 0.01,
+			customRecipient: undefined,
 		});
 
-		const result = await router.addTransactionForCompleteTradeRoute({
+		expect(requestBody(calls).customRecipient).toBe(WALLET);
+	});
+
+	it("appends to an existing transaction and returns a spendable output coin", async () => {
+		const router = new Router({ baseUrl: BASE_URL }, txKindApi);
+		const { tx: inputTx, coin } = transactionWithCoin();
+		const inputData = inputTx.getData();
+		const { tx: swapped, coin: coinIn } = transactionWithCoin();
+		swapped.splitCoins(coinIn, [1n]);
+		const calls = installJsonResponse({
+			txKind: await txKindOf(swapped),
+			coinOutId: { NestedResult: [1, 0] },
+		});
+
+		const { tx, coinOutId } = await router.addTransactionForCompleteTradeRoute({
 			tx: inputTx,
 			walletAddress: WALLET,
 			completeRoute,
 			slippage: 0.01,
-			coinInId,
+			coinInId: coin,
+			customRecipient: REFERRER,
 		});
 
 		expect(calls[0]?.input).toBe(
-			"https://sdk.test/api/router/v1/transactions/add-trade"
+			"https://sdk.test/api/router/v1/transactions/swap"
 		);
-		expect(requestBody(calls)).toMatchObject({
+		const { completeRoute: _route, ...body } = requestBody(calls);
+		expect(body).toEqual({
 			walletAddress: WALLET,
 			slippage: 0.01,
-			txKind: INPUT_TX_KIND,
-			coinInId: { $kind: "Input", Input: 0, type: "object" },
+			txKind: await txKindOf(inputTx),
+			coinInId: { $kind: "NestedResult", NestedResult: [0, 0] },
 		});
-		expect(requestBody(calls)).not.toHaveProperty("tx");
-		expect(inputTx.serialize()).toBe(serializedInputTx);
+		expect(inputTx.getData()).toEqual(inputData);
 
-		expect(result.tx).toBeInstanceOf(Transaction);
-		expect(result.tx.getData().commands).toEqual([]);
-		expect(result.coinOutId).toEqual({ NestedResult: [2, 1] });
-	});
-
-	it("returns an undefined coinOutId when the add-trade response omits it", async () => {
-		const router = new Router({ baseUrl: BASE_URL }, txKindApi);
-		const calls = installJsonResponse({ txKind: EMPTY_TX_KIND });
-
-		const result = await router.addTransactionForCompleteTradeRoute({
-			tx: new Transaction(),
-			walletAddress: WALLET,
-			completeRoute,
-			slippage: 0,
-		});
-
-		expect(calls[0]?.init?.method).toBe("POST");
-		expect(result.coinOutId).toBeUndefined();
+		if (coinOutId === undefined) {
+			throw new Error("expected the output coin");
+		}
+		tx.transferObjects([coinOutId], PADDED_WALLET);
+		const composed = Transaction.fromKind(await txKindOf(tx)).getData();
+		expect(composed.commands.map((command) => command.$kind)).toEqual([
+			"SplitCoins",
+			"SplitCoins",
+			"TransferObjects",
+		]);
+		expect(composed.commands[2]?.TransferObjects?.objects).toEqual([
+			{ $kind: "NestedResult", NestedResult: [1, 0] },
+		]);
 	});
 
 	it("keeps the deprecated builders on the unversioned endpoints", async () => {
@@ -533,7 +692,9 @@ describe("Router public HTTP seam", () => {
 			limit: 2,
 		});
 
-		expect(calls[0]?.input).toBe("https://sdk.test/api/router/events-by-user");
+		expect(calls[0]?.input).toBe(
+			"https://sdk.test/api/router/v1/events-by-user"
+		);
 		expect(requestBody(calls)).toEqual({
 			walletAddress: WALLET,
 			cursor: 5,
@@ -554,10 +715,9 @@ describe("Router public HTTP seam", () => {
 		expect(result.events[1]?.coinInAmount).toBe(0n);
 	});
 
-	it("ends a short page and preserves the numeric cursor edge case for limit zero", async () => {
+	it("ends a short page, with or without an explicit limit", async () => {
 		const router = new Router({ baseUrl: BASE_URL });
-		const shortPage = [eventResponseWire[0]];
-		installJsonResponse(shortPage);
+		installJsonResponse([eventResponseWire[0]]);
 		expect(
 			(
 				await router.getInteractionEvents({
@@ -568,16 +728,26 @@ describe("Router public HTTP seam", () => {
 			).nextCursor
 		).toBeUndefined();
 
-		installJsonResponse([]);
+		const calls = installJsonResponse(eventResponseWire);
 		expect(
-			(
-				await router.getInteractionEvents({
-					walletAddress: WALLET,
-					cursor: 12,
-					limit: 0,
-				})
-			).nextCursor
-		).toBe(12);
+			(await router.getInteractionEvents({ walletAddress: WALLET })).nextCursor
+		).toBeUndefined();
+		expect(requestBody(calls)).toEqual({ walletAddress: WALLET, limit: 256 });
+	});
+
+	it("surfaces the API's rejection of a zero page limit", async () => {
+		const router = new Router({ baseUrl: BASE_URL });
+		installJsonResponse("Error 10015: limit must be between 1 and 1000", {
+			status: 400,
+		});
+
+		await expect(
+			router.getInteractionEvents({ walletAddress: WALLET, limit: 0 })
+		).rejects.toMatchObject({
+			kind: "http",
+			status: 400,
+			message: expect.stringContaining("Error 10015"),
+		});
 	});
 });
 

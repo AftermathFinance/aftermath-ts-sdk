@@ -3,8 +3,10 @@
  * and rejects the v1 `blockData` shape (`gasConfig`, `transactions`) that the
  * deprecated `Transaction.serialize()` emits.
  *
- * This is per-endpoint, not global: `Router.addTransactionForCompleteTradeRoute`
- * still sends v1, because the service behind it still reads that shape.
+ * This is per-endpoint, not global:
+ * `Router.addTransactionForCompleteTradeRouteDeprecated` still sends v1, because
+ * the service behind it reads that shape. The current builder sends a base64
+ * `TransactionKind`.
  *
  * ## Running
  *

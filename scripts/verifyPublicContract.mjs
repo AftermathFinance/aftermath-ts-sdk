@@ -29,10 +29,12 @@ test("built SDK contract works through package imports", async () => {
 		if (url.endsWith("/addresses")) {
 			return Promise.resolve(Response.json({}));
 		}
-		if (url.endsWith("/router/supported-coins")) {
-			return Promise.resolve(Response.json(["0x2::sui::SUI"]));
+		if (url.endsWith("/router/v1/supported-coins")) {
+			return Promise.resolve(
+				Response.json({ supportedCoins: ["0x2::sui::SUI"] })
+			);
 		}
-		if (url.endsWith("/router/supported-coins/error")) {
+		if (url.endsWith("/router/v1/stats/volume")) {
 			return Promise.resolve(
 				new Response("unavailable", {
 					status: 503,
@@ -115,7 +117,7 @@ test("built SDK contract works through package imports", async () => {
 		);
 		assert.deepEqual(await sdk.Router().getSupportedCoins(), ["0x2::sui::SUI"]);
 		await assert.rejects(
-			sdk.Router().searchSupportedCoins({ filter: "error" }),
+			sdk.Router().getVolume24hrs(),
 			(error) =>
 				isAftermathTransportError(error) &&
 				error.kind === "http" &&
@@ -125,12 +127,12 @@ test("built SDK contract works through package imports", async () => {
 		assert.deepEqual(requests, [
 			{ url: "http://127.0.0.1:3000/api/addresses", method: "GET" },
 			{
-				url: "http://127.0.0.1:3000/api/router/supported-coins",
-				method: "GET",
+				url: "http://127.0.0.1:3000/api/router/v1/supported-coins",
+				method: "POST",
 			},
 			{
-				url: "http://127.0.0.1:3000/api/router/supported-coins/error",
-				method: "GET",
+				url: "http://127.0.0.1:3000/api/router/v1/stats/volume",
+				method: "POST",
 			},
 		]);
 
