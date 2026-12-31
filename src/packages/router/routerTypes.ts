@@ -92,7 +92,26 @@ export type RouterCompleteTradeRoute = RouterTradeInfo & {
 	 * represents 1%. It is optional for amount-in route responses.
 	 */
 	slippage?: Slippage;
+	/**
+	 * The fees that the route pays, one entry per recipient. The API omits it when
+	 * there are none.
+	 */
+	feeBreakdown?: RouterFeeBreakdownEntry[];
 };
+
+/**
+ * One fee that a complete trade route pays.
+ */
+export interface RouterFeeBreakdownEntry {
+	/** The address that receives the fee. */
+	recipient: SuiAddress;
+	/** The coin type of the fee. */
+	coinType: CoinType;
+	/** The fee amount in the coin's smallest unit. */
+	amount: Balance;
+	/** The fee as a decimal fraction of the trade. `0.01` represents 1%. */
+	feePercentage: Percentage;
+}
 
 /**
  * **Deprecated**. Please use `RouterCompleteTradeRoute` instead.
@@ -221,7 +240,8 @@ export type ApiRouterPartialCompleteTradeRouteBody = {
 	referrer?: SuiAddress;
 	/**
 	 * Optional third-party fee details. The router rejects values above
-	 * `Router.constants.maxExternalFeePercentage`.
+	 * `Router.constants.maxExternalFeePercentage`, and rejects the fee on
+	 * exact-output routes.
 	 */
 	externalFee?: ExternalFee;
 } & (
@@ -301,11 +321,14 @@ export interface ApiRouterTransactionForCompleteTradeRouteBody {
 	slippage: Slippage;
 	/**
 	 * When `true`, asks the API to build a transaction compatible with sponsored
-	 * gas handling.
+	 * gas handling. The swap then never uses the gas coin, and the API rejects a
+	 * route that needs it, for example to pay an oracle fee in SUI.
 	 */
 	isSponsoredTx?: boolean;
 	/**
-	 * An optional recipient for the output coin instead of the wallet sender.
+	 * An optional recipient for the output coin of a new transaction, instead of
+	 * `walletAddress`. It has no effect on a route added to an existing
+	 * transaction, which returns the output as `coinOutId`.
 	 */
 	customRecipient?: SuiAddress;
 }

@@ -6,18 +6,56 @@ import type {
 	ApiRouterAddTransactionForCompleteTradeRouteBodyDeprecated,
 	ApiRouterAddTransactionForCompleteTradeRouteResponse,
 	ApiRouterAddTransactionForCompleteTradeRouteResponseDeprecated,
-	ApiRouterCompleteTradeRouteBody,
 	ApiRouterPartialCompleteTradeRouteBody,
 	ApiRouterTradeEventsBody,
 	ApiRouterTransactionForCompleteTradeRouteBody,
 	Balance,
 	CallerConfig,
 	CoinType,
+	ObjectId,
 	RouterCompleteTradeRoute,
+	RouterProtocolName,
 	RouterTradeEvent,
 	SerializedTransaction,
 	Slippage,
 } from "../../types";
+
+type TradeRouteRequest = ApiRouterPartialCompleteTradeRouteBody & {
+	/** Input amount, or the target output amount with `exactOut`. */
+	amount: Balance;
+	exactOut?: true;
+	slippage?: Slippage;
+};
+
+const DAY_MS = 86_400_000;
+
+/** The API's default page size for `events-by-user`. */
+const DEFAULT_EVENTS_LIMIT = 256;
+
+/**
+ * Picks the trade-route fields shared by both directions. Extra properties must
+ * not reach the API: `exactOut`, for one, would reverse the trade.
+ */
+function sharedRouteFields(
+	inputs: ApiRouterPartialCompleteTradeRouteBody
+): ApiRouterPartialCompleteTradeRouteBody {
+	const filters: {
+		protocolBlacklist?: RouterProtocolName[];
+		protocolWhitelist?: RouterProtocolName[];
+		poolBlacklist?: ObjectId[];
+		poolWhitelist?: ObjectId[];
+	} = inputs;
+	return {
+		coinInType: inputs.coinInType,
+		coinOutType: inputs.coinOutType,
+		referrer: inputs.referrer,
+		externalFee: inputs.externalFee,
+		protocolBlacklist: filters.protocolBlacklist,
+		protocolWhitelist: filters.protocolWhitelist,
+		poolBlacklist: filters.poolBlacklist,
+		poolWhitelist: filters.poolWhitelist,
+	};
+}
 
 /**
  * Provides HTTP reads, route construction, and transaction builders for
@@ -48,7 +86,7 @@ export class Router extends Caller {
 	 */
 	public static readonly constants = {
 		/**
-	 * The maximum external fee fraction accepted in a route request. `0.5` is 50%.
+		 * The maximum external fee fraction accepted in a route request. `0.5` is 50%.
 		 */
 		maxExternalFeePercentage: 0.5,
 	};
@@ -100,7 +138,9 @@ export class Router extends Caller {
 	 * ```
 	 */
 	public getVolume24hrs = async (): Promise<number> => {
-		return this.fetchApi("volume-24hrs");
+		return this.fetchApi<number, { durationMs: number }>("v1/stats/volume", {
+			durationMs: DAY_MS,
+		});
 	};
 
 	/**
@@ -115,14 +155,16 @@ export class Router extends Caller {
 	 * console.log(supportedCoins); // ["0x2::sui::SUI", "0x<...>::coin::TOKEN", ...]
 	 * ```
 	 */
-	public async getSupportedCoins() {
-		return this.fetchApi<CoinType[]>("supported-coins");
+	public async getSupportedCoins(): Promise<CoinType[]> {
+		return this.fetchSupportedCoins();
 	}
 
 	/**
-	 * Fetches supported coin types whose API path matches a filter string.
+	 * Fetches the supported coins and keeps the types that contain a filter string.
 	 *
-	 * @param inputs - The filter segment appended to the supported-coins endpoint.
+	 * Matching ignores case and runs locally on the full list.
+	 *
+	 * @param inputs - The text to look for in each fully qualified coin type.
 	 * @param abortSignal - Optional caller-owned cancellation signal.
 	 * @returns A promise for matching fully qualified coin type strings.
 	 * @throws `AftermathTransportError` when the request is cancelled, fails, or cannot be decoded.
@@ -136,12 +178,10 @@ export class Router extends Caller {
 	public async searchSupportedCoins(
 		inputs: { filter: string },
 		abortSignal?: AbortSignal
-	) {
-		return this.fetchApi<CoinType[]>(
-			`supported-coins/${inputs.filter}`,
-			undefined,
-			abortSignal
-		);
+	): Promise<CoinType[]> {
+		const filter = inputs.filter.toLowerCase();
+		const coins = await this.fetchSupportedCoins(abortSignal);
+		return coins.filter((coin) => coin.toLowerCase().includes(filter));
 	}
 
 	/**
@@ -150,7 +190,8 @@ export class Router extends Caller {
 	 * The API may split the input across several `routes`. Each route can contain
 	 * several sequential `paths`, and each path identifies its DEX protocol and
 	 * pool. `referrer` and `externalFee` are forwarded to the API. Protocol and
-	 * pool allowlists and blocklists constrain route selection.
+	 * pool allowlists and blocklists constrain route selection. The API rejects a
+	 * zero amount.
 	 *
 	 * @param inputs - Input and output types, input amount in smallest units, and optional routing constraints.
 	 * @param abortSignal - Optional caller-owned cancellation signal.
@@ -184,10 +225,11 @@ export class Router extends Caller {
 		},
 		abortSignal?: AbortSignal
 	) {
-		return this.fetchApi<
-			RouterCompleteTradeRoute,
-			ApiRouterCompleteTradeRouteBody
-		>("trade-route", inputs, abortSignal);
+		return this.fetchApi<RouterCompleteTradeRoute, TradeRouteRequest>(
+			"v1/trade-route",
+			{ ...sharedRouteFields(inputs), amount: inputs.coinInAmount },
+			abortSignal
+		);
 	}
 
 	/**
@@ -195,7 +237,8 @@ export class Router extends Caller {
 
 	 * `slippage` is required because the router must protect the input needed to
 	 * reach the target. The API may split the trade across routes and chain paths
-	 * across protocols. Amounts are smallest-unit `bigint` values.
+	 * across protocols. Amounts are smallest-unit `bigint` values. The API rejects
+	 * a zero amount, and rejects `externalFee`, which only exact-input routes support.
 	 *
 	 * @param inputs - Input and output types, target output in smallest units, slippage, and optional constraints.
 	 * @param abortSignal - Optional caller-owned cancellation signal.
@@ -225,10 +268,16 @@ export class Router extends Caller {
 		},
 		abortSignal?: AbortSignal
 	) {
-		return this.fetchApi<
-			RouterCompleteTradeRoute,
-			ApiRouterCompleteTradeRouteBody
-		>("trade-route", inputs, abortSignal);
+		return this.fetchApi<RouterCompleteTradeRoute, TradeRouteRequest>(
+			"v1/trade-route",
+			{
+				...sharedRouteFields(inputs),
+				amount: inputs.coinOutAmount,
+				exactOut: true,
+				slippage: inputs.slippage,
+			},
+			abortSignal
+		);
 	}
 
 	// =========================================================================
@@ -240,11 +289,13 @@ export class Router extends Caller {
 
 	 * The request serializes nested `bigint` amounts and fixed split portions as
 	 * strings ending in `n`. The API response is parsed into a `Transaction`, and
-	 * `walletAddress` is assigned as its sender. The method does not sign or submit it.
+	 * `walletAddress` is assigned as its sender. The output coin is transferred to
+	 * `customRecipient`, or to `walletAddress` when it is omitted. The method always
+	 * starts a new transaction, and does not sign or submit it.
 	 *
 	 * @param inputs - Sender, complete route, route slippage, and optional sponsorship or recipient settings.
 	 * @returns A promise for the unsigned parsed `Transaction` returned by the API.
-	 * @throws `AftermathTransportError` for transport, response decoding, or transaction parsing failures.
+	 * @throws `AftermathTransportError` for transport or response decoding failures. An error from parsing the returned transaction kind is not wrapped.
 	 *
 	 * @example
 	 * ```typescript
@@ -263,7 +314,18 @@ export class Router extends Caller {
 		const { tx } = await this.fetchApiTxObject<
 			ApiRouterTransactionForCompleteTradeRouteBody,
 			{ txKind: SerializedTransaction }
-		>("v1/transactions/trade", inputs, undefined, { txKind: true });
+		>(
+			"v1/transactions/swap",
+			{
+				walletAddress: inputs.walletAddress,
+				completeRoute: inputs.completeRoute,
+				slippage: inputs.slippage,
+				isSponsoredTx: inputs.isSponsoredTx,
+				customRecipient: inputs.customRecipient ?? inputs.walletAddress,
+			},
+			undefined,
+			{ txKind: true }
+		);
 
 		tx.setSenderIfNotSet(inputs.walletAddress);
 		return tx;
@@ -274,12 +336,13 @@ export class Router extends Caller {
 
 	 * The method serializes the supplied transaction for the API, sends the route
 	 * request, and parses the returned serialized transaction into a new
-	 * `Transaction`. The input transaction is not mutated. Use the returned
-	 * `coinOutId` when the response exposes the swap output. It can be `undefined`.
+	 * `Transaction`. The input transaction is not mutated. The output coin is not
+	 * transferred, and `customRecipient` has no effect: use the returned `coinOutId`
+	 * in a later command.
 	 *
 	 * @param inputs - Existing transaction, sender, complete route, slippage, and optional input coin argument.
 	 * @returns A new transaction and the optional output coin argument.
-	 * @throws `AftermathTransportError` when the API request, serialization response, or transaction parsing fails.
+	 * @throws `AftermathTransportError` for transport or response decoding failures. An error from parsing the returned transaction kind is not wrapped.
 	 *
 	 * @example
 	 * ```typescript
@@ -303,18 +366,13 @@ export class Router extends Caller {
 	 * ```
 	 */
 	public async addTransactionForCompleteTradeRoute(
-		inputs: Omit<
-			ApiRouterAddTransactionForCompleteTradeRouteBody,
-			"txKind"
-		> & {
+		inputs: Omit<ApiRouterAddTransactionForCompleteTradeRouteBody, "txKind"> & {
 			tx: Transaction;
 		}
 	) {
-		const { tx, ...otherInputs } = inputs;
-
 		const txKind = await this.api
 			?.Transactions()
-			.fetchBase64TxKindFromTx({ tx });
+			.fetchBase64TxKindFromTx({ tx: inputs.tx });
 		if (txKind === undefined) {
 			throw new Error(
 				"`Router` requires an `AftermathApi` provider to serialize the supplied transaction. Construct it via `Aftermath.create()`."
@@ -325,8 +383,17 @@ export class Router extends Caller {
 			ApiRouterAddTransactionForCompleteTradeRouteBody,
 			ApiRouterAddTransactionForCompleteTradeRouteResponse
 		>(
-			"v1/transactions/add-trade",
-			{ ...otherInputs, txKind },
+			"v1/transactions/swap",
+			// `customRecipient` is left out: with it, the API would transfer the
+			// output coin instead of returning `coinOutId`.
+			{
+				walletAddress: inputs.walletAddress,
+				completeRoute: inputs.completeRoute,
+				slippage: inputs.slippage,
+				isSponsoredTx: inputs.isSponsoredTx,
+				coinInId: inputs.coinInId,
+				txKind,
+			},
 			undefined,
 			{ txKind: true }
 		);
@@ -402,7 +469,7 @@ export class Router extends Caller {
 	/**
 	 * Fetches routed trade events for one wallet from the indexer.
 	 *
-	 * @param inputs - Wallet address and optional numeric cursor and page limit.
+	 * @param inputs - Wallet address and optional numeric cursor and page limit from 1 to 1000, by default 256.
 	 * @returns A promise for paginated `RouterTradeEvent` values. A full page advances `nextCursor`.
 	 * @throws `AftermathTransportError` when the indexer request or response fails.
 	 *
@@ -420,6 +487,24 @@ export class Router extends Caller {
 		return this.fetchApiIndexerEvents<
 			RouterTradeEvent,
 			ApiRouterTradeEventsBody
-		>("events-by-user", inputs);
+		>("v1/events-by-user", {
+			...inputs,
+			limit: inputs.limit ?? DEFAULT_EVENTS_LIMIT,
+		});
+	}
+
+	// =========================================================================
+	//  Helpers
+	// =========================================================================
+
+	private async fetchSupportedCoins(
+		abortSignal?: AbortSignal
+	): Promise<CoinType[]> {
+		// The empty body makes this a POST, the only method the endpoint accepts.
+		const { supportedCoins } = await this.fetchApi<
+			{ supportedCoins: CoinType[] },
+			Record<string, never>
+		>("v1/supported-coins", {}, abortSignal);
+		return supportedCoins;
 	}
 }
